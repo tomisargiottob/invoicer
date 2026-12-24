@@ -1,184 +1,143 @@
-import Title from '../../components/Title';
-import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import Toastify from 'toastify-js';
-import Invoice from '../../class/Invoice/Invoice';
-import Card from '../../components/Card';
-import LabelValue from '../../components/LabelValue';
-import StatusLabel from '../../components/StatusLabel';
+import '../../components/FormPage/index.css';
 import './index.css';
-import { convertDateToDDMMAAAASeparated } from '../../utils/utils';
-import SecondaryButton from '../../components/SecondaryButton';
-import Button from '../../components/Button';
-import InvoiceTypes from '../../class/Invoice/types/InvoiceTypes';
-import { useAppSelector } from '../../store/store';
-import { jsPDF } from "jspdf";
-import PDFDownload from '../../components/PdfDownload';
-import * as ReactDOMServer from 'react-dom/server';
-import InvoiceV1View from './InvoiceV1';
-import InvoiceV1 from '../../class/Invoice/InvoiceV1';
-import InvoiceV2View from './InvoiceV2';
-import PDFDownloadV2 from '../../components/PdfDownload/PdfDownloadV2';
+import { useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
+import Invoice from '../../class/Invoice/Invoice';
+import InvoiceV1 from '../../class/Invoice/InvoiceV1';
+import StatusTypes from '../../class/Invoice/types/StatusTypes';
+import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
+import { DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE } from '../../class/Invoice/types/DocumentTypes';
+import { vatConditionLabel } from '../../class/Invoice/types/VatConditions';
+import StatusLabel from '../../components/StatusLabel';
+import PrintInvoiceButton, { isPrintable } from '../../components/PdfDownload/PrintInvoiceButton';
+import { useAppSelector } from '../../store/store';
+import { convertDateToDDMMAAAASeparated, formatCurrency } from '../../utils/utils';
+import InvoiceItems, { getInvoiceTotal } from './InvoiceItems';
+
+const getDocumentLabel = ({ destinataryDocumentType, destinataryDocument }: Invoice | InvoiceV1) => {
+  if (destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE) return 'Sin identificar';
+  return `${destinataryDocumentType === DNI_DOCUMENT_TYPE ? 'DNI' : 'CUIT'} ${destinataryDocument}`;
+};
+
+// AFIP lo devuelve como AAAAMMDD
+const formatCaeExpiration = (date?: string) => date && format(parseISO(date), 'dd/MM/yyyy');
+
+// Los datos que la factura no tiene no se muestran
+const DataList = ({ data }: { data: Array<[string, string | number | undefined]> }) => (
+  <dl className="view-invoice-data">
+    {data.filter(([, value]) => value).map(([label, value]) => (
+      <div key={label}>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
+  </dl>
+);
 
 const ViewInvoice = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const cuit = useAppSelector((state) => state.cuit)
-  const id = params.getAll('invoiceNumber')[0];
-  const [invoice, setInvoice] = useState<Invoice | InvoiceV1 | null>(null);
+  const cuit = useAppSelector((state) => state.cuit);
+  const id = params.get('invoiceNumber');
+  const invoice: Invoice | InvoiceV1 | undefined = cuit.invoices.find(({ _id }) => _id === id);
+
   useEffect(() => {
-    if (id === undefined) navigate('/');
-    const invoice = cuit.invoices.find((invoice) => invoice._id === id)
-    if (invoice) {
-      setInvoice(invoice);
-    } 
-  }, [id, navigate]);
+    // Al recargar la página se pierden las facturas cargadas
+    if (!invoice) navigate('/');
+  }, [invoice, navigate]);
 
-  const handlerPrint = () => {
-    setTimeout(
-      () =>
-        Toastify({
-          text: 'La descarga de la factura comenzara ahora',
-          style: {
-            background: 'green',
-            color: 'white',
-          },
-          position: 'center',
-          duration: 3000,
-        }).showToast(),
-      1000
-    );
-    const doc = new jsPDF({
-      format: "a4",
-      unit: "px"
-    });
-    if (invoice?.version === 'v1') {
-      doc.html(ReactDOMServer.renderToStaticMarkup(<PDFDownload invoice={invoice! as InvoiceV1} cuit={cuit}></PDFDownload>), {
-        async callback(doc: any) {
-          doc.save(`Factura N${invoice?.number} ${cuit.fullname}`);
-        }
-      });
-    } else if (invoice?.version === 'v2') {
-      doc.html(ReactDOMServer.renderToStaticMarkup(<PDFDownloadV2 invoice={invoice! as Invoice} cuit={cuit}></PDFDownloadV2>), {
-        async callback(doc: any) {
-          doc.save(`Factura N${invoice?.number} ${cuit.fullname}`);
-        }
-      });
-    }
-  };
+  if (!invoice) return null;
 
-  const typeInvoiceMessage = () => {
-    if (invoice?.invoiceType.includes('NOTA')) {
-      return 'NOTA CREDITO';
-    }
-
-    return 'FACTURA';
-  };
+  // Las facturas v1 no tienen estos datos y no se pueden usar como base de otra
+  const invoiceV2 = invoice.version === 'v1' ? undefined : (invoice as Invoice);
+  const isCreditNote = invoice.invoiceType.startsWith('NOTA');
+  const formatDate = (date?: Date | string) => date && convertDateToDDMMAAAASeparated(new Date(date));
 
   return (
-    <div className="view-invoice-card-container">
-      <Card>
-        <div className="view-invoice-title">
-          <Title>
-            {typeInvoiceMessage()} N° {invoice?.number}
-          </Title>
-        </div>
-        <div className="view-invoice-card-body">
-          <div className="view-invoice-card-item">
-            <LabelValue
-              label="FECHA:"
-              value={
-                invoice ? convertDateToDDMMAAAASeparated(invoice.date) : ''
-              }
-              containerStyle={{ width: '33%' }}
-            />
-            <LabelValue
-              label="TIPO:"
-              value={invoice ? invoice.invoiceType : ''}
-              containerStyle={{ width: '33%' }}
-            />
+    <main className="form-page">
+      <div className="form-page-content">
+        <button type="button" className="form-page-back" onClick={() => navigate('/')}>
+          ← Volver a facturas
+        </button>
+        <header className="form-page-header">
+          <div>
+            <h1>{invoiceTypeLabel(invoice.invoiceType)} N° {String(invoice.number).padStart(8, '0')}</h1>
+            <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
+          </div>
+          <StatusLabel status={invoice.status} />
+        </header>
 
-            <LabelValue
-              label="EMISOR:"
-              value={invoice ? cuit.fullname : ''}
-              containerStyle={{ width: '33%' }}
-            />
-            <LabelValue
-            label="DESTINATARIO:"
-            value={
-                invoice
-                ? `${invoice.destinatary} (${invoice.destinataryDocument})`
-                : ''
-            }
-            containerStyle={{ width: '50%' }}
-            />
-    
+        {invoice.status === StatusTypes.REJECTED && (
+          <div className="form-page-errors view-invoice-rejection">
+            <strong>AFIP rechazó este comprobante</strong>
+            <p>{invoice.reason || 'No indicó el motivo.'}</p>
           </div>
-          { invoice ? invoice?.version === 'v1' ? <InvoiceV1View invoice={invoice as InvoiceV1} /> : <InvoiceV2View invoice={invoice as Invoice} /> : ''}
-          <div className="view-invoice-card-item">
-            <LabelValue
-              label="ESTADO:"
-              value={invoice ? <StatusLabel status={invoice.status} /> : ''}
-              containerStyle={{ width: '50%' }}
-            />
-            {invoice && invoice.status === 'PROCESSED' && (<>
-              <LabelValue
-                label="CAE:"
-                value={invoice ? invoice.cae : ''}
-                containerStyle={{ width: '50%' }}
-              />
-               <LabelValue
-                label="VTO DE CAE:"
-                value={(invoice as Invoice)?.caeExpirationDate ? format(parseISO((invoice as Invoice)?.caeExpirationDate!), 'dd/MM/yyyy') : ''}
-                containerStyle={{ width: '50%' }}
-              />
-            </>
-            )}
-            {invoice && invoice.status === 'REJECTED' && (
-              <LabelValue
-                label="RAZÓN DEL ESTADO:"
-                value={invoice ? invoice.reason : ''}
-                containerStyle={{ width: '67%' }}
-              />
-            )}
+        )}
+
+        <section className="form-page-panel form-page-footer">
+          <div>
+            <span>Total</span>
+            <strong>{formatCurrency(getInvoiceTotal(invoice))}</strong>
           </div>
-          <div className="view-invoice-card-footer">
-            <SecondaryButton onClick={() => navigate('/')}>
-              Volver
-            </SecondaryButton>
-            {invoice && invoice.version=== 'v2' && invoice.status === 'REJECTED' ? (
-              <Button
-                onClick={() =>
-                  navigate(
-                    `/editInvoice?invoiceNumber=${invoice._id}`
-                  )
-                }
+          <div className="form-page-actions">
+            {isPrintable(invoice) && invoiceV2 && !isCreditNote && (
+              <button
+                type="button"
+                className="form-page-secondary view-invoice-secondary"
+                onClick={() => navigate(`/editInvoice?invoiceNumber=${invoice._id}&credit=true`)}
+              >
+                Generar nota de crédito
+              </button>
+            )}
+            {isPrintable(invoice) && (
+              <PrintInvoiceButton className="button form-page-submit" invoice={invoice} cuit={cuit} />
+            )}
+            {invoice.status === StatusTypes.REJECTED && invoiceV2 && (
+              <button
+                type="button"
+                className="button form-page-submit"
+                onClick={() => navigate(`/editInvoice?invoiceNumber=${invoice._id}`)}
               >
                 Generar nueva a partir de esta
-              </Button>
-            ) : (
-              <>
-                <Button onClick={handlerPrint}>Imprimir</Button>
-                {invoice?.version === 'v2' && invoice?.invoiceType !== InvoiceTypes.NOTA_CREDITO_A &&
-                  invoice?.invoiceType !== InvoiceTypes.NOTA_CREDITO_B &&
-                  invoice?.invoiceType !== InvoiceTypes.NOTA_CREDITO_C && (
-                    <Button
-                      onClick={() =>
-                        navigate(
-                          `/editInvoice?invoiceNumber=${invoice!._id}&credit=true`
-                        )
-                      }
-                    >
-                      Generar Nota de Crédito
-                    </Button>
-                  )}
-              </>
+              </button>
             )}
           </div>
+        </section>
+
+        <div className="view-invoice-summary">
+          <section className="form-page-panel">
+            <h2>Comprobante</h2>
+            <DataList
+              data={[
+                ['Fecha', formatDate(invoice.date)],
+                ['Punto de venta', cuit.salePoint],
+                ['Período facturado desde', formatDate(invoiceV2?.startDate)],
+                ['Período facturado hasta', formatDate(invoiceV2?.endDate)],
+                ['CAE', invoice.cae],
+                ['Vencimiento del CAE', formatCaeExpiration(invoiceV2?.caeExpirationDate)],
+              ]}
+            />
+          </section>
+          <section className="form-page-panel">
+            <h2>Destinatario</h2>
+            <DataList
+              data={[
+                ['Nombre o razón social', invoice.destinatary],
+                ['Documento', getDocumentLabel(invoice)],
+                ['Condición frente al IVA', vatConditionLabel(invoiceV2?.destinataryVatCondition)],
+                ['Domicilio', invoiceV2?.destinataryAddress],
+              ]}
+            />
+          </section>
         </div>
-      </Card>
-    </div>
+
+        <section className="form-page-panel">
+          <h2>Ítems</h2>
+          <InvoiceItems invoice={invoice} />
+        </section>
+      </div>
+    </main>
   );
 };
 

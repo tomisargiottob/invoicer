@@ -28,6 +28,7 @@ import { format } from 'date-fns';
 import useWindowDimensions from '../../utils/useWindowDimensions';
 import { headers } from './utils';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
+import PrintInvoiceButton, { isPrintable } from '../../components/PdfDownload/PrintInvoiceButton';
 
 
 const Home = () => {
@@ -273,26 +274,38 @@ const Home = () => {
             <Table
               loading={loadingInvoices}
               headers={tableTitles}
-              values={invoicesVisibles.map((invoice) => {
+              values={invoicesVisibles.map((invoice, index) => {
+                // Sin los textos ya formateados para la tabla
+                const originalInvoice = cuit.invoices[index];
                 const invoiceNumber = invoice._id;
                 return {
                   ...invoice,
                   description: invoice.version === 'v1' ? (invoice as unknown as InvoiceV1).description : invoice.items.map((item) => item.description).join(', '),
-                  visite: (
-                    <button
-                      type="button"
-                      className="home-icon-button"
-                      aria-label={`Ver factura ${invoice.number}`}
-                      key={invoiceNumber}
-                      onClick={() => {
-                        dispatch(setCurrentInvoice({invoiceNumber}))
-                        navigate(
-                          `/viewInvoice?invoiceNumber=${invoiceNumber}`
-                        )
-                      }}
-                    >
-                      <FontAwesomeIcon icon={faEye} />
-                    </button>
+                  actions: (
+                    <div className="home-row-actions">
+                      <button
+                        type="button"
+                        className="home-icon-button"
+                        aria-label={`Ver ${invoice.invoiceType} ${invoice.number}`}
+                        title="Ver"
+                        onClick={() => {
+                          dispatch(setCurrentInvoice({invoiceNumber}))
+                          navigate(
+                            `/viewInvoice?invoiceNumber=${invoiceNumber}`
+                          )
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faEye} />
+                      </button>
+                      {isPrintable(originalInvoice) && (
+                        <PrintInvoiceButton
+                          className="home-icon-button"
+                          invoice={originalInvoice}
+                          cuit={cuit}
+                          iconOnly
+                        />
+                      )}
+                    </div>
                   ),
                 };
               })}

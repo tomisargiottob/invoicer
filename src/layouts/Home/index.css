@@ -189,6 +189,20 @@
   cursor: pointer;
 }
 
+.home-icon-button:hover {
+  background: #e4e9f0;
+}
+
+.home-icon-button:disabled {
+  color: #98a2b3;
+  cursor: default;
+}
+
+.home-row-actions {
+  display: flex;
+  gap: 4px;
+}
+
 .home .table-pagination {
   justify-content: center;
   gap: 20px;
@@ -278,6 +292,14 @@
   }
   .home-panel {
     padding: 16px;
+  }
+  .home .table-header-title,
+  .home .table-item-data {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .home-row-actions {
+    gap: 0;
   }
   .home-actions,
   .home .button {

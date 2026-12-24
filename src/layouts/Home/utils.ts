@@ -20,7 +20,7 @@ export const headers = [
       width: '10%',
     },
     {
-      accessor: 'visite',
+      accessor: 'actions',
       width: 10,
       title: '',
     },
