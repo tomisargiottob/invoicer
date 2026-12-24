@@ -3,7 +3,7 @@ import './index.css';
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '../../store/store';
-import { formatCurrency } from '../../utils/utils';
+import { formatCurrency, getArgentineToday } from '../../utils/utils';
 
 // El backend devuelve un año hacia atrás desde hoy: el mes actual y los 12 anteriores
 const MONTHS_BACK = 12;
@@ -17,9 +17,9 @@ const ViewBalance = () => {
     if (!cuit.id) navigate('/');
   }, [cuit.id, navigate]);
 
-  const now = new Date();
+  const today = getArgentineToday();
   const months = Array.from({ length: MONTHS_BACK + 1 }, (_, monthsAgo) => {
-    const month = new Date(Date.UTC(now.getFullYear(), now.getMonth() - monthsAgo, 1));
+    const month = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - monthsAgo, 1));
     const amount = cuit.balances.reduce((total, balance) => {
       const date = new Date(balance.date);
       return date.getUTCFullYear() === month.getUTCFullYear() && date.getUTCMonth() === month.getUTCMonth()

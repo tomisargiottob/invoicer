@@ -16,7 +16,7 @@ import Invoice from '../../class/Invoice/Invoice';
 import { setCuitBalances, setCuitInvoices, updateInvoiceStatus } from '../../store/CuitSlice';
 import {v4 as uuid} from 'uuid'
 import { RegisterTypes, registerTypeInvoices } from '../../class/Profile/types/RegisterTypes';
-import { formatCurrency } from '../../utils/utils';
+import { formatCurrency, getArgentineToday } from '../../utils/utils';
 import parseInvoiceRows, { InvoiceRow, ParsedInvoice } from './parseInvoiceRows';
 
 const MAX_VISIBLE_ERRORS = 10;
@@ -86,7 +86,7 @@ const ImportInvoices = () => {
     }
     try {
       setErrors([]);
-      const rows = parsedInvoices.map((invoice) => ({ ...invoice, date: invoice.date || new Date() }))
+      const rows = parsedInvoices.map((invoice) => ({ ...invoice, date: invoice.date || getArgentineToday() }))
       rows.sort((prev, next) => prev.date.getTime() - next.date.getTime())
       const dataFormatted = rows.reduce((invoices: {[k:string]:Array<Invoice>}, row) => {
         if(!invoices[row.invoiceType]) {

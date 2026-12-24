@@ -9,6 +9,15 @@ Toda la aplicación va en **español** (decisión del producto).
 - Se escribe con tildes y signos de apertura (¿ ¡).
 - El código (nombres de variables, funciones, archivos) y los commits siguen en inglés.
 
+## Fechas
+
+Toda fecha que ve el usuario va en formato argentino: primero el día, después el mes y por último el año (`dd/MM/yyyy`, por ejemplo `24/12/2026`). Vale para tablas, detalles, PDF, correos y también para los campos de formulario.
+
+- Siempre se usa el día de Argentina, sin importar la zona horaria del navegador ni del servidor. "Hoy" sale de `getArgentineToday()` (`src/utils/utils.ts`), nunca de `new Date()`: después de las 21 ya es mañana en UTC.
+- El día se guarda como medianoche UTC y se muestra en UTC, con `convertDateToDDMMAAAASeparated` (`src/utils/utils.ts`; en el backend, `src/utils/dates.js`). Convertirlo a hora argentina mostraría el día anterior. Nunca `toLocaleDateString()` sin locale.
+- `<input type="date">` muestra la fecha según el idioma del navegador, no el de la app, y puede quedar mes/día/año. No usarlo: para pedir una fecha está `src/components/DateField`.
+- El formato es solo para mostrar: los valores que se envían al backend no cambian.
+
 ## Validaciones
 
 Las reglas de registro están duplicadas en `src/layouts/Register/Register.tsx` y en `src/controllers/users.js` del backend (`../expenseTrackerServer`). Si cambia una, cambiar la otra.

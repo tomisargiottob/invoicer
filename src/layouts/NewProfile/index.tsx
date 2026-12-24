@@ -1,4 +1,5 @@
 import Button from '../../components/Button';
+import DateField from '../../components/DateField';
 import Input from '../../components/Input';
 import React, { useState } from 'react';
 import '../../components/FormPage/index.css';
@@ -201,11 +202,10 @@ const NewProfile = () => {
                   value={salePoint}
                   onChange={(event) => setSalePoint(event.target.value)}
                 />
-                <Input
+                <DateField
                   label="Inicio de actividades"
-                  type="date"
                   value={initAct}
-                  onChange={(event) => setInitAct(event.target.value)}
+                  onChange={setInitAct}
                 />
                 {registerType === RegisterTypes.RESPONSABLE_INSCRIPTO && (
                   <label className="input-container">

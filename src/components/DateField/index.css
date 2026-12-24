@@ -1,0 +1,9 @@
+.input.date-field .ant-picker-input > input {
+  font: inherit;
+  color: inherit;
+}
+
+.form-page .input.date-field.ant-picker-focused {
+  border-color: #0d658b;
+  box-shadow: 0 0 0 3px rgba(13, 101, 139, 0.15);
+}

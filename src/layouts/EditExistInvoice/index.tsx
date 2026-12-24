@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import ErrorMessage from '../../components/ErrorMessage';
+import DateField from '../../components/DateField';
 import Input from '../../components/Input';
 import SecondaryButton from '../../components/SecondaryButton';
 import Title from '../../components/Title';
@@ -28,6 +29,7 @@ import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/Reg
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
 import { InvoiceItem } from '../../class/Invoice/interface/IInvoice';
 import ItemCreation from '../NewInvoice/ItemCreation';
+import { getArgentineToday } from '../../utils/utils';
 
 const documentTypes: ISelectItemProps[] = [
   { value: DNI_DOCUMENT_TYPE, message: 'DNI' },
@@ -40,7 +42,7 @@ const EditExistInvoice = () => {
   const [params] = useSearchParams();
   const [number, setNumber] = useState(0);
   const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(null)
-  const [date, setDate] = useState(new Date());
+  const [date, setDate] = useState(getArgentineToday);
   const [destinatary, setDestinatary] = useState('');
   const [destinataryDocumentType, setDestinataryDocumentType] =
     useState<ISelectItemProps | null>(null);
@@ -73,7 +75,8 @@ const EditExistInvoice = () => {
       const wasFinalConsumer = invoice.destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE
       setDestinatary(wasFinalConsumer ? '' : invoice.destinatary);
       setInvoiceType(isCredit ? getCreditInvoice(invoice.invoiceType) : invoice.invoiceType )
-      setDate(new Date(invoice.date))
+      // Las facturas viejas pueden tener hora: se envía el día que se muestra
+      setDate(new Date(new Date(invoice.date).toISOString().substring(0, 10)))
       setDestinataryDocument(wasFinalConsumer ? '' : invoice.destinataryDocument);
       setDestinataryDocumentType(
         [...documentTypes, finalConsumerOption].find(({ value }) => value === invoice.destinataryDocumentType)
@@ -164,16 +167,11 @@ const EditExistInvoice = () => {
               value={number.toString().padStart(8, '0')}
               containerStyle={{ width: '20%' }}
             />
-            <Input
+            <DateField
               label="FECHA"
               containerStyle={{ width: '55%' }}
-              type="date"
-              value={`${date.getFullYear()}-${("0" + (date.getMonth() + 1)).slice(-2)}-${("0" + date.getDate()).slice(-2)}`}
-              onChange={(event) => {
-                const dateInput = new Date(event.target.value);
-                dateInput.setDate(dateInput.getDate() + 1);
-                setDate(dateInput);
-              }}
+              value={date.toISOString().substring(0, 10)}
+              onChange={(value) => setDate(new Date(value))}
             />
             <LabelValue
               label="TIPO"

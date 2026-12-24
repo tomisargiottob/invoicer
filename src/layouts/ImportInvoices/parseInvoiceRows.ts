@@ -4,6 +4,7 @@ import InvoiceTypes, { AllowedVats } from '../../class/Invoice/types/InvoiceType
 import { getDefaultVatCondition, isVatConditionAllowed, parseVatCondition } from '../../class/Invoice/types/VatConditions';
 import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/RegisterTypes';
 import { isBlank, parseExcelAmount, parseExcelDate } from '../../utils/excel';
+import { getArgentineToday } from '../../utils/utils';
 
 const MAX_DAYS_FROM_TODAY = 10;
 
@@ -92,10 +93,10 @@ const parseRow = (row: InvoiceRow, registerType: RegisterTypes, defaultVat: numb
     errors.push(`Falta FACTURA_TIPO en la fila ${rowNumber}. Indicá A o B.`);
 
   const date = parseDate('FECHA');
-  const minLimit = new Date();
-  minLimit.setDate(minLimit.getDate() - MAX_DAYS_FROM_TODAY);
-  const maxLimit = new Date();
-  maxLimit.setDate(maxLimit.getDate() + MAX_DAYS_FROM_TODAY);
+  const minLimit = getArgentineToday();
+  minLimit.setUTCDate(minLimit.getUTCDate() - MAX_DAYS_FROM_TODAY);
+  const maxLimit = getArgentineToday();
+  maxLimit.setUTCDate(maxLimit.getUTCDate() + MAX_DAYS_FROM_TODAY);
   if (date && date > maxLimit)
     errors.push(`La FECHA de la fila ${rowNumber} no puede ser más de ${MAX_DAYS_FROM_TODAY} días posterior a hoy.`);
   if (date && date < minLimit)

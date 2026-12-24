@@ -20,6 +20,12 @@ export function convertDateToAAAAMMDD(dateToConvert: Date) {
   return `${anio}${mes}${dia}`;
 }
 
+// El día de hoy en Argentina, guardado como el resto de las fechas: a medianoche UTC
+export function getArgentineToday() {
+  // El formato sueco es yyyy-MM-dd
+  return new Date(new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }));
+}
+
 export function convertDateToDDMMAAAASeparated(dateToConvert: Date) {
   const date = new Date(dateToConvert);
   const anio = date.getUTCFullYear();

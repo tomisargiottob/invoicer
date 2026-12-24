@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Toastify from 'toastify-js';
 import Button from '../../components/Button';
 import ErrorMessage from '../../components/ErrorMessage';
+import DateField from '../../components/DateField';
 import Input from '../../components/Input';
 import ValidationException from '../../class/Invoice/Exceptions/ValidationException';
 import Invoice from '../../class/Invoice/Invoice';
@@ -20,12 +21,13 @@ import { useDispatch } from 'react-redux';
 import { getBalances } from '../../requests/balanceRequests';
 import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/RegisterTypes';
 import ItemCreation from './ItemCreation';
+import { getArgentineToday } from '../../utils/utils';
 
 const NewInvoice = () => {
   const navigate = useNavigate();
   const [number, setNumber] = useState(0);
   const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(null)
-  const [date, setDate] = useState<Date>(new Date());
+  const [date, setDate] = useState<Date>(getArgentineToday);
   const [destinatary, setDestinatary] = useState('');
   const [destinataryDocumentType, setDestinataryDocumentType] = useState('');
   const [destinataryDocument, setDestinataryDocument] = useState('');
@@ -99,7 +101,7 @@ const NewInvoice = () => {
       setDisabled(true);
       const invoice = new Invoice({
         number,
-        date: date || new Date(),
+        date,
         ...recipient,
         destinataryDocumentType,
         destinataryAddress: '',
@@ -161,13 +163,10 @@ const NewInvoice = () => {
             ) : (
               <Input label="Tipo" value={invoiceTypeLabel(InvoiceTypes.C)} readOnly />
             )}
-            <Input
+            <DateField
               label="Fecha"
-              type="date"
               value={date.toISOString().substring(0, 10)}
-              onChange={(event) => {
-                if (event.target.value) setDate(new Date(event.target.value));
-              }}
+              onChange={(value) => setDate(new Date(value))}
             />
           </div>
         </section>
