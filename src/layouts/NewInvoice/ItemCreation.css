@@ -1,0 +1,110 @@
+/* Lo comparten Nueva factura y Editar factura */
+.invoice-items {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #172033;
+}
+
+/* En Editar factura no hay un título encima que los separe */
+.edit-invoice-card-body .invoice-items {
+  margin-top: 16px;
+}
+
+.invoice-items-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+  padding: 16px;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+}
+
+.invoice-items .input-label,
+.invoice-items-amount span {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 24px;
+  color: #667085;
+}
+
+.invoice-items .input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  background: #fff;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+}
+
+.invoice-items .input:focus-visible {
+  border: 1px solid #0d658b;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(13, 101, 139, 0.15);
+}
+
+.invoice-items-amount {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.invoice-items-amount strong {
+  line-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.invoice-items-remove {
+  height: 44px;
+  width: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #b42318;
+  cursor: pointer;
+}
+
+.invoice-items-add {
+  align-self: flex-start;
+  padding: 10px 20px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0d658b;
+  background: #fff;
+  border: 1px solid #0d658b;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.invoice-items-remove:hover {
+  background: #fee4e2;
+}
+
+.invoice-items-remove:focus-visible,
+.invoice-items-add:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .invoice-items-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+  .invoice-items-amount + .invoice-items-amount {
+    text-align: left;
+  }
+  .invoice-items-remove {
+    justify-self: end;
+  }
+  .invoice-items-add {
+    align-self: stretch;
+  }
+}

@@ -63,12 +63,21 @@ const Table = ({
               </tr>
             ))
           }
+          {!values.length && (
+            <tr>
+              <td className="table-item-data table-empty" colSpan={headers.length}>
+                No hay facturas para mostrar
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>)}
       <div className="table-pagination">
         <button
           className="table-pagination-button"
           type="button"
+          aria-label="Página anterior"
+          disabled={page <= 1}
           onClick={() => {
             if (page > 1) onChangePage(page - 1);
           }}
@@ -76,11 +85,13 @@ const Table = ({
           <FontAwesomeIcon icon={faChevronLeft} />
         </button>
         <span className="table-pagination-indicator">
-          {page} de {totalPages} (Total: {total})
+          Página {page} de {Math.max(totalPages || 1, 1)} · {total || 0} facturas
         </span>
         <button
           className="table-pagination-button"
           type="button"
+          aria-label="Página siguiente"
+          disabled={page >= totalPages}
           onClick={() => {
             if (page < totalPages) onChangePage(page + 1);
           }}

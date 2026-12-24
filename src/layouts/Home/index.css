@@ -1,77 +1,256 @@
+/* .container también lo usan Perfil e Instrucciones */
 .container {
   background-color: #C9D6E1;
   min-height: 100vh;
   min-width: 800px;
 }
 
-.home-card-detail-container{
-  display: flex;
-  justify-content: space-evenly;
-  margin-top: 35px;
+.container:has(> .home, > .cuit-selection-container, > .empty-state-container) {
+  background-color: #f4f7fa;
+  min-width: 0;
 }
 
-.home-card-container {
+.home {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px 96px;
   display: flex;
-  justify-content: center;
-  margin-top: 35px;
+  flex-direction: column;
+  gap: 20px;
+  color: #172033;
 }
 
-.home-card-title-container {
+.home button,
+.home input,
+.empty-state button {
+  font-family: inherit;
+}
+
+.home-header,
+.home-balance,
+.home-panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-.home-card-title-options{
-  display: flex;
-  gap: 35px;
+.home h1,
+.home h2,
+.home-header p {
+  margin: 0;
 }
 
-.home-delete-user{
+.home h1 {
+  font-size: 28px;
+}
+
+.home h2 {
+  font-size: 20px;
+}
+
+.home-header p,
+.home-balance-label {
+  color: #667085;
+}
+
+.home-connection {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #b42318;
+  background: #fee4e2;
+}
+
+.home-connection::before {
+  content: "●";
+  margin-right: 8px;
+}
+
+.home-connection-ok {
+  color: #05603a;
+  background: #d1fadf;
+}
+
+.home-panel {
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e4e9f0;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(20, 40, 80, 0.08);
+}
+
+.home-balance-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.home-balance strong {
+  font-size: 32px;
+}
+
+.home-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.home .button,
+.empty-state .button {
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 1px solid #0d658b;
+  outline: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.home .button.home-primary-button,
+.empty-state .button.home-primary-button {
+  background: #0d658b;
+  color: #fff;
+}
+
+.home .button.home-primary-button:hover,
+.empty-state .button.home-primary-button:hover {
+  background: #0a5270;
+}
+
+.home .button.home-link-button {
+  border-color: #e4e9f0;
+  background: #fff;
+  color: #0d658b;
+}
+
+.home .button.home-link-button:hover {
+  border-color: #0d658b;
+}
+
+.home button:focus-visible,
+.empty-state button:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
+}
+
+.home-search {
+  margin-top: 20px;
+}
+
+.home .input {
+  padding: 12px 14px;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.home .input:focus-visible {
+  border-color: #0d658b;
+  box-shadow: 0 0 0 3px rgba(13, 101, 139, 0.15);
+}
+
+.home .table-content {
+  margin-top: 16px;
+  border-collapse: collapse;
+}
+
+.home .table-header-title {
+  padding: 12px 10px;
+  border-bottom: 1px solid #e4e9f0;
+  color: #667085;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.home .table-item-data {
+  padding: 14px 10px;
+  border-bottom: 1px solid #e4e9f0;
+  font-weight: 500;
+}
+
+.home tbody tr:hover {
+  background: #f4f7fa;
+}
+
+.home-icon-button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #0d658b;
+  cursor: pointer;
+}
+
+.home .table-pagination {
   justify-content: center;
-  margin-top: 100px;
+  gap: 20px;
+  margin-top: 20px;
 }
 
-.empty-state-container{
+.home .table-pagination-button {
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0d658b;
+  cursor: pointer;
+}
+
+.home .table-pagination-button:disabled {
+  color: #c0c8d4;
+  cursor: default;
+}
+
+.home .table-pagination-indicator {
+  color: #667085;
+  font-size: 14px;
+}
+
+.home-delete-user {
+  align-self: center;
+  margin-top: 24px;
+  border: 0;
+  background: none;
+  color: #b42318;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.empty-state-container {
   display: grid;
-  justify-content: center;
-  align-items: center;
-  height: 80vh;
-  width: 300px;
-  margin: 0 auto;
+  place-items: center;
+  min-height: 70vh;
+  padding: 24px;
 }
+
 .empty-state {
+  max-width: 360px;
   text-align: center;
+  color: #172033;
 }
 
-.empty-state button{
-  cursor: pointer;
-  background-color: #0D658B;
-  color: white;
-  border-radius: 5px;
-  font-family: "Montserrat", sans-serif !important;
-  padding: 10px;
-  border: 1px solid rgb(66, 66, 76);
-  box-shadow: 0px 100px 80px rgba(0, 0, 0, 0.07), 0px 22.3363px 17.869px rgba(0, 0, 0, 0.0417275), 0px 6.6501px 5.32008px rgba(0, 0, 0, 0.0282725);
+.empty-state p {
+  color: #667085;
+  margin-bottom: 24px;
 }
+
 .empty-state svg {
-  background-color: transparent;
-  height: 100px;
+  height: 72px;
+  color: #0d658b;
 }
 
-.table-item-data svg {
-  cursor: pointer;
-}
-.balance-icon{
+.balance-icon {
   cursor: pointer;
   margin-right: 10px;
 }
-.table-pagination-button {
-  cursor: pointer;
-}
 
-.name-container{
+.name-container {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -80,35 +259,27 @@
 
 @media only screen and (max-width: 768px) {
   .container {
-    background-color: #C9D6E1;
-    min-height: 100vh;
     min-width: 200px;
-  }  
-  .cuit-selection-options{
-    height: 300px;
   }
-  .home-card-detail-container .card-content{
-    padding: 0px;
-    display: grid;
-    justify-content: center;
-    height: 100%;
-  }
-  .masive-invoice-button {
+  .masive-invoice-button,
+  .import-balance-icon {
     display: none;
   }
-  .home-card-container .card-content{
-    padding: 10px;
+  .home {
+    padding: 20px 12px 96px;
   }
-  .status-card{
-    flex-direction: column;
-    align-items: center;
-    font-size: 12px;
+  .home h1 {
+    font-size: 22px;
   }
-  .status-card .title{
-    text-align: center;
-    font-size: 16px !important;
+  .home-panel {
+    padding: 16px;
   }
-  .import-balance-icon{
+  .home-actions,
+  .home .button {
+    width: 100%;
+  }
+  .home .button.masive-invoice-button,
+  .home .button.import-balance-icon {
     display: none;
   }
 }

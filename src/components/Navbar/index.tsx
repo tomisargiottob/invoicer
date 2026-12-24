@@ -28,7 +28,9 @@ const Navbar = ({
   return (
     <>
       <div className="navbar-container">
-        <span onClick={goHome} className="navbar-title">AFIP - Facturador</span>
+        <button type="button" onClick={goHome} className="navbar-title">
+          <img src="/Facturama-white-complete.png" alt="Facturama, ir al inicio" />
+        </button>
         <div className="navbar-options">
           <div className="instructions-container" onClick={()=> navigate('/instructions')}>
             <span>Instrucciones</span>
@@ -40,10 +42,10 @@ const Navbar = ({
             aria-hidden="true"
           >
             <div className="navbar-user-info">
-              <span>{selectedProfile?.fullname || 'No seleccionado'}</span>
-              <span className="navbar-user-info-cuit">
-                ({selectedProfile?.cuit || 'No seleccionado'})
-              </span>
+              <span>{selectedProfile?.fullname || 'Elegí una cuenta'}</span>
+              {selectedProfile?.cuit && (
+                <span className="navbar-user-info-cuit">{selectedProfile.cuit}</span>
+              )}
             </div>
             <FontAwesomeIcon className="navbar-user-icon" icon={faUser} />
           </div>

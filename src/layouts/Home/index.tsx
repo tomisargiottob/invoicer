@@ -1,7 +1,5 @@
 import './index.css';
 import Navbar from '../../components/Navbar';
-import Card from '../../components/Card';
-import Title from '../../components/Title';
 import Button from '../../components/Button';
 import Table from '../../components/Table';
 import StatusLabel from '../../components/StatusLabel';
@@ -9,12 +7,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   faAddressCard,
-  faCheckCircle,
   faEye,
-  faPlusCircle,
-  faTimesCircle,
 } from '@fortawesome/free-solid-svg-icons';
-import { InvoiceTypeMessage } from '../../class/Invoice/types/InvoiceTypes';
+import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import Input from '../../components/Input';
 import SystemAuth from '../../class/SystemAuth/SystemAuth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -168,6 +163,10 @@ const Home = () => {
 
   const visiblesInvoices = 10;
 
+  const isConnected = Boolean(
+    cuit?.token && cuit?.tokenExpires && new Date(cuit.tokenExpires) >= new Date()
+  );
+
   const invoicesVisibles = cuit.invoices
     .map((invoice) => {
       const parsedDate = new Date(invoice.date)
@@ -179,7 +178,7 @@ const Home = () => {
           'dd/MM/yyyy',
         ).toString(),
         status: <StatusLabel status={invoice.status} />,
-        invoiceType: InvoiceTypeMessage(invoice.invoiceType),
+        invoiceType: invoiceTypeLabel(invoice.invoiceType),
       };
     });
   return (
@@ -198,90 +197,49 @@ const Home = () => {
       />
       {
         loading ? <><Spinner /></> :
-        user.cuitAccounts.length ? !selectedProfile?.cuit ? <CuitSelection selectProfile={setSelectedProfile}/>: <>
-        <div className="home-card-detail-container">
-          <Card
-            containerStyle={{
-              width: '30%',
-            }}
-          >
-            <div
-              className='status-card'
-              style={{
-                display: 'flex',
-                justifyContent: 'space-evenly',
-                alignItems: 'center',
-              }}
-            >
-              <Title>Autentificado:</Title>
-              <FontAwesomeIcon
-                icon={
-                  cuit?.token &&
-                  cuit?.tokenExpires &&
-                  new Date(cuit?.tokenExpires) >= new Date()
-                    ? faCheckCircle
-                    : faTimesCircle
-                }
-                size="2x"
-                color={
-                  cuit?.token &&
-                  cuit?.tokenExpires &&
-                  new Date(cuit?.tokenExpires) >= new Date()
-                    ? 'green'
-                    : 'red'
-                }
-              />
+        user.cuitAccounts.length ? !selectedProfile?.cuit ? <CuitSelection selectProfile={setSelectedProfile}/>:
+        <main className="home">
+          <header className="home-header">
+            <div>
+              <h1>{selectedProfile.fullname}</h1>
+              <p>CUIT {selectedProfile.cuit}</p>
             </div>
-          </Card>
-          <Card
-            containerStyle={{
-              width: '30%',
-            }}
-          >
-            <div
-              className='status-card'
-              style={{
-                display: 'flex',
-                justifyContent: 'space-evenly',
-                alignItems: 'center',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 15 }}>
-                <Title>
-                  Balance: $ {Number(balance).toLocaleString()}
-                </Title>
-              </div>
-              <FontAwesomeIcon
-                icon={faPlusCircle}
-                className='balance-icon import-balance-icon'
-                color="#0D658B"
-                size="2x"
+            <span className={`home-connection ${isConnected ? 'home-connection-ok' : ''}`}>
+              {isConnected ? 'Conectado a AFIP' : 'Sin conexión con AFIP'}
+            </span>
+          </header>
+          <section className="home-panel home-balance">
+            <div>
+              <span className="home-balance-label">Balance</span>
+              <strong>$ {Number(balance).toLocaleString('es-AR')}</strong>
+            </div>
+            <div className="home-actions">
+              <Button
+                className="home-link-button import-balance-icon"
                 onClick={() =>
                   navigate(
                     `importBalance?profile=${JSON.stringify(selectedProfile)}`
                   )
                 }
-              />
-              <FontAwesomeIcon
-                icon={faEye}
-                className='balance-icon'
-                color="#0D658B"
-                size="2x"
+              >
+                Importar balance
+              </Button>
+              <Button
+                className="home-link-button"
                 onClick={() =>
                   navigate(
                     `viewBalance?profile=${JSON.stringify(selectedProfile)}`
                   )
                 }
-              />
+              >
+                Ver detalle
+              </Button>
             </div>
-          </Card>
-        </div>
-        <div className="home-card-container">
-          <Card>
-            {cuit?.token && cuit?.tokenExpires && new Date(cuit?.tokenExpires) >= new Date() && 
-            <div className="home-card-title-container">
-              <Title>Facturas</Title>
-              <div className="home-card-title-options">
+          </section>
+          <section className="home-panel">
+            <div className="home-panel-header">
+              <h2>Facturas</h2>
+              {isConnected && <div className="home-actions">
                 <Button
                   className="masive-invoice-button"
                   onClick={() =>
@@ -290,22 +248,23 @@ const Home = () => {
                     )
                   }
                 >
-                  CREAR MASIVAMENTE
+                  Carga masiva
                 </Button>
                 <Button
+                  className="home-primary-button"
                   onClick={() => {
                     navigate(
                       `/newInvoice`
                     );
                   }}
                 >
-                  NUEVA FACTURA
+                  Nueva factura
                 </Button>
-              </div>
-            </div>}
-            <div style={{ marginTop: 10 }}>
+              </div>}
+            </div>
+            <div className="home-search">
               <Input
-                placeholder="Busca entre las facturas"
+                placeholder="Buscá entre tus facturas"
                 onChange={(event) => setFinder(event.target.value)}
               />
             </div>
@@ -318,18 +277,20 @@ const Home = () => {
                   ...invoice,
                   description: invoice.version === 'v1' ? (invoice as unknown as InvoiceV1).description : invoice.items.map((item) => item.description).join(', '),
                   visite: (
-                    <FontAwesomeIcon
-                      icon={faEye}
-                      color="#0D658B"
+                    <button
+                      type="button"
+                      className="home-icon-button"
+                      aria-label={`Ver factura ${invoice.number}`}
                       key={invoiceNumber}
                       onClick={() => {
                         dispatch(setCurrentInvoice({invoiceNumber}))
                         navigate(
                           `/viewInvoice?invoiceNumber=${invoiceNumber}`
                         )
-                      }
-                      }
-                    />
+                      }}
+                    >
+                      <FontAwesomeIcon icon={faEye} />
+                    </button>
                   ),
                 };
               })}
@@ -344,29 +305,21 @@ const Home = () => {
               onChangePage={(selectedPage: number) => onPageChange(selectedPage)
               }
             />
-          </Card>
-        </div>
-        {selectedProfile && (
-          <div className="home-delete-user">
-            <Button
-              style={{
-                backgroundColor: 'rgba(255, 0, 0, .70)',
-                color: 'white',
-                outline: 0,
-              }}
-              onClick={() => navigate(`/deleteProfile/${selectedProfile.cuit}`)}
-            >
-              ELIMINAR USUARIO
-            </Button>
-          </div>
-        )}
-        </> : 
+          </section>
+          <button
+            type="button"
+            className="home-delete-user"
+            onClick={() => navigate(`/deleteProfile/${selectedProfile.cuit}`)}
+          >
+            Eliminar este CUIT
+          </button>
+        </main> :
         <div className='empty-state-container'>
           <div className='empty-state'>
-            <FontAwesomeIcon className="navbar-user-icon" icon={faAddressCard}/>
-            <h3>No tienes ningun CUIT registrado aún</h3>
-            <p>Para comenzar a utilizar el facturador, agrega un usuario</p>
-            <button onClick={()=> navigate('/newProfile')}>Agregar Nuevo</button>
+            <FontAwesomeIcon icon={faAddressCard}/>
+            <h2>Todavía no tenés ningún CUIT registrado</h2>
+            <p>Para empezar a facturar, agregá tu primer CUIT.</p>
+            <Button className="home-primary-button" onClick={()=> navigate('/newProfile')}>Agregar CUIT</Button>
           </div>
         </div>
       }

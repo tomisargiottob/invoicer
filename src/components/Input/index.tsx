@@ -10,6 +10,7 @@ interface InputProps {
   type?: string;
   placeholder?: string;
   step?: number
+  readOnly?: boolean
 }
 
 const Input = ({
@@ -20,10 +21,11 @@ const Input = ({
   onChange,
   type = 'text',
   placeholder,
-  step
+  step,
+  readOnly
 }: InputProps) => {
   return (
-    <div className="input-container" style={containerStyle}>
+    <label className="input-container" style={containerStyle}>
       {label && <span className="input-label">{label}</span>}
       <input
         style={inputStyle}
@@ -33,8 +35,9 @@ const Input = ({
         onChange={onChange}
         placeholder={placeholder}
         step={step}
+        readOnly={readOnly}
       />
-    </div>
+    </label>
   );
 };
 

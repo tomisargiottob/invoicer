@@ -84,39 +84,31 @@ class Invoice {
   public static validate(invoiceData: IInvoice) {
     const errors = [];
     if(invoiceData.version === 'v1') {
-      errors.push('Las facturas V1 ya no son compatibles')
+      errors.push('Las facturas V1 ya no son compatibles.')
       return errors
     }
     const {number, date, destinatary, destinataryDocument, destinataryDocumentType, items} = invoiceData
-    if (!number) errors.push('Debe tener un numero de Factura.');
-    if (!date) errors.push('Debe contener una fecha.');
-    if (!destinatary) errors.push('Debe tener un destinatario.');
+    if (!number) errors.push('La factura debe tener un número.');
+    if (!date) errors.push('La factura debe tener una fecha.');
+    if (!destinatary) errors.push('Ingresá el destinatario.');
     if (!destinataryDocumentType || destinataryDocumentType === 'undefined')
-      errors.push('Debe tener un tipo documento valido para el destinatario.');
+      errors.push('Elegí el tipo de documento del destinatario.');
     if (!RegExp(/[0-9]+/g).test(destinataryDocument))
       errors.push(
-        'Debe tener un documento valido (XXXXXXXX) sin guiones en caso de CUIL o CUIT'
+        'Ingresá un documento válido, sin guiones en caso de CUIL o CUIT.'
       );
     for(const item of items) {
       if (!item.description) {
-        errors.push(
-          'Producto debe tener una descripcion'
-        );
+        errors.push('Cada ítem debe tener una descripción.');
       }
       if (item.iva === undefined) {
-        errors.push(
-          'Producto debe tener un iva'
-        );
+        errors.push('Cada ítem debe tener un IVA.');
       }
       if (!item.unitValue) {
-        errors.push(
-          'Producto debe tener una descripcion'
-        );
+        errors.push('Cada ítem debe tener un valor unitario.');
       }
       if (!item.units) {
-        errors.push(
-          'Producto debe tener una cantidad de unidades'
-        );
+        errors.push('Cada ítem debe tener una cantidad de unidades.');
       }
     }
 

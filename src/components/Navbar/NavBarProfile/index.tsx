@@ -41,7 +41,7 @@ const NavBarProfile = ({
         Perfil
       </SecondaryButton>
       <SecondaryButton style={{ padding: 10 }} onClick={handleUserChange}>
-        Cambiar de Usuario
+        Cambiar de cuenta
       </SecondaryButton>
       {user.cuitAccounts?.map((profile) => (
         <Button
@@ -53,10 +53,10 @@ const NavBarProfile = ({
         </Button>
       ))}
       <SecondaryButton style={{ padding: 10 }} onClick={onClickNewUser}>
-        Agregar Nuevo
+        Agregar CUIT
       </SecondaryButton>
       <SecondaryButton style={{ padding: 10 }} onClick={onClickLogOut}>
-        Cerrar Sesion
+        Cerrar sesión
       </SecondaryButton>
     </div>
   );

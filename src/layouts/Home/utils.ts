@@ -9,7 +9,7 @@ export const headers = [
     },
     {
       accessor: 'description',
-      title: 'DESCRIPCION',
+      title: 'DESCRIPCIÓN',
 
       width: '30%',
     },
