@@ -1,17 +1,10 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-// @ts-ignore
-import * as XLSX from 'xlsx';
-import 'react-dropzone-uploader/dist/styles.css';
-import { useEffect, useState } from 'react';
-import Dropzone from 'react-dropzone';
-import ErrorMessage from '../../components/ErrorMessage';
-import Card from '../../components/Card';
-import Title from '../../components/Title';
+import '../../components/FormPage/index.css';
 import './index.css';
-import Input from '../../components/Input';
-import LabelValue from '../../components/LabelValue';
+import { useNavigate } from 'react-router-dom';
+import * as XLSX from 'xlsx';
+import { useEffect, useState } from 'react';
 import Button from '../../components/Button';
-import SecondaryButton from '../../components/SecondaryButton';
+import FileField from '../../components/FileField';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import ValidationException from '../../class/Invoice/Exceptions/ValidationException';
 import React from 'react'
@@ -22,46 +15,19 @@ import { useDispatch } from 'react-redux';
 import Invoice from '../../class/Invoice/Invoice';
 import { setCuitBalances, setCuitInvoices, updateInvoiceStatus } from '../../store/CuitSlice';
 import {v4 as uuid} from 'uuid'
-import { RegisterTypes, defaultInvoiceType, registerTypeInvoices } from '../../class/Profile/types/RegisterTypes';
-import InvoiceTypes from '../../class/Invoice/types/InvoiceTypes';
-import { DNI_DOCUMENT_TYPE } from '../../class/Invoice/types/DocumentTypes';
-import { getDefaultVatCondition, isVatConditionAllowed, parseVatCondition } from '../../class/Invoice/types/VatConditions';
-import { InvoiceItem, ItemProps } from '../../class/Invoice/interface/IInvoice';
+import { RegisterTypes, registerTypeInvoices } from '../../class/Profile/types/RegisterTypes';
+import { formatCurrency } from '../../utils/utils';
+import parseInvoiceRows, { InvoiceRow, ParsedInvoice } from './parseInvoiceRows';
 
-interface VatConditionRow {
-  DNI: string;
-  FACTURA_TIPO?: InvoiceTypes;
-  CONDICION_IVA?: string | number;
-}
-
-const getDocumentType = (document: string) => String(document).length === 8 ? DNI_DOCUMENT_TYPE : '80'
-
-const getRowInvoiceType = (row: VatConditionRow, registerType: RegisterTypes) =>
-  (row.FACTURA_TIPO || defaultInvoiceType[registerType]).toUpperCase() as InvoiceTypes
-
-const getRowVatCondition = (row: VatConditionRow, registerType: RegisterTypes) =>
-  row.CONDICION_IVA
-    ? parseVatCondition(row.CONDICION_IVA)
-    : getDefaultVatCondition(getDocumentType(row.DNI), getRowInvoiceType(row, registerType))
+const MAX_VISIBLE_ERRORS = 10;
 
 const ImportInvoices = () => {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
   const [number, setNumber] = useState<{[k:string]: number}>({});
-  const [errors, setErrors] = useState<Array<string> | null>(null);
-  const [dataExcel, setDataExcel] = useState<
-    Array<{
-      FECHA: number | Date,
-      NOMBRE_COMPLETO: string;
-      FACTURA_TIPO: InvoiceTypes;
-      DNI: string;
-      DIRECCION: string;
-      CONDICION_IVA?: string | number;
-      PERIODO_DESDE?: number | Date,
-      PERIODO_HASTA?: number | Date,
-      DESCRIPCION: string;
-    }>
-  >([]);
+  const [numberError, setNumberError] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
+  const [parsedInvoices, setParsedInvoices] = useState<ParsedInvoice[]>([]);
+  const [fileName, setFileName] = useState('');
   const dispatch = useDispatch()
 
   const user = useAppSelector((state) => state.user)
@@ -75,6 +41,7 @@ const ImportInvoices = () => {
         new Date(cuit?.tokenExpires) <= new Date()
       ) {
         navigate('/');
+        return;
       }
       const invoicesNumbers: {[k:string]: number} = {}
       try {
@@ -83,7 +50,7 @@ const ImportInvoices = () => {
           invoicesNumbers[invoiceType] = data.nextInvoiceNumber
         }
       } catch (err: any) {
-        setErrors([err.response?.data?.message || 'No se pudo obtener el número de factura. Volvé a intentarlo.'])
+        setNumberError(err.response?.data?.message || 'No se pudo obtener el número de factura. Volvé al inicio y entrá de nuevo.')
         return
       }
       setNumber(
@@ -110,66 +77,26 @@ const ImportInvoices = () => {
       dispatch(updateInvoiceStatus({id: invoice._id!, status: StatusTypes.REJECTED}))
     }
   }
-  const ExcelDateToJSDate = (serial: number) => {
-    const utcDays = Math.floor(serial - 25569);
-    const utcValue = utcDays * 86400;
-    const dateInfo = new Date(utcValue * 1000);
-    return dateInfo;
-  };
+
   const createInvoices = async () => {
+    if (!parsedInvoices.length) {
+      // Si la planilla tenía errores, se siguen mostrando esos
+      if (!errors.length) setErrors(['Subí la planilla con las facturas que querés crear.']);
+      return;
+    }
     try {
-      dataExcel.forEach((row) => {
-        row.FECHA = typeof row.FECHA === 'number' ? ExcelDateToJSDate(row.FECHA) : new Date()
-        row.PERIODO_DESDE = typeof row.PERIODO_DESDE === 'number' ? ExcelDateToJSDate(row.PERIODO_DESDE) : undefined
-        row.PERIODO_HASTA = typeof row.PERIODO_HASTA === 'number' ? ExcelDateToJSDate(row.PERIODO_HASTA) : undefined
-      })
-      dataExcel.sort((prev, next) => {
-        const prevValue = (prev.FECHA as Date).getTime()
-        const nextValue = (next.FECHA as Date).getTime()
-        if(prevValue === nextValue) {
-          return 0
+      setErrors([]);
+      const rows = parsedInvoices.map((invoice) => ({ ...invoice, date: invoice.date || new Date() }))
+      rows.sort((prev, next) => prev.date.getTime() - next.date.getTime())
+      const dataFormatted = rows.reduce((invoices: {[k:string]:Array<Invoice>}, row) => {
+        if(!invoices[row.invoiceType]) {
+          invoices[row.invoiceType] = []
         }
-        if(prevValue < nextValue) {
-          return -1
-        } else {
-          return 1
-        }
-      })
-      const dataFormatted = dataExcel.reduce((invoices: {[k:string]:Array<Invoice>}, row) => {
-        const invoiceType = (row.FACTURA_TIPO || defaultInvoiceType[cuit.registerType]).toUpperCase()
-        if(!invoices[invoiceType]) {
-          invoices[invoiceType] = []
-        }
-        let nextNumber = +number[invoiceType] + invoices[invoiceType]?.length;
-        const columns = Object.keys(row)
-        const items = columns.reduce((items: {[k:string]: InvoiceItem}, column) => {
-          const columnSplit = column.match(/(descripcion|unidades|iva|unitario)_(\d+)/i)
-          if(!columnSplit || !columnSplit[2] || !parseInt(columnSplit[2]) ) return items
-          if (!items[columnSplit[2]]) items[columnSplit[2]] = {}
-          const propName = ItemProps[columnSplit[1] as 'DESCRIPCION']
-          items[columnSplit[2]][propName] = row[column as 'DESCRIPCION']
-          return items
-        },{})
-        const parsedItems = Object.values(items).map((item) => {
-          if(item.iva === undefined) {
-            item.iva = cuit.vat
-          }
-          return item
-        })
-        invoices[invoiceType].push(new Invoice({
+        invoices[row.invoiceType].push(new Invoice({
+          ...row,
           _id: uuid(),
-          number: nextNumber,
-          date: row.FECHA as Date,
-          invoiceType: row.FACTURA_TIPO || defaultInvoiceType[cuit.registerType],
-          startDate: row.PERIODO_DESDE as Date,
-          endDate: row.PERIODO_HASTA as Date,
+          number: +number[row.invoiceType] + invoices[row.invoiceType].length,
           status: StatusTypes.PENDING,
-          destinatary: row.NOMBRE_COMPLETO,
-          destinataryDocument: String(row.DNI),
-          destinataryDocumentType: getDocumentType(row.DNI),
-          destinataryAddress: row.DIRECCION,
-          destinataryVatCondition: getRowVatCondition(row, cuit.registerType),
-          items: parsedItems,
           version: 'v2'
         }));
         return invoices
@@ -200,210 +127,116 @@ const ImportInvoices = () => {
       dispatch(setCuitBalances({balances}))
     } catch (error) {
       if (error instanceof ValidationException) {
-        setErrors(error.getDetailedErrors());
+        setErrors(Array.from(new Set(error.getDetailedErrors())));
+      } else {
+        console.error(error);
+        setErrors(['No se pudieron crear las facturas. Volvé a intentarlo.']);
       }
     }
   };
 
-  const validateExcel = (
-    items: Array<any>
-  ): Array<string> => {
-    setErrors(null);
-    const errorsExcel: Array<string> = [];
-    const maxLimit = new Date()
-    maxLimit.setDate(maxLimit.getDate() + 10);
-    const minLimit = new Date()
-    minLimit.setDate(minLimit.getDate() - 10);
-    const existentColumns = Object.keys(items[0]).reduce((allItems: string[], column) => {
-      const columnSplit = column.match(/(descripcion|unidades|iva|unitario)_(\d+)/gi)
-      if(!columnSplit || !columnSplit[2] || !parseInt(columnSplit[2]) ) return allItems
-      if (allItems.includes(columnSplit[2])) return allItems
-      allItems.push(columnSplit[2])
-      return allItems
-    }, [])
-    items.map((row, index) => {
-      const rowDate = ExcelDateToJSDate(row.FECHA).getTime()
-      if(!row.FACTURA_TIPO && cuit.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO) {
-        errorsExcel.push(`Los responsables inscriptos deben indicar el FACTURA_TIPO A o B, falta en la linea ${index + 1} `)
-      }
-      if (rowDate > maxLimit.getTime())
-        errorsExcel.push(`La fecha indicada en la linea ${index + 1} no puede ser mayor a 10 días desde hoy`);
-      if (rowDate < minLimit.getTime())  {
-        errorsExcel.push(`La fecha indicada en la linea ${index + 1} no puede ser menor a 10 días desde hoy`);
-      }
-      if (!row.NOMBRE_COMPLETO)
-        errorsExcel.push(`Falta NOMBRE_COMPLETO en la linea ${index + 1}`);
-      if (!row.DNI) errorsExcel.push(`Falta DNI en la linea ${index + 1}`);
-      if (row.DNI && (row.FACTURA_TIPO || cuit.registerType === RegisterTypes.MONOTRIBUTO)) {
-        const vatCondition = getRowVatCondition(row, cuit.registerType)
-        if (!vatCondition) {
-          errorsExcel.push(row.CONDICION_IVA
-            ? `La CONDICION_IVA de la línea ${index + 1} no es válida. Elegí una de la lista de la plantilla.`
-            : `Falta CONDICION_IVA en la línea ${index + 1}. Es obligatoria para CUIT y para facturas A.`);
-        } else if (!isVatConditionAllowed(vatCondition, getRowInvoiceType(row, cuit.registerType))) {
-          errorsExcel.push(`La CONDICION_IVA de la línea ${index + 1} no corresponde a una factura ${getRowInvoiceType(row, cuit.registerType)}.`);
-        }
-      }
-
-      for (const unitNumber of existentColumns) {
-        if(
-          !row[`DESCRIPCION_${unitNumber}`] && 
-          !row[`UNIDADES_${unitNumber}`] &&
-          !row[`UNITARIO_${unitNumber}`] && 
-          !row[`IVA_${unitNumber}`]) continue
-        if (!row[`DESCRIPCION_${unitNumber}`])
-          errorsExcel.push(`Falta DESCRIPCION_${unitNumber} en la linea ${index + 1}`);
-        if (!row[`UNIDADES_${unitNumber}`])
-          errorsExcel.push(`Falta UNIDADES_${unitNumber} en la linea ${index + 1}`);
-        if (!row[`IVA_${unitNumber}`])
-          errorsExcel.push(`Falta IVA_${unitNumber} en la linea ${index + 1}`);
-        if (Number.isNaN(Number(row[`UNIDADES_${unitNumber}`])))
-          errorsExcel.push(`UNIDADES_${unitNumber} debe ser numerico en la linea ${index + 1}`);
-        if (!row[`UNITARIO_${unitNumber}`])
-          errorsExcel.push(`Falta UNITARIO_${unitNumber} en la linea ${index + 1}`);
-        if (Number.isNaN(Number(row[`UNITARIO_${unitNumber}`])))
-          errorsExcel.push(`UNITARIO_${unitNumber} debe ser numerico en la linea ${index + 1}`);
-      }
-      return items;
-    });
-
-    return errorsExcel;
-  };
-
-  const onImportExcel = (file: any) => {
+  const onFile = async (file: File) => {
+    setErrors([]);
+    setParsedInvoices([]);
+    setFileName('');
     try {
-      setErrors(null);
-      const fileReader = new FileReader();
-      fileReader.onload = (event) => {
-        try {
-          // eslint-disable-next-line
-          // @ts-ignore
-          const { result } = event.target;
-
-          // Read the entire excel table object in binary stream
-          const workbook = XLSX.read(result, { type: 'binary' });
-
-          let data: any = []; // store the acquired data
-          // Traverse each worksheet for reading (here only the first table is read by default)
-          // eslint-disable-next-line
-          for (const sheet in workbook.Sheets) {
-            if (Object.prototype.hasOwnProperty.call(workbook.Sheets, sheet)) {
-              // Convert excel to json data using the sheet_to_json method
-              data = data.concat(
-                XLSX.utils.sheet_to_json(workbook.Sheets[sheet])
-              );
-              break; // If you only take the first table, uncomment this line
-            }
-          }
-          if (data.length <= 0) {
-            return setErrors(['La planilla debe tener al menos un registro.']);
-          }
-          const errorsExcel = validateExcel(data);
-          if (errorsExcel.length > 0) {
-            return setErrors(errorsExcel);
-          }
-          return setDataExcel(data);
-        } catch (e) {
-          // Here you can throw a related prompt with a file type error incorrect.
-          // setDataError(true);
-          return 0;
-        }
-      };
-      // Open the file in binary mode
-      fileReader.readAsBinaryString(file[0]);
-    } catch (e) {
-      // setDataError(true);
+      const workbook = XLSX.read(await file.arrayBuffer());
+      // Solo la primera hoja tiene facturas: las otras guardan las listas de la plantilla
+      const rows = XLSX.utils.sheet_to_json<InvoiceRow>(workbook.Sheets[workbook.SheetNames[0]]);
+      if (!rows.length) {
+        setErrors(['La planilla está vacía. Completá al menos una fila.']);
+        return;
+      }
+      const parsed = parseInvoiceRows(rows, cuit.registerType, cuit.vat);
+      if (parsed.errors.length) {
+        setErrors(parsed.errors);
+        return;
+      }
+      setParsedInvoices(parsed.invoices);
+      setFileName(file.name);
+    } catch (error) {
+      console.error(error);
+      setErrors(['No pudimos leer el archivo. Subí la planilla en formato Excel (.xlsx).']);
     }
   };
-  
-  const onDrop = (acceptedFiles: any) => {
-    onImportExcel(acceptedFiles);
-  };
+
+  const isResponsableInscripto = cuit.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO;
+  const templateUrl = `/plantilla_facturador_web${isResponsableInscripto ? '_responsable_inscripto' : ''}.xlsx`;
+  const numbersReady = registerTypeInvoices[cuit.registerType].every((invoiceType) => number[invoiceType]);
+  const visibleErrors = numberError ? [numberError, ...errors] : errors;
+  const total = parsedInvoices
+    .flatMap(({ items }) => items)
+    .reduce((sum, item) => sum + item.units! * item.unitValue!, 0);
 
   return (
-    <div className="masive-invoice-card-container">
-      <Card>
-        <div className="masive-invoice-card-title">
-          <Title>Cree facturas de manera masiva</Title>
-        </div>
-        <div className="masive-invoice-card-body">
-          <div className="masive-invoice-card-body-item">
-            <p>
-              {' '}
-              Para ello, vamos a cargar un archivo excel pre-formateado con la
-              informacion.
-            </p>
-            <p>Si no tiene el archivo, puede descargarlo aquí.</p>
+    <main className="form-page">
+      <div className="form-page-content">
+        <button type="button" className="form-page-back" onClick={() => navigate('/')}>
+          ← Volver a facturas
+        </button>
+        <header className="form-page-header">
+          <div>
+            <h1>Carga masiva</h1>
+            <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
           </div>
-          <div className="masive-invoice-card-body-item">
-            <Link to={`/plantilla_facturador_web${cuit.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO ? '_responsable_inscripto' : ''}.xlsx`} target="_blank" download>
-              <Button>
-                Download
-              </Button>
-            </Link>
-          </div>
-          <div className="masive-invoice-card-body-item">
-            <Dropzone
-              onDrop={onImportExcel}
-            >
-              {({
-                getRootProps,
-                getInputProps,
-                isDragActive,
-                isDragReject,
-              }) => {
-              return (
-                <>
-                  <LabelValue label="ADJUNTAR ARCHIVO EXCEL" value="" />
-                  <Input
-                    // eslint-disable-next-line
-                    {...getInputProps()}
-                    // eslint-disable-next-line
-                    // @ts-ignore
-                    id="adjuntarPlantilla"
-                    className="inputFileDriver"
-                    type="file"
-                  />
+        </header>
 
-                  <div
-                    className={
-                      isDragActive
-                        ? 'qbk-dragndrop__screen is-active'
-                        : 'qbk-dragndrop__screen'
-                    }
-                    // eslint-disable-next-line
-                    {...getRootProps()}
-                    onChange={onImportExcel}
-                  >
-                    <div className="textoLabel mt-1">
-                      {!isDragActive}
-                      {isDragActive && !isDragReject && 'Soltar y cargar'}
-                      {isDragReject &&
-                        'Archivo no aceptado. Por favor, intenta de nuevo'}
-                    </div>
-                  </div>
-                </>
-              )}}
-            </Dropzone>
-          </div>
-        </div>
-        <div className="masive-invoice-card-footer">
-          <SecondaryButton onClick={() => navigate('/')}>
-            VOLVER
-          </SecondaryButton>
-          <Button onClick={createInvoices}>CREAR FACTURAS</Button>
-        </div>
-        {errors && (
-          <ErrorMessage>
+        <section className="form-page-panel import-invoices-template">
+          <h2>1. Completá la planilla</h2>
+          <p>Cada fila es una factura. Tené en cuenta:</p>
+          <ul>
+            {isResponsableInscripto && (
+              <li><strong>FACTURA_TIPO:</strong> A o B, en todas las filas.</li>
+            )}
+            <li>
+              <strong>FECHA:</strong> hasta 10 días antes o después de hoy. Si la dejás vacía, se usa la de hoy.
+            </li>
+            <li><strong>DNI:</strong> el DNI o el CUIT del destinatario, sin puntos ni guiones.</li>
+            <li>
+              <strong>CONDICION_IVA:</strong> obligatoria si el destinatario tiene CUIT
+              {isResponsableInscripto && ' o la factura es A'}. Elegila de la lista.
+            </li>
+          </ul>
+          <a className="form-page-secondary" href={templateUrl} download>
+            Descargar planilla
+          </a>
+        </section>
+
+        <section className="form-page-panel">
+          <h2>2. Subí la planilla completa</h2>
+          <FileField label="Archivo de Excel" fileName={fileName} accept=".xlsx,.xls" onFile={onFile} />
+        </section>
+
+        {visibleErrors.length > 0 && (
+          <div className="form-page-errors" role="alert">
             <ul>
-              {errors.map((errorItem) => (
+              {visibleErrors.slice(0, MAX_VISIBLE_ERRORS).map((errorItem) => (
                 <li key={errorItem}>{errorItem}</li>
               ))}
+              {visibleErrors.length > MAX_VISIBLE_ERRORS && (
+                <li>Hay más errores para corregir ({visibleErrors.length - MAX_VISIBLE_ERRORS}).</li>
+              )}
             </ul>
-          </ErrorMessage>
+          </div>
         )}
-      </Card>
-    </div>
+
+        <footer className="form-page-panel form-page-footer">
+          <div>
+            <span>
+              Total a facturar
+              {parsedInvoices.length > 0 && ` · ${parsedInvoices.length} ${parsedInvoices.length === 1 ? 'factura' : 'facturas'}`}
+            </span>
+            <strong>{formatCurrency(total)}</strong>
+            <p className="import-invoices-note">
+              Se emiten en AFIP de a una. No cierres la página hasta que terminen.
+            </p>
+          </div>
+          <Button className="form-page-submit" onClick={createInvoices} disabled={!numbersReady}>
+            {numbersReady || numberError ? 'Crear facturas' : 'Cargando…'}
+          </Button>
+        </footer>
+      </div>
+    </main>
   );
 };
 

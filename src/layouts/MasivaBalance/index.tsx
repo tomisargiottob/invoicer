@@ -10,6 +10,7 @@ import FileField from '../../components/FileField';
 import IBalance from '../../class/Profile/interface/IBalance';
 import { importBalances } from '../../requests/balanceRequests';
 import { useAppSelector } from '../../store/store';
+import { isBlank, parseExcelAmount, parseExcelDate } from '../../utils/excel';
 import { formatCurrency } from '../../utils/utils';
 
 interface BalanceRow {
@@ -20,35 +21,13 @@ interface BalanceRow {
 
 const MAX_VISIBLE_ERRORS = 10;
 
-const isBlank = (value: unknown) => value === undefined || String(value).trim() === '';
-
-// Excel guarda las fechas como días desde 1900; si la celda es de texto llega como DD/MM/AAAA
-const parseDate = (value: unknown): Date | null => {
-  if (typeof value === 'number') {
-    const date = new Date(Math.floor(value - 25569) * 86400 * 1000);
-    return Number.isNaN(date.getTime()) ? null : date;
-  }
-  const match = String(value).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!match) return null;
-  const [day, month, year] = match.slice(1).map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCMonth() === month - 1 ? date : null;
-};
-
-// Un texto como "1.500" es ambiguo (¿mil quinientos o uno y medio?), así que no se acepta
-const parseAmount = (value: unknown): number | null => {
-  if (typeof value === 'number') return value;
-  const text = String(value).trim();
-  return /^-?\d+(,\d+)?$/.test(text) ? Number(text.replace(',', '.')) : null;
-};
-
 const parseRows = (rows: BalanceRow[]) => {
   const balances: IBalance[] = [];
   const errors: string[] = [];
   rows.forEach((row) => {
     const rowNumber = row.__rowNum__ + 1;
-    const date = parseDate(row.FECHA);
-    const amount = parseAmount(row.IMPORTE);
+    const date = parseExcelDate(row.FECHA);
+    const amount = parseExcelAmount(row.IMPORTE);
     if (isBlank(row.FECHA)) errors.push(`Falta la FECHA en la fila ${rowNumber}.`);
     else if (!date) errors.push(`La FECHA de la fila ${rowNumber} no es válida. Usá el formato DD/MM/AAAA.`);
     if (isBlank(row.IMPORTE)) errors.push(`Falta el IMPORTE en la fila ${rowNumber}.`);
