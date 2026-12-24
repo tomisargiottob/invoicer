@@ -1,4 +1,4 @@
-import './index.css';
+import '../../components/FormPage/index.css';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Toastify from 'toastify-js';
@@ -123,24 +123,24 @@ const NewInvoice = () => {
     }
   };
   return (
-    <main className="new-invoice">
-      <div className="new-invoice-content">
-        <button type="button" className="new-invoice-back" onClick={() => navigate('/')}>
+    <main className="form-page">
+      <div className="form-page-content">
+        <button type="button" className="form-page-back" onClick={() => navigate('/')}>
           ← Volver a facturas
         </button>
-        <header className="new-invoice-header">
+        <header className="form-page-header">
           <div>
             <h1>Nueva factura</h1>
             <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
           </div>
-          <p className="new-invoice-number">
+          <p className="form-page-number">
             Factura N° <strong>{number ? number.toString().padStart(8, '0') : '—'}</strong>
           </p>
         </header>
 
-        <section className="new-invoice-panel">
+        <section className="form-page-panel">
           <h2>Comprobante</h2>
-          <div className="new-invoice-fields">
+          <div className="form-page-fields">
             {cuit.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO ? (
               <label className="input-container">
                 <span className="input-label">Tipo</span>
@@ -168,9 +168,9 @@ const NewInvoice = () => {
           </div>
         </section>
 
-        <section className="new-invoice-panel">
+        <section className="form-page-panel">
           <h2>Destinatario</h2>
-          <div className="new-invoice-fields">
+          <div className="form-page-fields">
             <Input
               label="Nombre o razón social"
               containerStyle={{ gridColumn: '1 / -1' }}
@@ -217,13 +217,13 @@ const NewInvoice = () => {
           </div>
         </section>
 
-        <section className="new-invoice-panel">
+        <section className="form-page-panel">
           <h2>Ítems</h2>
           <ItemCreation items={items} setItems={setItems}></ItemCreation>
         </section>
 
         {errors && (
-          <div className="new-invoice-errors" role="alert">
+          <div className="form-page-errors" role="alert">
             <ul>
               {Array.from(new Set(errors)).map((errorItem) => (
                 <li key={errorItem}>{errorItem}</li>
@@ -232,12 +232,12 @@ const NewInvoice = () => {
           </div>
         )}
 
-        <footer className="new-invoice-panel new-invoice-footer">
+        <footer className="form-page-panel form-page-footer">
           <div>
             <span>Total de la factura</span>
             <strong>$ {invoiceTotal.toLocaleString('es-AR')}</strong>
           </div>
-          <Button className="new-invoice-submit" onClick={addInvoice} disabled={disabled}>
+          <Button className="form-page-submit" onClick={addInvoice} disabled={disabled}>
             {disabled ? 'Creando…' : 'Crear factura'}
           </Button>
         </footer>

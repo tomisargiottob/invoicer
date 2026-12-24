@@ -32,6 +32,7 @@ Criterios para toda pantalla nueva o rediseñada. La referencia son Login/Regist
 - Cada campo lleva su `<label>`. Para listas cortas se usa `<select>` nativo.
 - Los errores se muestran juntos, arriba del botón principal, con `role="alert"` y diciendo qué corregir.
 - Mientras se envía, el botón se deshabilita y lo dice ("Creando…").
+- Los estilos de página, tarjetas y campos salen de `src/components/FormPage/index.css` (clases `.form-page-...`); no se copian en cada pantalla.
 
 ### Tokens
 
