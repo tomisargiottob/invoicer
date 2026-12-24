@@ -77,6 +77,13 @@
   gap: 16px;
 }
 
+.form-page .form-page-hint {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #667085;
+}
+
 .form-page .input-label {
   font-size: 13px;
   font-weight: 600;
