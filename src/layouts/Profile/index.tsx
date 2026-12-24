@@ -242,7 +242,7 @@ const Profile = () => {
               </button>
             )}
 
-            <dialog ref={cancelDialog} className="profile-dialog" aria-labelledby="profile-dialog-title">
+            <dialog ref={cancelDialog} className="form-page-dialog" aria-labelledby="profile-dialog-title">
               <h2 id="profile-dialog-title">¿Detener la suscripción?</h2>
               <p>
                 Se frenan los cobros mensuales y no vas a poder facturar hasta que vuelvas a suscribirte. Tus CUIT
@@ -257,7 +257,7 @@ const Profile = () => {
                 >
                   Volver
                 </button>
-                <button type="button" className="profile-dialog-confirm" onClick={onCancel} disabled={cancelling}>
+                <button type="button" className="form-page-dialog-confirm" onClick={onCancel} disabled={cancelling}>
                   {cancelling ? 'Deteniendo…' : 'Detener suscripción'}
                 </button>
               </div>

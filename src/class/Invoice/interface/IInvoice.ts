@@ -16,6 +16,13 @@ export enum ItemProps {
   DESCRIPCION = 'description'
 }
 
+// Venta de Tiendanube de la que sale la factura
+export interface TiendanubeOrder {
+  storeId: string
+  orderId: string
+  number: number
+}
+
 export type IInvoiceV1 = {
   readonly _id?: string;
   readonly number: number;
@@ -52,6 +59,7 @@ export type IInvoiceV2 = {
   readonly reason?: string;
   readonly cae?: string;
   readonly asociatedInvoice?: number;
+  readonly tiendanubeOrder?: TiendanubeOrder;
   readonly version: 'v2'
 }
 

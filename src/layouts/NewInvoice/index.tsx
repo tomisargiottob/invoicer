@@ -1,6 +1,6 @@
 import '../../components/FormPage/index.css';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Toastify from 'toastify-js';
 import Button from '../../components/Button';
 import ErrorMessage from '../../components/ErrorMessage';
@@ -22,16 +22,20 @@ import { getBalances } from '../../requests/balanceRequests';
 import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/RegisterTypes';
 import ItemCreation from './ItemCreation';
 import { getArgentineToday } from '../../utils/utils';
+import { InvoiceDraft } from '../../requests/tiendanubeRequests';
 
 const NewInvoice = () => {
   const navigate = useNavigate();
+  // Datos de una venta de Tiendanube, si se llegó desde esa pantalla
+  const { draft, missing = [] }: { draft?: InvoiceDraft, missing?: string[] } = useLocation().state || {};
+  const returnPath = draft ? '/tiendanubeSales' : '/';
   const [number, setNumber] = useState(0);
-  const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(null)
+  const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(draft?.invoiceType || null)
   const [date, setDate] = useState<Date>(getArgentineToday);
-  const [destinatary, setDestinatary] = useState('');
-  const [destinataryDocumentType, setDestinataryDocumentType] = useState('');
-  const [destinataryDocument, setDestinataryDocument] = useState('');
-  const [destinataryVatCondition, setDestinataryVatCondition] = useState<number | undefined>();
+  const [destinatary, setDestinatary] = useState(draft?.destinatary || '');
+  const [destinataryDocumentType, setDestinataryDocumentType] = useState(draft?.destinataryDocumentType || '');
+  const [destinataryDocument, setDestinataryDocument] = useState(draft?.destinataryDocument || '');
+  const [destinataryVatCondition, setDestinataryVatCondition] = useState<number | undefined>(draft?.destinataryVatCondition);
   const [errors, setErrors] = useState<Array<string> | null>(null);
   const [disabled, setDisabled] = useState(false);
   const cuit = useAppSelector((state) => state.cuit)
@@ -39,7 +43,8 @@ const NewInvoice = () => {
   // Lo que se muestra es lo que se envía. Lo escrito a mano se conserva por si cambia de opción
   const recipient = isFinalConsumer ? FINAL_CONSUMER_RECIPIENT : { destinatary, destinataryDocument }
 
-  const [items, setItems] = useState<any[]>([{
+  // Copia los ítems: ItemCreation los modifica
+  const [items, setItems] = useState<any[]>(draft?.items.map((item, id) => ({ ...item, id })) || [{
     id: 0,
     description: '',
     iva: cuit.vat || 0,
@@ -109,12 +114,13 @@ const NewInvoice = () => {
         items,
         invoiceType: invoiceType!,
         status: StatusTypes.PENDING,
+        tiendanubeOrder: draft?.tiendanubeOrder,
         version: 'v2'
       });
 
       await createInvoice({user, cuit: cuit.id, invoice})
       setDisabled(false)
-      navigate('/');
+      navigate(returnPath);
       const response = await getInvoices({ user, cuit: cuit.id })
       dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count}))
       const balances = await getBalances({user, cuit: cuit.id})
@@ -123,26 +129,37 @@ const NewInvoice = () => {
       setDisabled(false)
       if (error instanceof ValidationException) {
         setErrors(error.getDetailedErrors());
-      } else if(error.response.data.message){
-        setErrors([error.response.data.message])
+      } else {
+        // Sin respuesta no se sabe si AFIP la emitió
+        setErrors([error.response?.data?.message || 'No pudimos confirmar si la factura se emitió. Revisá la lista antes de volver a intentarlo.'])
       }
     }
   };
   return (
     <main className="form-page">
       <div className="form-page-content">
-        <button type="button" className="form-page-back" onClick={() => navigate('/')}>
-          ← Volver a facturas
+        <button type="button" className="form-page-back" onClick={() => navigate(returnPath)}>
+          ← {draft ? 'Volver a las ventas' : 'Volver a facturas'}
         </button>
         <header className="form-page-header">
           <div>
             <h1>Nueva factura</h1>
             <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
+            {draft && <p>Venta #{draft.tiendanubeOrder.number} de Tiendanube</p>}
           </div>
           <p className="form-page-number">
             Factura N° <strong>{number ? number.toString().padStart(8, '0') : '—'}</strong>
           </p>
         </header>
+
+        {missing.length > 0 && (
+          <section className="form-page-panel">
+            <h2>Para completar</h2>
+            <ul style={{ margin: 0, paddingLeft: 20 }}>
+              {missing.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </section>
+        )}
 
         <section className="form-page-panel">
           <h2>Comprobante</h2>

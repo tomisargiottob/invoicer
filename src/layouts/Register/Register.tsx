@@ -1,8 +1,8 @@
 import { Button, Form, message, Input } from "antd";
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
-import { getErrorMessage, login, register, RegisterValues, toUser } from "../../requests/userRequest";
+import { getErrorMessage, getLoginDestination, login, register, RegisterValues, toUser } from "../../requests/userRequest";
 import { setUser } from "../../store/UserSlice";
 import { useDispatch } from "react-redux";
 
@@ -18,6 +18,7 @@ const passwordRequirements = [
 function Register() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
   const [form] = Form.useForm();
   const password: string = Form.useWatch("password", form) || "";
@@ -37,17 +38,17 @@ function Register() {
       localStorage.setItem("logged_user", response.token);
       dispatch(setUser({ user: toUser(response) }));
       message.success("Cuenta creada. ¡Bienvenido a Facturama!");
-      navigate("/");
+      navigate(getLoginDestination(location.state));
     } catch (error) {
       // La cuenta ya existe: solo falló el inicio de sesión automático.
       message.warning("Cuenta creada. Iniciá sesión para continuar");
-      navigate("/login");
+      navigate("/login", { state: location.state });
     }
   };
 
   useEffect(() => {
     if (localStorage.getItem("logged_user")) {
-      navigate("/");
+      navigate(getLoginDestination(location.state));
     }
   }, [navigate]);
 
@@ -55,7 +56,7 @@ function Register() {
     <AuthLayout
       title="Crear cuenta"
       subtitle="Completá tus datos para empezar a facturar"
-      footer={<>¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link></>}
+      footer={<>¿Ya tenés cuenta? <Link to="/login" state={location.state}>Iniciá sesión</Link></>}
     >
       <Form form={form} layout="vertical" size="large" requiredMark={false} scrollToFirstError onFinish={onFinish}>
         <Form.Item label="Nombre" name="name"

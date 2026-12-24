@@ -36,3 +36,8 @@ export async function getUserData(token: string) {
     const response = await api.get('/users', {headers: {Authorization: token}} );
     return response.data
 }
+
+// Después de ingresar se retoma la conexión con Tiendanube. Las demás pantallas dependen del CUIT elegido, que se pierde al salir
+export function getLoginDestination(state?: { from?: string } | null) {
+    return state?.from?.startsWith('/tiendanube/callback') ? state.from : '/'
+}

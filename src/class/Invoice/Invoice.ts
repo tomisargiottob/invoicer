@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import StatusTypes from './types/StatusTypes';
 import InvoiceTypes from './types/InvoiceTypes';
 import { isVatConditionAllowed } from './types/VatConditions';
-import IInvoice, { IInvoiceV2, InvoiceItem } from './interface/IInvoice';
+import IInvoice, { IInvoiceV2, InvoiceItem, TiendanubeOrder } from './interface/IInvoice';
 import ValidationException from './Exceptions/ValidationException';
 
 class Invoice {
@@ -40,6 +40,8 @@ class Invoice {
 
   public asociatedInvoice?: number
 
+  public tiendanubeOrder?: TiendanubeOrder
+
   public version: string
 
   constructor(invoiceData: IInvoice) {
@@ -64,6 +66,7 @@ class Invoice {
       startDate,
       endDate,
       asociatedInvoice,
+      tiendanubeOrder,
       version
     } = invoiceData as IInvoiceV2
     
@@ -83,6 +86,7 @@ class Invoice {
     this.reason = reason || '';
     this.cae = cae || '';
     this.asociatedInvoice= asociatedInvoice;
+    this.tiendanubeOrder = tiendanubeOrder;
     this.version = version || 'v2'
   }
 

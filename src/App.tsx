@@ -15,6 +15,8 @@ import PrivateRoute from './components/PrivateRoute/PrivateRoute';
 import Login from './layouts/Login/Login';
 import Register from './layouts/Register/Register';
 import Instructions from './layouts/Instructions';
+import TiendanubeCallback from './layouts/TiendanubeCallback';
+import TiendanubeSales from './layouts/TiendanubeSales';
 
 export default function App() {
   return (
@@ -32,6 +34,8 @@ export default function App() {
         <Route path="/importBalance" element={<PrivateRoute><ImportBalance /></PrivateRoute>} />
         <Route path="/editInvoice" element={<PrivateRoute><EditExistInvoice /></PrivateRoute>} />
         <Route path="/viewBalance" element={<PrivateRoute><ViewBalance /></PrivateRoute>} />
+        <Route path="/tiendanubeSales" element={<PrivateRoute><TiendanubeSales /></PrivateRoute>} />
+        <Route path="/tiendanube/callback" element={<PrivateRoute><TiendanubeCallback /></PrivateRoute>} />
         <Route path="/instructions" element={<Instructions />} />
       </Routes>
     </Router>
