@@ -1,23 +1,47 @@
-import { Form, message, Input } from "antd";
+import { Button, Form, message, Input } from "antd";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import "./authentication.css";
-import axios from "axios";
-import Spinner from "../../components/Spinner/Spinner";
+import AuthLayout from "../../components/AuthLayout";
+import { getErrorMessage, login, register, RegisterValues } from "../../requests/userRequest";
+import { setUser } from "../../store/UserSlice";
+import { useDispatch } from "react-redux";
+
+// Las mismas reglas se validan en el backend (controllers/users.js).
+const passwordRequirements = [
+  { label: "Al menos 8 caracteres", test: (value: string) => value.length >= 8 },
+  { label: "Una letra mayúscula", test: (value: string) => /[A-Z]/.test(value) },
+  { label: "Una letra minúscula", test: (value: string) => /[a-z]/.test(value) },
+  { label: "Un número", test: (value: string) => /\d/.test(value) },
+  { label: "Un símbolo (por ejemplo ! # $ % . _ -)", test: (value: string) => /[^A-Za-z0-9\s]/.test(value) },
+];
 
 function Register() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const onFinish = async (values: {name: string, email: string, password: string}) => {
+  const dispatch = useDispatch();
+  const [form] = Form.useForm();
+  const password: string = Form.useWatch("password", form) || "";
+
+  const onFinish = async ({ name, organization, email, password }: RegisterValues) => {
+    setLoading(true);
     try {
-      setLoading(true);
-      await axios.post(`${import.meta.env.VITE_SERVER_URL}users/register`, values);
-      message.success("Registration Successfull");
-      setLoading(false);
-      navigate("/login");
+      await register({ name, organization, email, password });
     } catch (error) {
-      message.error("Something went wrong");
+      message.error(getErrorMessage(error, "No se pudo crear la cuenta"));
       setLoading(false);
+      return;
+    }
+
+    try {
+      const response = await login({ email, password });
+      localStorage.setItem("logged_user", response.token);
+      dispatch(setUser({ user: { ...response.user, token: response.token } }));
+      message.success("Cuenta creada. ¡Bienvenido a Facturama!");
+      navigate("/");
+    } catch (error) {
+      // La cuenta ya existe: solo falló el inicio de sesión automático.
+      message.warning("Cuenta creada. Iniciá sesión para continuar");
+      navigate("/login");
     }
   };
 
@@ -27,59 +51,74 @@ function Register() {
     }
   }, [navigate]);
 
-  const validateName = (_:any, value: string) => {
-    return value.length >= 4 ? Promise.resolve() : Promise.reject(new Error("El nombre debe tener al menos 4 caracteres"))
-  }
-
-  const validatePassword = (_:any, value: string) => {
-    const validationRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    return validationRegex.test(value) ? Promise.resolve() : Promise.reject(new Error("La contraseña no cumple los criterios"))
-  }
-
-  const validateEmail = (_:any, value: string) => {
-    const validationRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
-    return validationRegex.test(value) ? Promise.resolve() : Promise.reject(new Error("El mail no es valido"))
-  }
-
-
   return (
-    <div className="register">
-      {loading && <Spinner />}
-      <div className="row justify-content-center align-items-center w-100 h-100">
-        <div className="col-md-4">
-          <Form layout="vertical" onFinish={onFinish}>
-            <h1>REGISTER</h1>
-
-            <Form.Item label="Nombre" name="name"
-                       rules={[{message: "El nombre debe tener al menos 4 letras!", validator: validateName, required: true}]}>
-              <Input />
-            </Form.Item>
-            <Form.Item label="Nombre de la organización" tooltip="Puede ser el mismo que el nombre" name="organization" rules={[ { message: "Por favor ingrese un nombre a la organización!", required: true } ]}>
-              <Input />
-            </Form.Item>
-            <Form.Item label="Correo" name="email"
-                rules={[{message: "El email no parece valido", validator: validateEmail, required: true}]}>
-              <Input />
-            </Form.Item>
-            <Form.Item label="Contraseña" name="password"
-                       rules={[{message: "La contraseña debe tener 8 caracteres minimo, con al menos una mayuscula, minuscula, un numero y caracter especial", validator: validatePassword, required: true}]}>
-              <Input type="password" />
-            </Form.Item>
-
-            <div className="d-flex justify-content-between align-items-center">
-              <div className="btn-login">
-                <button className="btn btn-outline-light" type="submit">
-                  REGISTER
-                </button>
-              </div>
-              <Link to="/login" className="linkTo">
-                Already Registered? Click Here To Login
-              </Link>
-            </div>
-          </Form>
-        </div>
-      </div>
-    </div>
+    <AuthLayout
+      title="Crear cuenta"
+      subtitle="Completá tus datos para empezar a facturar"
+      footer={<>¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link></>}
+    >
+      <Form form={form} layout="vertical" size="large" requiredMark={false} scrollToFirstError onFinish={onFinish}>
+        <Form.Item label="Nombre" name="name"
+                   rules={[
+                     { required: true, whitespace: true, message: "Ingresá tu nombre" },
+                     {
+                       validator: (_, value?: string) =>
+                         !value?.trim() || value.trim().length >= 4
+                           ? Promise.resolve()
+                           : Promise.reject(new Error("El nombre debe tener al menos 4 caracteres")),
+                     },
+                   ]}>
+          <Input autoComplete="name" />
+        </Form.Item>
+        <Form.Item label="Nombre de la organización" name="organization" tooltip="Puede ser el mismo que tu nombre"
+                   rules={[{ required: true, whitespace: true, message: "Ingresá el nombre de tu organización" }]}>
+          <Input autoComplete="organization" />
+        </Form.Item>
+        <Form.Item label="Correo electrónico" name="email" normalize={(value: string) => value.trim()}
+                   rules={[
+                     { required: true, message: "Ingresá tu correo electrónico" },
+                     { type: "email", message: "El correo electrónico no es válido" },
+                   ]}>
+          <Input type="email" autoComplete="email" placeholder="nombre@ejemplo.com" />
+        </Form.Item>
+        <Form.Item label="Contraseña" name="password"
+                   extra={
+                     <ul className="password-checklist">
+                       {passwordRequirements.map(({ label, test }) => (
+                         <li key={label} className={test(password) ? "met" : ""}>{label}</li>
+                       ))}
+                     </ul>
+                   }
+                   rules={[
+                     { required: true, message: "Ingresá una contraseña" },
+                     {
+                       validator: (_, value?: string) =>
+                         !value || passwordRequirements.every(({ test }) => test(value))
+                           ? Promise.resolve()
+                           : Promise.reject(new Error("La contraseña no cumple los requisitos")),
+                     },
+                   ]}>
+          <Input.Password autoComplete="new-password" />
+        </Form.Item>
+        <Form.Item label="Repetir contraseña" name="confirmPassword" dependencies={["password"]}
+                   rules={[
+                     { required: true, message: "Repetí la contraseña" },
+                     ({ getFieldValue }) => ({
+                       validator: (_, value?: string) =>
+                         !value || value === getFieldValue("password")
+                           ? Promise.resolve()
+                           : Promise.reject(new Error("Las contraseñas no coinciden")),
+                     }),
+                   ]}>
+          <Input.Password autoComplete="new-password" />
+        </Form.Item>
+        <Form.Item>
+          <Button type="primary" htmlType="submit" block loading={loading}>
+            Crear cuenta
+          </Button>
+        </Form.Item>
+      </Form>
+    </AuthLayout>
   );
 }
 

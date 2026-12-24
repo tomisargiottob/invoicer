@@ -84,7 +84,7 @@ class Invoice {
   public static validate(invoiceData: IInvoice) {
     const errors = [];
     if(invoiceData.version === 'v1') {
-      errors.push('V1 Invoices are not supported any longer')
+      errors.push('Las facturas V1 ya no son compatibles')
       return errors
     }
     const {number, date, destinatary, destinataryDocument, destinataryDocumentType, items} = invoiceData
