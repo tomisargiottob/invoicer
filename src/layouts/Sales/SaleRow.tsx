@@ -1,4 +1,5 @@
-import { Sale, SaleStatus } from '../../requests/tiendanubeRequests';
+import { Sale, SaleStatus } from '../../requests/salesRequests';
+import { salesChannelNames } from '../../class/Invoice/types/SalesChannels';
 import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import { convertDateToDDMMAAAASeparated, formatCurrency } from '../../utils/utils';
 
@@ -11,42 +12,45 @@ const statusLabels: Record<SaleStatus, { label: string, color: string }> = {
   OTHER_CUIT: { label: 'Facturada con otro CUIT', color: 'PROCESSED' },
 };
 
-export const getSaleKey = ({ storeId, orderId }: Sale) => `${storeId}:${orderId}`;
+export const getSaleKey = ({ channel, accountId, orderId }: Pick<Sale, 'channel' | 'accountId' | 'orderId'>) => `${channel}:${accountId}:${orderId}`;
 export const canBeInvoiced = ({ status }: Sale) => status === 'NOT_INVOICED' || status === 'REJECTED';
-export const isComplete = ({ missing }: Sale) => !missing.length;
+export const needsDraft = (sale: Sale) => canBeInvoiced(sale) && !sale.invoiceData;
+export const isComplete = ({ invoiceData, missing }: Sale) => Boolean(invoiceData && !missing?.length);
 
 const getNote = (sale: Sale) => {
-  const { status, refunded, missing, invoice } = sale;
+  const { status, refunded, missing = [], invoice, error } = sale;
   if (refunded) return 'La venta fue devuelta o cancelada. Revisá si falta emitir la nota de crédito.';
   if (status === 'PENDING') return 'Se cortó la conexión con AFIP y no sabemos si la factura se emitió.';
   const notes = canBeInvoiced(sale) ? [...missing] : [];
   if (status === 'REJECTED') notes.unshift(`AFIP rechazó la factura: ${invoice?.reason || 'no indicó el motivo'}`);
+  if (needsDraft(sale)) notes.push(error || 'Buscando datos…');
   return notes.join('. ');
 };
 
 const SaleRow = ({
-  sale, showStore, selected, disabled, verifying, onToggle, onInvoice, onView, onVerify,
+  sale, showAccount, selected, disabled, verifying, onToggle, onInvoice, onRetry, onView, onVerify,
 }: {
   sale: Sale;
-  showStore: boolean;
+  showAccount: boolean;
   selected: boolean;
   disabled: boolean;
   verifying: boolean;
   onToggle: () => void;
   onInvoice: () => void;
+  onRetry: () => void;
   onView: () => void;
   onVerify: () => void;
 }) => {
   const { label, color } = statusLabels[sale.status];
   const note = getNote(sale);
-  const noteId = `tiendanube-note-${sale.storeId}-${sale.orderId}`;
+  const noteId = `sales-note-${sale.channel}-${sale.accountId}-${sale.orderId}`;
   const total = sale.currency === 'ARS'
     ? formatCurrency(sale.total)
     : `${sale.currency} ${sale.total.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 
   return (
-    <li className="tiendanube-sale">
-      <span className="tiendanube-sale-check">
+    <li className="sales-item">
+      <span className="sales-item-check">
         {canBeInvoiced(sale) && (
           <input
             type="checkbox"
@@ -58,20 +62,25 @@ const SaleRow = ({
           />
         )}
       </span>
-      <div className="tiendanube-sale-info">
+      <div className="sales-item-info">
         <strong>{sale.customer || 'Sin nombre'}</strong>
-        <span className="tiendanube-hint">
-          Venta #{sale.number} · {convertDateToDDMMAAAASeparated(new Date(sale.date))}
-          {showStore && ` · ${sale.storeName}`}
+        <span className="sales-hint">
+          {salesChannelNames[sale.channel]} #{sale.number} · {convertDateToDDMMAAAASeparated(new Date(sale.date))}
+          {showAccount && ` · ${sale.accountName}`}
           {sale.status === 'INVOICED' && sale.invoice && ` · ${invoiceTypeLabel(sale.invoice.invoiceType)} N° ${sale.invoice.number}`}
         </span>
-        {note && <span id={noteId} className="tiendanube-sale-note">{note}</span>}
+        {note && <span id={noteId} className="sales-item-note">{note}</span>}
       </div>
-      <strong className="tiendanube-sale-total">{total}</strong>
-      <span className="tiendanube-sale-status"><span className={`status-label status-label-${color}`}>{label}</span></span>
-      <span className="tiendanube-sale-action">
-        {canBeInvoiced(sale) && (
-          <button type="button" className="form-page-secondary" disabled={disabled} onClick={onInvoice} aria-label={`Facturar la venta ${sale.number}`}>
+      <strong className="sales-item-total">{total}</strong>
+      <span className="sales-item-status"><span className={`status-label status-label-${color}`}>{label}</span></span>
+      <span className="sales-item-action">
+        {sale.error && (
+          <button type="button" className="form-page-secondary" disabled={disabled} onClick={onRetry} aria-label={`Volver a buscar los datos de la venta ${sale.number}`}>
+            Reintentar
+          </button>
+        )}
+        {canBeInvoiced(sale) && !sale.error && (
+          <button type="button" className="form-page-secondary" disabled={disabled || needsDraft(sale)} onClick={onInvoice} aria-label={`Facturar la venta ${sale.number}`}>
             Facturar
           </button>
         )}

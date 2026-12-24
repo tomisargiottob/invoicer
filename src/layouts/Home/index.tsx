@@ -252,8 +252,11 @@ const Home = () => {
             <div className="home-panel-header">
               <h2>Facturas</h2>
               {isConnected && <div className="home-actions">
-                <Button className="home-link-button" onClick={() => navigate('/tiendanubeSales')}>
-                  Ventas de Tiendanube
+                <Button className="home-link-button" onClick={() => navigate('/integrations')}>
+                  Integraciones
+                </Button>
+                <Button className="home-link-button" onClick={() => navigate('/sales')}>
+                  Ventas
                 </Button>
                 <Button
                   className="masive-invoice-button"

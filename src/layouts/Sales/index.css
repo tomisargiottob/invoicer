@@ -1,9 +1,9 @@
-.tiendanube-hint {
+.sales-hint {
   color: #667085;
   line-height: 1.5;
 }
 
-.tiendanube-message {
+.sales-message {
   padding: 12px 16px;
   border-radius: 8px;
   font-weight: 600;
@@ -11,13 +11,13 @@
   background: #d1fadf;
 }
 
-.tiendanube-empty p {
+.sales-empty p {
   margin-bottom: 24px;
   color: #667085;
   line-height: 1.5;
 }
 
-.tiendanube-select-all {
+.sales-select-all {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -26,7 +26,7 @@
   cursor: pointer;
 }
 
-.tiendanube input[type='checkbox'] {
+.sales input[type='checkbox'] {
   flex: none;
   width: 20px;
   height: 20px;
@@ -34,17 +34,17 @@
   accent-color: #0d658b;
 }
 
-.tiendanube-sales {
+.sales-list {
   margin: 16px 0;
   padding: 0;
   list-style: none;
 }
 
-.tiendanube-select-all + .tiendanube-sales {
+.sales-select-all + .sales-list {
   margin-top: 0;
 }
 
-.tiendanube-sale {
+.sales-item {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto 128px 128px;
   align-items: center;
@@ -53,82 +53,61 @@
   border-top: 1px solid #e4e9f0;
 }
 
-.tiendanube-sale-info {
+.sales-item-info {
   display: flex;
   flex-direction: column;
   gap: 4px;
   overflow-wrap: anywhere;
 }
 
-.tiendanube-sale-note {
+.sales-item-note {
   font-size: 14px;
   color: #93370d;
 }
 
-.tiendanube-sale-total {
+.sales-item-total {
   text-align: right;
   white-space: nowrap;
 }
 
-.tiendanube-sale .form-page-secondary {
+.sales-item .form-page-secondary {
   width: 100%;
   padding: 8px 12px;
   font-size: 14px;
   cursor: pointer;
 }
 
-.tiendanube-sale .form-page-secondary:disabled {
+.sales-item .form-page-secondary:disabled {
   border-color: #e4e9f0;
   color: #98a2b3;
   cursor: not-allowed;
 }
 
 /* Queda a la vista mientras se eligen ventas de una lista larga */
-.tiendanube-footer {
+.sales-footer {
   position: sticky;
   bottom: 12px;
 }
 
-.form-page .tiendanube-footer strong {
+.form-page .sales-footer strong {
   font-size: 24px;
 }
 
-.tiendanube-stores {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  margin-top: 24px;
-}
-
-.tiendanube-stores .form-page-back {
-  align-self: center;
-}
-
-.tiendanube-disconnect {
-  border: 0;
-  background: none;
-  color: #b42318;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 @media (max-width: 768px) {
-  .tiendanube-sale {
+  .sales-item {
     grid-template-columns: 20px minmax(0, 1fr) auto;
   }
-  .tiendanube-sale-total {
+  .sales-item-total {
     grid-column: 2;
     text-align: left;
   }
-  .tiendanube-sale-status {
+  .sales-item-status {
     grid-column: 3;
   }
-  .tiendanube-sale-info {
+  .sales-item-info {
     grid-column: 2 / -1;
   }
-  .tiendanube-sale-action {
+  .sales-item-action {
     grid-column: 1 / -1;
   }
 }

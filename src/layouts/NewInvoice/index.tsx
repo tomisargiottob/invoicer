@@ -22,13 +22,14 @@ import { getBalances } from '../../requests/balanceRequests';
 import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/RegisterTypes';
 import ItemCreation from './ItemCreation';
 import { getArgentineToday } from '../../utils/utils';
-import { InvoiceDraft } from '../../requests/tiendanubeRequests';
+import { InvoiceDraft } from '../../requests/salesRequests';
+import { salesChannelNames } from '../../class/Invoice/types/SalesChannels';
 
 const NewInvoice = () => {
   const navigate = useNavigate();
-  // Datos de una venta de Tiendanube, si se llegó desde esa pantalla
+  // Datos de una venta, si se llegó desde esa pantalla
   const { draft, missing = [] }: { draft?: InvoiceDraft, missing?: string[] } = useLocation().state || {};
-  const returnPath = draft ? '/tiendanubeSales' : '/';
+  const returnPath = draft ? '/sales' : '/';
   const [number, setNumber] = useState(0);
   const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(draft?.invoiceType || null)
   const [date, setDate] = useState<Date>(getArgentineToday);
@@ -114,7 +115,7 @@ const NewInvoice = () => {
         items,
         invoiceType: invoiceType!,
         status: StatusTypes.PENDING,
-        tiendanubeOrder: draft?.tiendanubeOrder,
+        saleOrder: draft?.saleOrder,
         version: 'v2'
       });
 
@@ -145,7 +146,7 @@ const NewInvoice = () => {
           <div>
             <h1>Nueva factura</h1>
             <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
-            {draft && <p>Venta #{draft.tiendanubeOrder.number} de Tiendanube</p>}
+            {draft && <p>Venta #{draft.saleOrder.number} de {salesChannelNames[draft.saleOrder.channel]}</p>}
           </div>
           <p className="form-page-number">
             Factura N° <strong>{number ? number.toString().padStart(8, '0') : '—'}</strong>

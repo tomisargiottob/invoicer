@@ -9,14 +9,17 @@ import Navbar from '../../components/Navbar';
 import Spinner from '../../components/Spinner/Spinner';
 import { getBalances } from '../../requests/balanceRequests';
 import { getInvoices } from '../../requests/invoiceRequests';
-import { disconnectStore, getAuthorizationUrl, getSales, invoiceSale, Sale, SalesResponse, Store, verifyInvoice } from '../../requests/tiendanubeRequests';
+import { getDrafts, getSales, invoiceSale, Sale, SaleDraft, SalesResponse, verifyInvoice } from '../../requests/salesRequests';
+import { SalesChannel, salesChannelNames } from '../../class/Invoice/types/SalesChannels';
 import { getErrorMessage } from '../../requests/userRequest';
 import { setActiveCuitAccount, setCuitBalances, setCuitInvoices, setCurrentInvoice, unsetCuitAccount } from '../../store/CuitSlice';
 import { isActiveCuit, useAppSelector } from '../../store/store';
 import { convertDateToDDMMAAAASeparated, formatCurrency, getArgentineToday } from '../../utils/utils';
-import SaleRow, { canBeInvoiced, getSaleKey, isComplete } from './SaleRow';
+import SaleRow, { canBeInvoiced, getSaleKey, isComplete, needsDraft } from './SaleRow';
 
 const VISIBLE_SALES = 50;
+// De a pocas, para que se vayan completando a la vista
+const DRAFTS_PER_REQUEST = 10;
 
 const statusFilters = [
   { value: 'ALL', label: 'Todas' },
@@ -26,7 +29,7 @@ const statusFilters = [
   { value: 'PENDING', label: 'En verificación' },
 ];
 
-const TiendanubeSales = () => {
+const Sales = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const user = useAppSelector((state) => state.user);
@@ -37,16 +40,15 @@ const TiendanubeSales = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const [days, setDays] = useState(30);
   const [status, setStatus] = useState('ALL');
+  const [channel, setChannel] = useState<SalesChannel | 'ALL'>('ALL');
   const [visible, setVisible] = useState(VISIBLE_SALES);
   const [selected, setSelected] = useState<string[]>([]);
   const [progress, setProgress] = useState<{ done: number, total: number } | null>(null);
   const [message, setMessage] = useState('');
   const [verifying, setVerifying] = useState('');
-  const [storeToDisconnect, setStoreToDisconnect] = useState<Store | null>(null);
-  const [disconnecting, setDisconnecting] = useState(false);
   const confirmDialog = useRef<HTMLDialogElement>(null);
-  const disconnectDialog = useRef<HTMLDialogElement>(null);
   const lastRequest = useRef(0);
+  const requestedDrafts = useRef(new Set<string>());
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -58,6 +60,7 @@ const TiendanubeSales = () => {
   const loadSales = async () => {
     lastRequest.current += 1;
     const request = lastRequest.current;
+    requestedDrafts.current.clear();
     setLoading(true);
     try {
       const response = await getSales({ user, cuit: cuit.id, days });
@@ -67,13 +70,49 @@ const TiendanubeSales = () => {
     } catch (err) {
       if (request !== lastRequest.current) return;
       setErrors((current) => [...current, getErrorMessage(err, 'No se pudieron cargar las ventas. Volvé a intentarlo.')]);
+      // Las ventas que quedan a la vista vuelven a pedir los datos que faltan
+      setData((current) => current && { ...current });
     }
     setLoading(false);
+  };
+
+  // Se detiene si, mientras tanto, se volvieron a pedir las ventas
+  const loadDrafts = async (pending: Sale[]) => {
+    const request = lastRequest.current;
+    for (let start = 0; start < pending.length; start += DRAFTS_PER_REQUEST) {
+      const chunk = pending.slice(start, start + DRAFTS_PER_REQUEST);
+      let drafts: SaleDraft[];
+      try {
+        drafts = await getDrafts({ user, cuit: cuit.id, sales: chunk });
+      } catch (err) {
+        const error = getErrorMessage(err, 'No se pudieron obtener los datos de la venta.');
+        drafts = chunk.map(({ channel, accountId, orderId }) => ({ channel, accountId, orderId, error }));
+      }
+      if (!mounted.current || request !== lastRequest.current) return;
+      updateSales(drafts);
+    }
+  };
+
+  const updateSales = (changes: SaleDraft[]) => {
+    const changesByKey = new Map(changes.map((change) => [getSaleKey(change), change]));
+    setData((current) => current && {
+      ...current,
+      sales: current.sales.map((sale) => {
+        const change = changesByKey.get(getSaleKey(sale));
+        return change ? { ...sale, ...change, customer: change.customer || sale.customer, total: change.total ?? sale.total } : sale;
+      }),
+    });
+  };
+
+  const retryDraft = ({ channel, accountId, orderId }: Sale) => {
+    requestedDrafts.current.delete(getSaleKey({ channel, accountId, orderId }));
+    updateSales([{ channel, accountId, orderId, error: undefined }]);
   };
 
   useEffect(() => {
     setData(null);
     setMessage('');
+    setChannel('ALL');
   }, [cuit.id]);
 
   useEffect(() => {
@@ -88,35 +127,22 @@ const TiendanubeSales = () => {
   }, [cuit.id, days]);
 
   const sales = data?.sales || [];
-  const filteredSales = sales.filter((sale) => status === 'ALL' || sale.status === status);
+  const accounts = data?.accounts || [];
+  const channels = Array.from(new Set(accounts.map((account) => account.channel)));
+  const filteredSales = sales.filter((sale) => (status === 'ALL' || sale.status === status) && (channel === 'ALL' || sale.channel === channel));
+  const visibleSales = filteredSales.slice(0, visible);
   const selectableSales = filteredSales.filter((sale) => canBeInvoiced(sale) && isComplete(sale));
   const selectedSales = sales.filter((sale) => selected.includes(getSaleKey(sale)));
   const selectedTotal = selectedSales.reduce((total, sale) => total + sale.total, 0);
   const allSelected = selectableSales.length > 0 && selectableSales.every((sale) => selected.includes(getSaleKey(sale)));
   const busy = Boolean(progress);
 
-  const connect = async () => {
-    setErrors([]);
-    try {
-      window.location.href = await getAuthorizationUrl({ user, cuit: cuit.id });
-    } catch (err) {
-      setErrors([getErrorMessage(err, 'No se pudo abrir Tiendanube. Volvé a intentarlo.')]);
-    }
-  };
-
-  const disconnect = async () => {
-    setDisconnecting(true);
-    setErrors([]);
-    try {
-      await disconnectStore({ user, cuit: cuit.id, storeId: storeToDisconnect!.storeId });
-      setSelected([]);
-      await loadSales();
-    } catch (err) {
-      setErrors([getErrorMessage(err, 'No se pudo desconectar la tienda. Volvé a intentarlo.')]);
-    }
-    setDisconnecting(false);
-    disconnectDialog.current?.close();
-  };
+  useEffect(() => {
+    if (loading) return;
+    const pending = visibleSales.filter((sale) => needsDraft(sale) && !sale.error && !requestedDrafts.current.has(getSaleKey(sale)));
+    pending.forEach((sale) => requestedDrafts.current.add(getSaleKey(sale)));
+    if (pending.length) loadDrafts(pending);
+  }, [data, loading, status, channel, visible]);
 
   const refreshCuit = async (cuitId: string) => {
     const [invoices, balances] = await Promise.all([getInvoices({ user, cuit: cuitId }), getBalances({ user, cuit: cuitId })]);
@@ -140,7 +166,7 @@ const TiendanubeSales = () => {
       try {
         await invoiceSale({ user, cuit: cuitId, sale });
       } catch (err) {
-        failures.push(`Venta #${sale.number}: ${getErrorMessage(err, 'No se pudo facturar.')}`);
+        failures.push(`${salesChannelNames[sale.channel]} #${sale.number}: ${getErrorMessage(err, 'No se pudo facturar.')}`);
       }
       done += 1;
     }
@@ -154,8 +180,8 @@ const TiendanubeSales = () => {
     await loadSales();
   };
 
-  const openInvoiceForm = ({ invoiceData, missing, storeId, orderId, number }: Sale) => {
-    navigate('/newInvoice', { state: { draft: { ...invoiceData, tiendanubeOrder: { storeId, orderId, number } }, missing } });
+  const openInvoiceForm = ({ invoiceData, missing, channel, accountId, orderId, number }: Sale) => {
+    navigate('/newInvoice', { state: { draft: { ...invoiceData, saleOrder: { channel, accountId, orderId, number } }, missing } });
   };
 
   const viewInvoice = ({ invoice }: Sale) => {
@@ -186,9 +212,8 @@ const TiendanubeSales = () => {
 
   const toggleAll = () => setSelected(allSelected ? [] : selectableSales.map(getSaleKey));
 
-  const changeStatus = (value: string) => {
-    setStatus(value);
-    // No quedan elegidas ventas que ya no se ven
+  // No quedan elegidas ventas que ya no se ven
+  const resetList = () => {
     setSelected([]);
     setVisible(VISIBLE_SALES);
   };
@@ -204,19 +229,24 @@ const TiendanubeSales = () => {
         }}
         paymentRequired={user.paymentRequired}
       />
-      <main className="form-page tiendanube">
+      <main className="form-page sales">
         <div className="form-page-content">
           <button type="button" className="form-page-back" onClick={() => navigate('/')}>
             ← Volver a facturas
           </button>
           <header className="form-page-header">
             <div>
-              <h1>Ventas de Tiendanube</h1>
+              <h1>Ventas</h1>
               <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
             </div>
+            {accounts.length > 0 && (
+              <button type="button" className="form-page-back" disabled={busy} onClick={() => navigate('/integrations')}>
+                Administrar integraciones
+              </button>
+            )}
           </header>
 
-          {message && <p className="tiendanube-message" role="status">{message}</p>}
+          {message && <p className="sales-message" role="status">{message}</p>}
           {errors.length > 0 && (
             <div className="form-page-errors" role="alert">
               <ul>{Array.from(new Set(errors)).map((error) => <li key={error}>{error}</li>)}</ul>
@@ -228,18 +258,18 @@ const TiendanubeSales = () => {
             <button type="button" className="form-page-back" onClick={() => { setErrors([]); loadSales(); }}>Reintentar</button>
           )}
 
-          {data && !data.stores.length && (
-            <section className="form-page-panel tiendanube-empty">
-              <h2>Conectá tu tienda</h2>
+          {data && !accounts.length && (
+            <section className="form-page-panel sales-empty">
+              <h2>Conectá el lugar donde vendés</h2>
               <p>
-                Vas a ver acá tus ventas pagadas y elegir cuáles facturar con este CUIT. No se emite ninguna factura
-                sin que la confirmes.
+                Conectá Tiendanube o Mercado Libre para ver acá tus ventas pagadas y elegir cuáles facturar con este
+                CUIT. No se emite ninguna factura sin que la confirmes.
               </p>
-              <Button className="form-page-submit" onClick={connect}>Conectar Tiendanube</Button>
+              <Button className="form-page-submit" onClick={() => navigate('/integrations')}>Ir a Integraciones</Button>
             </section>
           )}
 
-          {data && data.stores.length > 0 && (
+          {data && accounts.length > 0 && (
             <>
               <section className="form-page-panel">
                 <div className="form-page-fields">
@@ -253,31 +283,46 @@ const TiendanubeSales = () => {
                   </label>
                   <label className="input-container">
                     <span className="input-label">Estado</span>
-                    <select className="input" value={status} disabled={busy} onChange={(event) => changeStatus(event.target.value)}>
+                    <select className="input" value={status} disabled={busy} onChange={(event) => { setStatus(event.target.value); resetList(); }}>
                       {statusFilters.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </label>
+                  {channels.length > 1 && (
+                    <label className="input-container">
+                      <span className="input-label">Canal</span>
+                      <select
+                        className="input"
+                        value={channel}
+                        disabled={busy}
+                        onChange={(event) => { setChannel(event.target.value as SalesChannel | 'ALL'); resetList(); }}
+                      >
+                        <option value="ALL">Todos</option>
+                        {channels.map((value) => <option key={value} value={value}>{salesChannelNames[value]}</option>)}
+                      </select>
+                    </label>
+                  )}
                 </div>
 
                 {loading ? <Spinner /> : filteredSales.length > 0 ? (
                   <>
                     {selectableSales.length > 0 && (
-                      <label className="tiendanube-select-all">
+                      <label className="sales-select-all">
                         <input type="checkbox" checked={allSelected} disabled={busy} onChange={toggleAll} />
                         Seleccionar las {selectableSales.length} que están listas para facturar
                       </label>
                     )}
-                    <ul className="tiendanube-sales">
-                      {filteredSales.slice(0, visible).map((sale) => (
+                    <ul className="sales-list">
+                      {visibleSales.map((sale) => (
                         <SaleRow
                           key={getSaleKey(sale)}
                           sale={sale}
-                          showStore={data.stores.length > 1}
+                          showAccount={accounts.filter((account) => account.channel === sale.channel).length > 1}
                           selected={selected.includes(getSaleKey(sale))}
                           disabled={busy || Boolean(verifying)}
                           verifying={verifying === getSaleKey(sale)}
                           onToggle={() => toggle(sale)}
                           onInvoice={() => openInvoiceForm(sale)}
+                          onRetry={() => retryDraft(sale)}
                           onView={() => viewInvoice(sale)}
                           onVerify={() => verify(sale)}
                         />
@@ -290,46 +335,31 @@ const TiendanubeSales = () => {
                     )}
                   </>
                 ) : (
-                  <p className="tiendanube-hint">
+                  <p className="sales-hint">
                     {sales.length
-                      ? 'No hay ventas con ese estado. Probá con otro.'
+                      ? 'No hay ventas con esos filtros. Probá con otros.'
                       : 'No hay ventas pagadas en este período. Probá con uno más largo.'}
                   </p>
                 )}
               </section>
 
               {(selectedSales.length > 0 || busy) && (
-                <footer className="form-page-panel form-page-footer tiendanube-footer">
+                <footer className="form-page-panel form-page-footer sales-footer">
                   <div aria-live="polite">
                     <span>{progress ? `Facturando ${progress.done + 1} de ${progress.total}` : 'Total a facturar'}</span>
                     <strong>{formatCurrency(selectedTotal)}</strong>
-                    {progress && <p className="tiendanube-hint">Si salís de esta pantalla, no se emiten las que faltan.</p>}
+                    {progress && <p className="sales-hint">Si salís de esta pantalla, no se emiten las que faltan.</p>}
                   </div>
                   <Button className="form-page-submit" disabled={busy} onClick={() => confirmDialog.current?.showModal()}>
                     {busy ? 'Facturando…' : `Facturar seleccionadas (${selectedSales.length})`}
                   </Button>
                 </footer>
               )}
-
-              <section className="tiendanube-stores">
-                <button type="button" className="form-page-back" disabled={busy} onClick={connect}>Conectar otra tienda</button>
-                {data.stores.map((store) => (
-                  <button
-                    key={store.storeId}
-                    type="button"
-                    className="tiendanube-disconnect"
-                    disabled={busy}
-                    onClick={() => { setStoreToDisconnect(store); disconnectDialog.current?.showModal(); }}
-                  >
-                    Desconectar {store.name}
-                  </button>
-                ))}
-              </section>
             </>
           )}
 
-          <dialog ref={confirmDialog} className="form-page-dialog" aria-labelledby="tiendanube-confirm-title">
-            <h2 id="tiendanube-confirm-title">
+          <dialog ref={confirmDialog} className="form-page-dialog" aria-labelledby="sales-confirm-title">
+            <h2 id="sales-confirm-title">
               {selectedSales.length === 1 ? '¿Emitir 1 factura?' : `¿Emitir ${selectedSales.length} facturas?`}
             </h2>
             <p>
@@ -341,21 +371,10 @@ const TiendanubeSales = () => {
               <Button className="form-page-submit" onClick={invoiceSelected}>Emitir</Button>
             </div>
           </dialog>
-
-          <dialog ref={disconnectDialog} className="form-page-dialog" aria-labelledby="tiendanube-disconnect-title">
-            <h2 id="tiendanube-disconnect-title">¿Desconectar {storeToDisconnect?.name}?</h2>
-            <p>Vas a dejar de ver sus ventas. Las facturas que ya emitiste se conservan.</p>
-            <div className="form-page-actions">
-              <button type="button" className="form-page-secondary" onClick={() => disconnectDialog.current?.close()}>Volver</button>
-              <button type="button" className="form-page-dialog-confirm" disabled={disconnecting} onClick={disconnect}>
-                {disconnecting ? 'Desconectando…' : 'Desconectar tienda'}
-              </button>
-            </div>
-          </dialog>
         </div>
       </main>
     </>
   );
 };
 
-export default TiendanubeSales;
+export default Sales;

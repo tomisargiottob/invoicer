@@ -1,5 +1,6 @@
 import StatusTypes from '../types/StatusTypes';
 import InvoiceTypes from '../types/InvoiceTypes';
+import { SalesChannel } from '../types/SalesChannels';
 
 export interface InvoiceItem {
   id?: number
@@ -16,9 +17,10 @@ export enum ItemProps {
   DESCRIPCION = 'description'
 }
 
-// Venta de Tiendanube de la que sale la factura
-export interface TiendanubeOrder {
-  storeId: string
+// Venta de la que sale la factura. En Mercado Libre, orderId es el carrito si la compra tiene uno
+export interface SaleOrder {
+  channel: SalesChannel
+  accountId: string
   orderId: string
   number: number
 }
@@ -59,7 +61,7 @@ export type IInvoiceV2 = {
   readonly reason?: string;
   readonly cae?: string;
   readonly asociatedInvoice?: number;
-  readonly tiendanubeOrder?: TiendanubeOrder;
+  readonly saleOrder?: SaleOrder;
   readonly version: 'v2'
 }
 

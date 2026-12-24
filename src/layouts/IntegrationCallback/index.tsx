@@ -5,7 +5,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../../components/Button';
 import Spinner from '../../components/Spinner/Spinner';
 import { getUserCuits } from '../../requests/cuitRequests';
-import { connectStore, getAuthorizationUrl } from '../../requests/tiendanubeRequests';
+import { SalesChannel, salesChannelNames } from '../../class/Invoice/types/SalesChannels';
+import { connectAccount, getAuthorizationUrl } from '../../requests/salesRequests';
 import { getErrorMessage } from '../../requests/userRequest';
 import { CuitAccount, setActiveCuitAccount, unsetCuitAccount } from '../../store/CuitSlice';
 import { useAppSelector } from '../../store/store';
@@ -20,8 +21,10 @@ const getCuitFromState = (state: string): string => {
   }
 };
 
-// Tiendanube vuelve acá después de autorizar la conexión o de instalar la aplicación desde su tienda
-const TiendanubeCallback = () => {
+// El canal vuelve acá después de autorizar la conexión. En Tiendanube también se llega al instalar la aplicación
+// desde su tienda, sin haber elegido el CUIT
+const IntegrationCallback = ({ channel }: { channel: SalesChannel }) => {
+  const channelName = salesChannelNames[channel];
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -39,12 +42,12 @@ const TiendanubeCallback = () => {
     setError('');
     setConnecting(true);
     try {
-      await connectStore({ user, cuit: id, code, state: state || undefined });
+      await connectAccount({ user, cuit: id, channel, code, state: state || undefined });
       dispatch(unsetCuitAccount());
       dispatch(setActiveCuitAccount({ cuit: userAccounts.find((account) => account.id === id)! }));
-      navigate('/tiendanubeSales', { replace: true });
+      navigate('/sales', { replace: true });
     } catch (err) {
-      setError(getErrorMessage(err, 'No se pudo conectar la tienda. Volvé a intentarlo.'));
+      setError(getErrorMessage(err, 'No se pudo conectar la cuenta. Volvé a intentarlo.'));
       setConnecting(false);
     }
   };
@@ -60,8 +63,9 @@ const TiendanubeCallback = () => {
         dispatch(setUserCuitAccounts({ cuitAccounts: userAccounts }));
         setAccounts(userAccounts);
         setCuitId(requestedCuit?.id || (userAccounts.length === 1 ? userAccounts[0].id : ''));
-        if (!code) setError('Tiendanube no autorizó la conexión. Volvé a intentarlo.');
+        if (!code) setError(`${channelName} no autorizó la conexión. Volvé a intentarlo.`);
         else if (requestedCuit) await connect(requestedCuit.id, userAccounts);
+        else if (channel !== 'tiendanube') setError('El pedido de conexión no es válido. Elegí el CUIT y volvé a conectar la cuenta.');
       } catch (err) {
         setAccounts([]);
         setError('No pudimos cargar tus CUIT. Recargá la página.');
@@ -73,9 +77,9 @@ const TiendanubeCallback = () => {
   // Pide un permiso nuevo: el anterior ya se usó o venció
   const retry = async () => {
     try {
-      window.location.href = await getAuthorizationUrl({ user, cuit: cuitId });
+      window.location.href = await getAuthorizationUrl({ user, cuit: cuitId, channel });
     } catch (err) {
-      setError(getErrorMessage(err, 'No se pudo abrir Tiendanube. Volvé a intentarlo.'));
+      setError(getErrorMessage(err, `No se pudo abrir ${channelName}. Volvé a intentarlo.`));
     }
   };
 
@@ -89,15 +93,15 @@ const TiendanubeCallback = () => {
         </button>
         <header className="form-page-header">
           <div>
-            <h1>Conectar Tiendanube</h1>
-            {isLoading && <p role="status">Conectando tu tienda…</p>}
+            <h1>Conectar {channelName}</h1>
+            {isLoading && <p role="status">Conectando tu cuenta…</p>}
           </div>
         </header>
         {isLoading ? <Spinner /> : (
           <section className="form-page-panel">
             {accounts.length > 0 ? (
               <>
-                <h2>¿Con qué CUIT vas a facturar esta tienda?</h2>
+                <h2>¿Con qué CUIT vas a facturar estas ventas?</h2>
                 <label className="input-container">
                   <span className="input-label">CUIT</span>
                   <select className="input" value={cuitId} onChange={(event) => setCuitId(event.target.value)}>
@@ -111,7 +115,7 @@ const TiendanubeCallback = () => {
             ) : !error && (
               <>
                 <h2>Primero agregá tu CUIT</h2>
-                <p>Cuando lo tengas, conectá la tienda desde “Ventas de Tiendanube”.</p>
+                <p>Cuando lo tengas, conectá la cuenta desde “Integraciones”.</p>
               </>
             )}
             {error && <div className="form-page-errors" role="alert" style={{ marginTop: 16 }}>{error}</div>}
@@ -122,7 +126,7 @@ const TiendanubeCallback = () => {
                   disabled={!cuitId || connecting}
                   onClick={error ? retry : () => connect(cuitId, accounts)}
                 >
-                  {connecting ? 'Conectando…' : error ? 'Volver a conectar' : 'Conectar tienda'}
+                  {connecting ? 'Conectando…' : error ? 'Volver a conectar' : 'Conectar cuenta'}
                 </Button>
               ) : !error && (
                 <Button className="form-page-submit" onClick={() => navigate('/newProfile')}>Agregar CUIT</Button>
@@ -135,4 +139,4 @@ const TiendanubeCallback = () => {
   );
 };
 
-export default TiendanubeCallback;
+export default IntegrationCallback;

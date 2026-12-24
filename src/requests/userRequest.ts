@@ -37,7 +37,10 @@ export async function getUserData(token: string) {
     return response.data
 }
 
-// Después de ingresar se retoma la conexión con Tiendanube. Las demás pantallas dependen del CUIT elegido, que se pierde al salir
+const CONNECTION_PATHS = ['/tiendanube/callback', '/mercadolibre/callback']
+
+// Después de ingresar se retoma la conexión con un canal de venta. Las demás pantallas dependen del CUIT elegido, que se pierde al salir
 export function getLoginDestination(state?: { from?: string } | null) {
-    return state?.from?.startsWith('/tiendanube/callback') ? state.from : '/'
+    const from = state?.from
+    return from && CONNECTION_PATHS.some((path) => from.startsWith(path)) ? from : '/'
 }

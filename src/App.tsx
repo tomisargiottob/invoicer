@@ -14,8 +14,9 @@ import PrivateRoute from './components/PrivateRoute/PrivateRoute';
 import Login from './layouts/Login/Login';
 import Register from './layouts/Register/Register';
 import Instructions from './layouts/Instructions';
-import TiendanubeCallback from './layouts/TiendanubeCallback';
-import TiendanubeSales from './layouts/TiendanubeSales';
+import IntegrationCallback from './layouts/IntegrationCallback';
+import Integrations from './layouts/Integrations';
+import Sales from './layouts/Sales';
 
 export default function App() {
   return (
@@ -32,8 +33,10 @@ export default function App() {
         <Route path="/importBalance" element={<PrivateRoute><ImportBalance /></PrivateRoute>} />
         <Route path="/editInvoice" element={<PrivateRoute><EditExistInvoice /></PrivateRoute>} />
         <Route path="/viewBalance" element={<PrivateRoute><ViewBalance /></PrivateRoute>} />
-        <Route path="/tiendanubeSales" element={<PrivateRoute><TiendanubeSales /></PrivateRoute>} />
-        <Route path="/tiendanube/callback" element={<PrivateRoute><TiendanubeCallback /></PrivateRoute>} />
+        <Route path="/integrations" element={<PrivateRoute><Integrations /></PrivateRoute>} />
+        <Route path="/sales" element={<PrivateRoute><Sales /></PrivateRoute>} />
+        <Route path="/tiendanube/callback" element={<PrivateRoute><IntegrationCallback channel="tiendanube" /></PrivateRoute>} />
+        <Route path="/mercadolibre/callback" element={<PrivateRoute><IntegrationCallback channel="mercadolibre" /></PrivateRoute>} />
         <Route path="/instructions" element={<Instructions />} />
       </Routes>
     </Router>
