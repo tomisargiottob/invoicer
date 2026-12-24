@@ -14,7 +14,7 @@ import Input from '../../components/Input';
 import SystemAuth from '../../class/SystemAuth/SystemAuth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import React from 'react'
-import { useAppSelector } from '../../store/store';
+import { isActiveCuit, useAppSelector } from '../../store/store';
 import { getUserCuits } from '../../requests/cuitRequests';
 import { useDispatch } from 'react-redux';
 import { setUserCuitAccounts } from '../../store/UserSlice';
@@ -88,8 +88,10 @@ const Home = () => {
   }, [finder]); 
 
   const fetchInvoices = async ({page = 1, filter}: {page?: number, filter?: string}) => {
+    const cuitId = selectedProfile!.id
     setLoadingInvoices(true)
-    const response = await getInvoices({ user, cuit: selectedProfile!.id, skip: (page - 1) * visiblesInvoices, filter })
+    const response = await getInvoices({ user, cuit: cuitId, skip: (page - 1) * visiblesInvoices, filter })
+    if(!isActiveCuit(cuitId)) return
     dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count, page, filter}))
     setLoadingInvoices(false)
   }
@@ -98,8 +100,8 @@ const Home = () => {
     const onSelectedProfile = async () => {
       if(selectedProfile && Object.keys(selectedProfile).length && (!selectedProfile.token || new Date(cuit?.tokenExpires) <= new Date()) && !userAuthenticated) {
         setUserAuthenticated(true)
-        await SystemAuth.authenticate(user, selectedProfile, dispatch, setActiveCuitAccount)
-        if(!cuit.invoices.length &&!loadingInvoices) {
+        const authenticated = await SystemAuth.authenticate(user, selectedProfile, dispatch, setActiveCuitAccount)
+        if(authenticated && !cuit.invoices.length) {
           await fetchInvoices({})
         }
       }
@@ -146,6 +148,7 @@ const Home = () => {
       if(selectedProfile?.id && cuit.id && !balanceFetched) {
         setBalanceFetched(true)
         balances = await getBalances({user, cuit: cuit.id})
+        if(!isActiveCuit(cuit.id)) return
         dispatch(setCuitBalances({balances}))
       }
       setBalance((balances || cuit.balances).reduce((totalBalance: number, balance: IBalance) => {
