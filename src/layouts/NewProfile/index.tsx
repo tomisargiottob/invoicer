@@ -4,7 +4,7 @@ import Input from '../../components/Input';
 import React, { useState } from 'react';
 import '../../components/FormPage/index.css';
 import './index.css';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { createCuit, getUserCuits } from '../../requests/cuitRequests';
 import { useAppSelector } from '../../store/store';
 import {  CuitAccountInput } from '../../store/CuitSlice';
@@ -12,11 +12,11 @@ import { useDispatch } from 'react-redux';
 import { setUserCuitAccounts } from '../../store/UserSlice';
 import Toastify from 'toastify-js';
 import 'toastify-js/src/toastify.css';
-import FileField from '../../components/FileField';
 import { RegisterTypes } from '../../class/Profile/types/RegisterTypes';
 import { AllowedVats } from '../../class/Invoice/types/InvoiceTypes';
+import { getWhatsAppUrl } from '../../utils/whatsapp';
 
-const helpUrl = 'https://api.whatsapp.com/send?phone=5493516808415&text=Hola!%20Estoy%20intentando%20agregar%20un%20CUIT%20y%20necesito%20ayuda%20para%20crear%20certificado%20y%20clave%20privada%20en%20AFIP.';
+const helpUrl = getWhatsAppUrl('¡Hola! Estoy agregando un CUIT y necesito ayuda para delegarles la facturación en ARCA.');
 
 const NewProfile = () => {
   const navigate = useNavigate();
@@ -26,10 +26,6 @@ const NewProfile = () => {
   const [salePoint, setSalePoint] = useState('');
   const [initAct, setInitAct] = useState('');
   const [address, setAddress] = useState('');
-  const [certificate, setCertificate] = useState('');
-  const [privateKey, setPrivateKey] = useState('');
-  const [certificateName, setCertificateName] = useState('');
-  const [privateKeyName, setPrivateKeyName] = useState('');
   const staticVat = true;
   const [vat, setVat] = useState(21)
 
@@ -45,22 +41,6 @@ const NewProfile = () => {
     }
   }
 
-  const readFile = (file: File, onLoad: (content: string) => void) => {
-    const fileReader = new FileReader();
-    fileReader.onload = (event) => onLoad(event.target!.result as string);
-    fileReader.readAsBinaryString(file);
-  }
-
-  const onImportPrivateKey = (file: File) => {
-    setPrivateKeyName(file.name);
-    readFile(file, setPrivateKey);
-  }
-
-  const onImportCertificate = (file: File) => {
-    setCertificateName(file.name);
-    readFile(file, setCertificate);
-  }
-
   const verifyForm = (profile: CuitAccountInput, validationErrors: string[])=> {
     if (profile.staticVat && !AllowedVats.includes(profile.vat)) {
       validationErrors.push('Elegí un porcentaje de IVA permitido por AFIP.')
@@ -74,10 +54,6 @@ const NewProfile = () => {
       validationErrors.push('Elegí el tipo de registro.');
     if (!profile.initAct)
       validationErrors.push('Ingresá la fecha de inicio de actividades.');
-    if (!profile.certificate)
-      validationErrors.push('Adjuntá el certificado.');
-    if (!profile.privateKey)
-      validationErrors.push('Adjuntá la clave privada.');
   }
 
   const [errors, setErrors] = useState<Array<string> | null>(null);
@@ -96,8 +72,6 @@ const NewProfile = () => {
         salePoint,
         address,
         initAct: initAct && new Date(initAct).toISOString(),
-        certificate,
-        privateKey,
         staticVat,
         vat,
       };
@@ -112,13 +86,13 @@ const NewProfile = () => {
       dispatch(setUserCuitAccounts({cuitAccounts: cuits}))
       navigate('/');
       Toastify({
-        text: 'El CUIT se agregó correctamente',
+        text: 'El CUIT se agregó. Elegilo para ver cómo sigue la conexión con ARCA.',
         style: {
           background: 'green',
           color: 'white',
         },
         position: 'center',
-        duration: 3000,
+        duration: 6000,
       }).showToast();
     } catch (error: any) {
       console.log(error)
@@ -144,14 +118,15 @@ const NewProfile = () => {
           <section className="form-page-panel new-profile-help">
             <h2>Antes de empezar</h2>
             <p>
-              Vas a necesitar generar un certificado en AFIP y darle permisos. Si querés, te ayudamos a conectarlo.
+              Necesitás un punto de venta de tipo Web Services y delegarnos “Facturación Electrónica” en ARCA. En
+              las <Link to="/instructions">instrucciones</Link> te contamos cómo hacerlo, paso a paso.
             </p>
             <div className="form-page-actions">
               <a className="form-page-secondary" target="_blank" rel="noreferrer" href={helpUrl}>
                 Pedir ayuda por WhatsApp
               </a>
               <Button className="form-page-submit" onClick={() => setNeedHelp(false)}>
-                Ya sé hacerlo
+                Ya lo hice
               </Button>
             </div>
           </section>
@@ -221,14 +196,6 @@ const NewProfile = () => {
                     </select>
                   </label>
                 )}
-              </div>
-            </section>
-
-            <section className="form-page-panel">
-              <h2>Certificado de AFIP</h2>
-              <div className="form-page-fields">
-                <FileField label="Clave privada" fileName={privateKeyName} onFile={onImportPrivateKey} />
-                <FileField label="Certificado" fileName={certificateName} onFile={onImportCertificate} />
               </div>
             </section>
 

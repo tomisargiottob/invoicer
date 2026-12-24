@@ -2,3 +2,9 @@
   margin: 0 0 20px;
   line-height: 1.5;
 }
+
+.new-profile-help p a {
+  color: #0d658b;
+  font-weight: 600;
+  text-decoration: underline;
+}

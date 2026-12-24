@@ -28,6 +28,7 @@ import { format } from 'date-fns';
 import useWindowDimensions from '../../utils/useWindowDimensions';
 import { headers } from './utils';
 import RemoveCuit from './RemoveCuit';
+import DelegationStatus from './DelegationStatus';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
 import PrintInvoiceButton, { isPrintable } from '../../components/PdfDownload/PrintInvoiceButton';
 
@@ -99,7 +100,7 @@ const Home = () => {
 
   useEffect(() => {
     const onSelectedProfile = async () => {
-      if(selectedProfile && Object.keys(selectedProfile).length && (!selectedProfile.token || new Date(cuit?.tokenExpires) <= new Date()) && !userAuthenticated) {
+      if(selectedProfile && Object.keys(selectedProfile).length && (!selectedProfile.tokenExpires || new Date(cuit?.tokenExpires) <= new Date()) && !userAuthenticated) {
         setUserAuthenticated(true)
         const authenticated = await SystemAuth.authenticate(user, selectedProfile, dispatch, setActiveCuitAccount)
         if(authenticated && !cuit.invoices.length) {
@@ -173,7 +174,7 @@ const Home = () => {
   const visiblesInvoices = 10;
 
   const isConnected = Boolean(
-    cuit?.token && cuit?.tokenExpires && new Date(cuit.tokenExpires) >= new Date()
+    cuit?.tokenExpires && new Date(cuit.tokenExpires) >= new Date()
   );
 
   const invoicesVisibles = cuit.invoices
@@ -218,6 +219,13 @@ const Home = () => {
               {isConnected ? 'Conectado a AFIP' : 'Sin conexión con AFIP'}
             </span>
           </header>
+          {cuit.connectionError && (
+            <DelegationStatus
+              cuit={cuit}
+              error={cuit.connectionError}
+              onRetry={() => SystemAuth.authenticate(user, cuit, dispatch, setActiveCuitAccount)}
+            />
+          )}
           <section className="home-panel home-balance">
             <div>
               <span className="home-balance-label">Balance</span>

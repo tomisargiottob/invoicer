@@ -11,14 +11,16 @@ export interface CuitAccountInput {
     registerType: RegisterTypes,
     salePoint: string,
     initAct: string,
-    certificate: string,
-    privateKey: string,
     vat: number,
     staticVat: boolean,
 }
 
-export interface CuitAccount extends Pick<CuitAccountInput, Exclude<keyof CuitAccountInput,'certificate' | 'privateKey'>> {
+export interface CuitAccount extends CuitAccountInput {
     id: string;
+    // Factura con el certificado de Facturama. Los que no, tienen uno propio
+    delegated?: boolean;
+    // Por qué no se pudo conectar con ARCA. Solo para los que delegan
+    connectionError: string;
     token: string;
     invoices: Invoice[];
     balances: BalanceData[];
@@ -47,6 +49,8 @@ const initialState: CuitAccount = {
     salePoint: '',
     address: '',
     balances: [],
+    delegated: false,
+    connectionError: '',
     token: '',
     tokenExpires: '',
     invoices: [],
@@ -75,6 +79,7 @@ export const CuitSlice = createSlice({
             state.salePoint = action.payload.cuit.salePoint
             state.vat = action.payload.cuit.vat
             state.staticVat = action.payload.cuit.staticVat
+            state.delegated = action.payload.cuit.delegated
         },
         // Sin página ni búsqueda, las facturas son la primera página completa
         setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string})>) => {
@@ -97,6 +102,11 @@ export const CuitSlice = createSlice({
             state.token = action.payload.token
             state.sign = action.payload.sign
             state.tokenExpires = action.payload.tokenExpires
+            // Mientras se vuelve a comprobar, el motivo sigue a la vista
+            if(action.payload.tokenExpires) state.connectionError = initialState.connectionError
+        },
+        setCuitConnectionError: (state, action: PayloadAction<{error: string}>) => {
+            state.connectionError = action.payload.error
         },
         setCuitBalances: (state, action: PayloadAction<{balances: { date: Date, amount: number }[]}>) => {
             state.balances = action.payload.balances
@@ -118,6 +128,8 @@ export const CuitSlice = createSlice({
             state.balances = initialState.balances
             state.vat = initialState.vat,
             state.staticVat = initialState.staticVat
+            state.delegated = initialState.delegated
+            state.connectionError = initialState.connectionError
         },
         setCurrentInvoice: (state, action: PayloadAction<{invoiceNumber?: string}>) => {
             state.currentInvoice = action.payload.invoiceNumber
@@ -126,4 +138,4 @@ export const CuitSlice = createSlice({
 })
 
 export default CuitSlice.reducer
-export const { setActiveCuitAccount, setCuitCredentials, setCuitInvoices, unsetCuitAccount, setCuitBalances, addPendingInvoices, updateInvoiceStatus, setCurrentInvoice  }= CuitSlice.actions
+export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, unsetCuitAccount, setCuitBalances, addPendingInvoices, updateInvoiceStatus, setCurrentInvoice  }= CuitSlice.actions

@@ -135,6 +135,29 @@
   border-color: #0d658b;
 }
 
+.home-delegation p {
+  margin: 8px 0 20px;
+  line-height: 1.5;
+}
+
+.home-delegation-link {
+  box-sizing: border-box;
+  padding: 10px 20px;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: #0d658b;
+  background: #fff;
+}
+
+.home-delegation-link:hover {
+  border-color: #0d658b;
+}
+
+.home-delegation-link:focus-visible,
 .home button:focus-visible,
 .empty-state button:focus-visible {
   outline: 3px solid #30a9cf;
@@ -302,6 +325,7 @@
     gap: 0;
   }
   .home-actions,
+  .home-delegation-link,
   .home .button {
     width: 100%;
   }

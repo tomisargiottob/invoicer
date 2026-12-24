@@ -4,12 +4,13 @@ import 'toastify-js/src/toastify.css';
 import { User } from '../../store/UserSlice';
 import { Dispatch } from 'redux';
 import { ActionCreatorWithPayload } from '@reduxjs/toolkit';
-import { CuitAccount, setCuitCredentials, unsetCuitAccount } from '../../store/CuitSlice';
+import { CuitAccount, setCuitConnectionError, setCuitCredentials, unsetCuitAccount } from '../../store/CuitSlice';
 import { activateUserAccount } from '../../requests/cuitRequests';
 import { isActiveCuit } from '../../store/store';
 
 class SystemAuth {
 
+  // Si falla un CUIT que se conecta por delegación, sigue elegido y el inicio explica qué falta.
   // Devuelve undefined si, mientras AFIP respondía, se eligió otro CUIT o se cerró la sesión
   static async authenticate(user: User ,profile: CuitAccount, dispatch: Dispatch, setActiveCuitAccount: ActionCreatorWithPayload<{cuit:CuitAccount}>) {
 
@@ -32,7 +33,8 @@ class SystemAuth {
       if(!loginObject) {
         throw new Error('No se pudo iniciar sesion, vuelva a intentarlo mas tarde')
       }
-      dispatch(setCuitCredentials({sign: loginObject.sign, token: loginObject.token, tokenExpires: loginObject.expirationTime}))
+      // Los que se conectan por delegación no reciben token: solo hasta cuándo vale la conexión
+      dispatch(setCuitCredentials({sign: loginObject.sign || '', token: loginObject.token || '', tokenExpires: loginObject.expirationTime}))
  
       Toastify({
         text: 'Sesion Iniciada',
@@ -47,6 +49,10 @@ class SystemAuth {
       return profile;
     } catch (err: any) {
       if(!isActiveCuit(profile.id)) return
+      if(profile.delegated) {
+        dispatch(setCuitConnectionError({error: err.message}))
+        return profile
+      }
 
       Toastify({
         text: err.message,
