@@ -1,8 +1,14 @@
 import axios from "axios";
+import { User } from "../store/UserSlice";
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_SERVER_URL || "http://localhost:5000/api",
 });
+
+// Junta los datos del usuario con los de su suscripción, que el backend devuelve por separado
+export function toUser({ user, token, paymentRequired, maxCuits, cuitPrice }: { user: User } & Pick<User, 'token' | 'paymentRequired' | 'maxCuits' | 'cuitPrice'>): User {
+    return { ...user, token, paymentRequired, maxCuits, cuitPrice }
+}
 
 export async function login(values: {email: string, password: string}) {
     const response = await api.post('/users/login', values);

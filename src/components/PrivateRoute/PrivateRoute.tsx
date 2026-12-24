@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { getUserData } from "../../requests/userRequest";
+import { getUserData, toUser } from "../../requests/userRequest";
 import { useAppSelector } from "../../store/store";
 import { setUser } from "../../store/UserSlice";
 
@@ -17,7 +17,7 @@ const PrivateRoute = (props: { children: React.ReactNode }): JSX.Element => {
       const getUserInformation = async () => {
         try {
           const response = await getUserData(localStorage.getItem('logged_user')!)
-          dispatch(setUser({user: {...response.user, token: response.token, paymentRequired: response.paymentRequired, maxCuits: response.maxCuits}}))
+          dispatch(setUser({user: toUser(response)}))
         } catch (err) {
           localStorage.removeItem('logged_user')
           navigate('/login')

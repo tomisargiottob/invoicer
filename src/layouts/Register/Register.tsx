@@ -2,7 +2,7 @@ import { Button, Form, message, Input } from "antd";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
-import { getErrorMessage, login, register, RegisterValues } from "../../requests/userRequest";
+import { getErrorMessage, login, register, RegisterValues, toUser } from "../../requests/userRequest";
 import { setUser } from "../../store/UserSlice";
 import { useDispatch } from "react-redux";
 
@@ -35,7 +35,7 @@ function Register() {
     try {
       const response = await login({ email, password });
       localStorage.setItem("logged_user", response.token);
-      dispatch(setUser({ user: { ...response.user, token: response.token } }));
+      dispatch(setUser({ user: toUser(response) }));
       message.success("Cuenta creada. ¡Bienvenido a Facturama!");
       navigate("/");
     } catch (error) {

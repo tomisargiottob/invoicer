@@ -10,7 +10,8 @@ export interface User {
     token: string,
     email: string,
     maxCuits: number,
-    paymentRequired: boolean
+    paymentRequired: boolean,
+    cuitPrice: number
 }
 
 export interface UserCuitAccount {
@@ -29,6 +30,7 @@ const initialState: User = {
     email: '',
     maxCuits: 0,
     paymentRequired: false,
+    cuitPrice: 0,
 }
 
 export const UserSlice = createSlice({
@@ -44,6 +46,7 @@ export const UserSlice = createSlice({
             state.email = action.payload.user.email
             state.maxCuits = action.payload.user.maxCuits
             state.paymentRequired = action.payload.user.paymentRequired
+            state.cuitPrice = action.payload.user.cuitPrice
         },
         setUserCuitAccounts:(state, action: PayloadAction<({cuitAccounts: CuitAccount[]})>) => {
             state.cuitAccounts = action.payload.cuitAccounts
@@ -57,6 +60,7 @@ export const UserSlice = createSlice({
             state.email = initialState.email
             state.maxCuits = initialState.maxCuits
             state.paymentRequired = initialState.paymentRequired
+            state.cuitPrice = initialState.cuitPrice
         }
     }
 })

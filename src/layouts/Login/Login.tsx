@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
 import { setUser } from "../../store/UserSlice";
 import { useDispatch } from 'react-redux'
-import { getErrorMessage, login } from "../../requests/userRequest";
+import { getErrorMessage, login, toUser } from "../../requests/userRequest";
 
 function Login() {
   const [loading, setLoading] = useState(false);
@@ -18,7 +18,7 @@ function Login() {
         "logged_user",
         response.token
       );
-      dispatch(setUser({user: {...response.user, token: response.token}}))
+      dispatch(setUser({user: toUser(response)}))
       setLoading(false);
       message.success("Sesión iniciada");
       navigate("/");

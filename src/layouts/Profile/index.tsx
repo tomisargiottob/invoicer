@@ -1,166 +1,268 @@
-import React, { useState } from 'react'
-import { ConfirmSuscription, FakePassword,CancelSuscription, ProfileSection, ProfileTitle, SecondaryTitle, StatusLight, TableData, TableLabel, TableSpace, TableValue, WarningMessage, Separator, SuscriptionSection } from './styles'
-import Navbar from '../../components/Navbar'
-import { useDispatch } from 'react-redux'
-import { setActiveCuitAccount } from '../../store/CuitSlice'
-import { useNavigate } from 'react-router-dom'
-import { Col, Collapse, Row, Select } from 'antd';
-import { useAppSelector } from '../../store/store'
-import { createSuscription, cancelSuscription } from '../../requests/paymentRequests'
-import { setUser } from '../../store/UserSlice'
-import { getUserData } from '../../requests/userRequest'
+import '../../components/FormPage/index.css';
+import './index.css';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import Toastify from 'toastify-js';
+import Navbar from '../../components/Navbar';
+import Spinner from '../../components/Spinner/Spinner';
+import { getUserCuits } from '../../requests/cuitRequests';
+import { cancelSuscription, createSuscription } from '../../requests/paymentRequests';
+import { getErrorMessage, getUserData, toUser } from '../../requests/userRequest';
+import { setActiveCuitAccount } from '../../store/CuitSlice';
+import { useAppSelector } from '../../store/store';
+import { setUser, setUserCuitAccounts } from '../../store/UserSlice';
+import { formatCurrency } from '../../utils/utils';
 
-const { Panel } = Collapse;
+const MAX_CUITS = 99;
 
 const Profile = () => {
-    const dispatch = useDispatch()
-    const navigate = useNavigate()
-    const [warning,serWarning] = useState('')
-    const [amount, setAmount] = useState(0)
-    const user = useAppSelector((state) => state.user)
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const user = useAppSelector((state) => state.user);
+  const cuit = useAppSelector((state) => state.cuit);
 
-    const createPaymentLink = async () => {
-        try {
-            serWarning('')
-            const order = await createSuscription(amount, user)
-            window.location.href = order.link;
-        } catch (err: any) {
-            serWarning(err.response?.data?.message || 'Algo ha fallado por favor intentelo de nuevo')
-        }
+  const [cuitsStatus, setCuitsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  // Hasta que se edite, el campo muestra la cantidad del plan actual
+  const [cuitAmount, setCuitAmount] = useState<string | null>(null);
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscribeError, setSubscribeError] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+  const cancelDialog = useRef<HTMLDialogElement>(null);
+
+  const loadCuits = async () => {
+    try {
+      setCuitsStatus('loading');
+      const cuits = await getUserCuits({ user });
+      dispatch(setUserCuitAccounts({ cuitAccounts: cuits }));
+      setCuitsStatus('ready');
+    } catch (err) {
+      setCuitsStatus('error');
     }
-    const handleCancel = async () => {
-        try {
-            serWarning('')
-            await cancelSuscription(user)
-            const response = await getUserData(localStorage.getItem('logged_user')!)
-            dispatch(setUser({user: {...response.user, token: response.token, paymentRequired: response.paymentRequired, maxCuits: response.maxCuits}}))
-        } catch (err: any) {
-            serWarning(err.response?.data?.message || 'Algo ha fallado por favor intentelo de nuevo')
-        }
+  };
+
+  useEffect(() => {
+    if (user.id) loadCuits();
+  }, [user.id]);
+
+  useEffect(() => {
+    // Al volver atrás desde Mercado Pago el navegador puede restaurar la página con el botón deshabilitado
+    const onPageShow = () => setSubscribing(false);
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  const usedCuits = user.cuitAccounts.length;
+  const availableCuits = Math.max(user.maxCuits - usedCuits, 0);
+  const amountValue = cuitAmount ?? String(user.maxCuits);
+
+  const isValidAmount = (amount: number) => Number.isInteger(amount) && amount >= 1 && amount <= MAX_CUITS;
+  const showTotal = isValidAmount(Number(amountValue)) && user.cuitPrice > 0;
+
+  const getAmountError = (amount: number) => {
+    if (!isValidAmount(amount)) {
+      return `Ingresá una cantidad de CUIT entre 1 y ${MAX_CUITS}.`;
     }
-    const onChange = (value: number) => {
-        setAmount(value)
-    };
-
-    const generateOptions = () => {
-        const options = []
-        for (let i =1; i<100; i++) {
-            options.push({
-                label: i.toString(),
-                value: i,
-            })
-        }
-        return options
+    if (cuitsStatus === 'ready' && amount < usedCuits) {
+      return `Tenés ${usedCuits} CUIT registrados. Elegí ${usedCuits} o más, o eliminá los que no uses.`;
     }
+    return '';
+  };
 
-    return (
-        <>
-        <Navbar
-            selectedProfile={undefined}
-            onSelectedProfile={(profile) => {
-                dispatch(setActiveCuitAccount({cuit: profile}))
-                navigate('/')
-            }}
-            paymentRequired={user.paymentRequired}
-        />
-        <ProfileSection className="container">
-            <ProfileTitle>Perfil </ProfileTitle>
-            <TableData>
-                <SecondaryTitle> Información </SecondaryTitle>
-                <Row>
-                    <Col span={8}>
-                        <TableSpace>
-                            <TableLabel>Nombre</TableLabel>
-                            <TableValue>{user.name}</TableValue>
-                        </TableSpace>
-                    </Col>
-                    <Col span={8}>
-                        <TableSpace>
-                            <TableLabel>Email</TableLabel>
-                            <TableValue>{user.email}</TableValue>
-                        </TableSpace>
-                    </Col>
-                    <Col span={8}>
-                        <TableSpace>
-                            <TableLabel>Contraseña</TableLabel>
-                            <TableValue><FakePassword>12345678</FakePassword></TableValue>
-                        </TableSpace>
-                    </Col>
-                </Row>
-            </TableData>
-            <TableData>
-                <SecondaryTitle>Suscripción</SecondaryTitle>
-                <Row>
-                    <Col span={6}>
-                        <TableSpace>
-                            <TableLabel>Cuits registrados</TableLabel>
-                            <TableValue>{user.cuitAccounts.length}</TableValue>
-                        </TableSpace>
-                    </Col>
-                    <Col span={6}>
-                        <TableSpace>
-                            <TableLabel>Cuits disponibles</TableLabel>
-                            <TableValue>{user.maxCuits - user.cuitAccounts.length}</TableValue>
-                        </TableSpace>
-                    </Col>
-                    <Col span={6}>
-                        <TableSpace>
-                            <TableLabel>Cuits totales</TableLabel>
-                            <TableValue>{user.maxCuits}</TableValue>
-                        </TableSpace>
-                    </Col>
-                    <Col span={6}>
-                        <TableSpace>
-                            <TableLabel>Estado de la cuenta</TableLabel>
-                            <TableValue>
-                                <StatusLight color={user.paymentRequired ? 'red' : 'green'}></StatusLight>
-                                {user.paymentRequired ? 'INACTIVO': 'ACTIVO'}
-                            </TableValue>
-                        </TableSpace>
-                    </Col>
-                </Row>
-                <Separator></Separator>
-                <Collapse defaultActiveKey={[]}>
-                    <Panel header="Editar suscripción" key="1">
-                        <Row style={{justifyContent: 'center'}}>
-                            <Col offset={0} span={24}>
-                                {warning && 
-                                    <Row>
-                                        <WarningMessage>{warning}</WarningMessage>
-                                    </Row>
-                                }
-                                <SuscriptionSection>
-                                    <TableLabel>Cantidad de cuits</TableLabel>
-                                    <Select
-                                        showSearch
-                                        placeholder="Seleccione"
-                                        optionFilterProp="children"
-                                        onChange={onChange}
-                                        filterOption={(input, option) =>
-                                        (option?.label as string ?? '').includes(input)
-                                        }
-                                        options={generateOptions()}
-                                    />
-                                    <ConfirmSuscription onClick={createPaymentLink}> Confirmar Suscripción </ConfirmSuscription>
-                                </SuscriptionSection>
-                            </Col>
-                        </Row>
-                    </Panel>
-                </Collapse>
-                {!user.paymentRequired && <Row>
-                    <Col offset={0} span={24}>
-                        <h3>Detener suscripción</h3>
-                        <SuscriptionSection>
-                            <CancelSuscription onClick={()=>handleCancel()}> Eliminar </CancelSuscription>
-                        </SuscriptionSection>
-                    </Col>
-                </Row>}
-                
-            </TableData>
+  const onSubscribe = async (event: FormEvent) => {
+    event.preventDefault();
+    const amount = Number(amountValue);
+    const amountError = getAmountError(amount);
+    setSubscribeError(amountError);
+    if (amountError) return;
+    try {
+      setSubscribing(true);
+      const order = await createSuscription(amount, user);
+      window.location.href = order.link;
+    } catch (err) {
+      setSubscribing(false);
+      setSubscribeError(getErrorMessage(err, 'No se pudo actualizar la suscripción. Volvé a intentarlo.'));
+    }
+  };
 
-        </ProfileSection>
-        </>
-    )
-}
+  const refreshUser = async () => {
+    try {
+      const response = await getUserData(localStorage.getItem('logged_user')!);
+      dispatch(setUser({ user: toUser(response) }));
+    } catch (err) {
+      // La suscripción ya se detuvo: el estado se actualiza al volver a cargar la página
+      console.error(err);
+    }
+  };
 
-export default Profile
+  const onCancel = async () => {
+    try {
+      setCancelError('');
+      setCancelling(true);
+      await cancelSuscription(user);
+      await refreshUser();
+      cancelDialog.current?.close();
+      Toastify({
+        text: 'La suscripción se detuvo',
+        style: {
+          background: 'green',
+          color: 'white',
+        },
+        position: 'center',
+        duration: 3000,
+      }).showToast();
+    } catch (err) {
+      setCancelError('No se pudo detener la suscripción. Volvé a intentarlo o escribinos por WhatsApp.');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const openCancelDialog = () => {
+    setCancelError('');
+    cancelDialog.current?.showModal();
+  };
+
+  return (
+    <>
+      <Navbar
+        selectedProfile={cuit.id ? cuit : undefined}
+        onSelectedProfile={(profile) => {
+          dispatch(setActiveCuitAccount({ cuit: profile }));
+          navigate('/');
+        }}
+        paymentRequired={user.paymentRequired}
+      />
+      <main className="form-page">
+        {!user.id ? <Spinner /> : (
+          <div className="form-page-content">
+            {/* Sin suscripción activa, el inicio redirige de nuevo a esta pantalla */}
+            {!user.paymentRequired && (
+              <button type="button" className="form-page-back" onClick={() => navigate('/')}>
+                ← Volver al inicio
+              </button>
+            )}
+            <header className="form-page-header">
+              <div>
+                <h1>Perfil</h1>
+                <p>Tus datos y el plan de tu cuenta.</p>
+              </div>
+              <span className={`profile-status ${user.paymentRequired ? '' : 'profile-status-ok'}`}>
+                {user.paymentRequired ? 'Cuenta inactiva' : 'Cuenta activa'}
+              </span>
+            </header>
+
+            <section className="form-page-panel">
+              <h2>Datos de la cuenta</h2>
+              <dl className="form-page-fields profile-data">
+                <div>
+                  <dt>Nombre</dt>
+                  <dd>{user.name}</dd>
+                </div>
+                <div>
+                  <dt>Correo electrónico</dt>
+                  <dd>{user.email}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="form-page-panel">
+              <h2>CUIT de tu plan</h2>
+              {cuitsStatus === 'loading' && <p className="profile-hint" role="status">Cargando tus CUIT…</p>}
+              {cuitsStatus === 'error' && (
+                <div className="profile-load-error" role="alert">
+                  <p>No pudimos cargar tus CUIT.</p>
+                  <button type="button" className="form-page-back" onClick={loadCuits}>Reintentar</button>
+                </div>
+              )}
+              {cuitsStatus === 'ready' && (
+                <>
+                  <p className="profile-usage">
+                    <strong>{usedCuits}</strong> de {user.maxCuits} en uso
+                  </p>
+                  <progress
+                    className="profile-progress"
+                    aria-label="CUIT en uso"
+                    value={Math.min(usedCuits, user.maxCuits)}
+                    max={user.maxCuits || 1}
+                  />
+                  <p className="profile-hint">
+                    {availableCuits
+                      ? `Podés agregar ${availableCuits} más.`
+                      : 'Llegaste al límite de tu plan. Para agregar otro CUIT, ampliá la suscripción.'}
+                  </p>
+                </>
+              )}
+            </section>
+
+            <form className="form-page-panel profile-subscription" onSubmit={onSubscribe} noValidate>
+              <div>
+                <h2>{user.paymentRequired ? 'Activar suscripción' : 'Cambiar suscripción'}</h2>
+                <p className="profile-hint">
+                  Pagás por mes según la cantidad de CUIT. Al continuar, te llevamos a Mercado Pago.
+                </p>
+              </div>
+              <div className="form-page-fields">
+                <label className="input-container">
+                  <span className="input-label">Cantidad de CUIT</span>
+                  <input
+                    className="input"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={MAX_CUITS}
+                    value={amountValue}
+                    onChange={(event) => setCuitAmount(event.target.value)}
+                  />
+                </label>
+              </div>
+              {subscribeError && <div className="form-page-errors" role="alert">{subscribeError}</div>}
+              <div className="form-page-footer">
+                <div aria-live="polite">
+                  <span>Total por mes</span>
+                  <strong>{showTotal ? formatCurrency(Number(amountValue) * user.cuitPrice) : '—'}</strong>
+                  {showTotal && (
+                    <p className="profile-hint">{Number(amountValue)} CUIT × {formatCurrency(user.cuitPrice)}</p>
+                  )}
+                </div>
+                <button type="submit" className="button form-page-submit" disabled={subscribing}>
+                  {subscribing ? 'Abriendo Mercado Pago…' : 'Continuar a Mercado Pago'}
+                </button>
+              </div>
+            </form>
+
+            {!user.paymentRequired && (
+              <button type="button" className="profile-cancel" onClick={openCancelDialog}>
+                Detener suscripción
+              </button>
+            )}
+
+            <dialog ref={cancelDialog} className="profile-dialog" aria-labelledby="profile-dialog-title">
+              <h2 id="profile-dialog-title">¿Detener la suscripción?</h2>
+              <p>
+                Se frenan los cobros mensuales y no vas a poder facturar hasta que vuelvas a suscribirte. Tus CUIT
+                y tus facturas se conservan.
+              </p>
+              {cancelError && <div className="form-page-errors" role="alert">{cancelError}</div>}
+              <div className="form-page-actions">
+                <button
+                  type="button"
+                  className="form-page-secondary"
+                  onClick={() => cancelDialog.current?.close()}
+                >
+                  Volver
+                </button>
+                <button type="button" className="profile-dialog-confirm" onClick={onCancel} disabled={cancelling}>
+                  {cancelling ? 'Deteniendo…' : 'Detener suscripción'}
+                </button>
+              </div>
+            </dialog>
+          </div>
+        )}
+      </main>
+    </>
+  );
+};
+
+export default Profile;

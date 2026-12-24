@@ -1,0 +1,153 @@
+.profile-status {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #b42318;
+  background: #fee4e2;
+}
+
+.profile-status::before {
+  content: "●";
+  margin-right: 8px;
+}
+
+.profile-status-ok {
+  color: #05603a;
+  background: #d1fadf;
+}
+
+.profile-data {
+  margin: 0;
+}
+
+.profile-data dt {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #667085;
+}
+
+.profile-data dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-hint {
+  color: #667085;
+  line-height: 1.5;
+}
+
+.profile-usage strong {
+  font-size: 32px;
+}
+
+.profile-progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 12px 0;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e4e9f0;
+}
+
+.profile-progress::-webkit-progress-bar {
+  background: #e4e9f0;
+}
+
+.profile-progress::-webkit-progress-value {
+  background: #0d658b;
+}
+
+.profile-progress::-moz-progress-bar {
+  background: #0d658b;
+}
+
+.profile-load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.profile-load-error .form-page-back {
+  align-self: auto;
+}
+
+.profile-subscription {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-page .profile-subscription h2 {
+  margin-bottom: 4px;
+}
+
+.profile-cancel {
+  align-self: center;
+  margin-top: 24px;
+  border: 0;
+  background: none;
+  color: #b42318;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.profile-dialog {
+  box-sizing: border-box;
+  width: calc(100% - 24px);
+  max-width: 480px;
+  padding: 24px;
+  border: 1px solid #e4e9f0;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(20, 40, 80, 0.08);
+  color: #172033;
+}
+
+.profile-dialog::backdrop {
+  background: rgba(23, 32, 51, 0.5);
+}
+
+.profile-dialog p {
+  line-height: 1.5;
+}
+
+.profile-dialog .form-page-errors {
+  margin-top: 16px;
+}
+
+.profile-dialog .form-page-actions {
+  margin-top: 24px;
+}
+
+.profile-dialog .form-page-secondary {
+  cursor: pointer;
+}
+
+.profile-dialog-confirm {
+  padding: 12px 24px;
+  border: 1px solid #b42318;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: #b42318;
+  cursor: pointer;
+}
+
+.profile-dialog-confirm:disabled {
+  border-color: #98a2b3;
+  background: #98a2b3;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .profile-dialog-confirm {
+    width: 100%;
+  }
+}
