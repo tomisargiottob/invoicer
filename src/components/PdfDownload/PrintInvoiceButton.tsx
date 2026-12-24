@@ -17,14 +17,25 @@ export const isPrintable = (invoice: Invoice | InvoiceV1) => invoice.status === 
 
 const downloadInvoice = async (invoice: Invoice | InvoiceV1, cuit: CuitAccount) => {
   const doc = new jsPDF({ format: 'a4', unit: 'px' });
-  const markup = renderToStaticMarkup(
+  const container = document.createElement('div');
+  container.innerHTML = renderToStaticMarkup(
     invoice.version === 'v1'
       ? <PDFDownload invoice={invoice as InvoiceV1} cuit={cuit} />
       : <PDFDownloadV2 invoice={invoice as Invoice} cuit={cuit} />
   );
+  // Cada copia (original, duplicado, triplicado) empieza en una hoja nueva
+  const pageHeight = doc.internal.pageSize.getHeight();
+  for (const [index, copy] of Array.from(container.children).entries()) {
+    const usedPages = index === 0 ? 0 : doc.getNumberOfPages();
+    await doc.html(copy as HTMLElement, {
+      y: usedPages * pageHeight,
+      // Sin fondo: si solo el margen inferior pasa de hoja, el fondo agregaría una en blanco
+      html2canvas: { backgroundColor: null },
+    });
+  }
   // Sin el punto final de "S.A.", que se juntaría con el de la extensión
   const fileName = `${invoiceTypeLabel(invoice.invoiceType)} N${invoice.number} ${cuit.fullname}`.replace(/\.$/, '');
-  await doc.html(markup, { callback: (pdf) => { pdf.save(`${fileName}.pdf`); } });
+  doc.save(`${fileName}.pdf`);
 };
 
 interface PrintInvoiceButtonProps {
