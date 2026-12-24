@@ -10,7 +10,8 @@ import Invoice from '../../class/Invoice/Invoice';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import 'toastify-js/src/toastify.css';
 import InvoiceTypes, { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
-import { getDefaultVatCondition, getVatConditions, isVatConditionAllowed } from '../../class/Invoice/types/VatConditions';
+import { CUIT_DOCUMENT_TYPE, DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE, FINAL_CONSUMER_RECIPIENT } from '../../class/Invoice/types/DocumentTypes';
+import { allowsFinalConsumer, getDefaultVatCondition, getVatConditions, isVatConditionAllowed } from '../../class/Invoice/types/VatConditions';
 import React from 'react'
 import { useAppSelector } from '../../store/store';
 import { createInvoice, getInvoices, getNextInvoiceNumber } from '../../requests/invoiceRequests';
@@ -32,6 +33,9 @@ const NewInvoice = () => {
   const [errors, setErrors] = useState<Array<string> | null>(null);
   const [disabled, setDisabled] = useState(false);
   const cuit = useAppSelector((state) => state.cuit)
+  const isFinalConsumer = destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE
+  // Lo que se muestra es lo que se envía. Lo escrito a mano se conserva por si cambia de opción
+  const recipient = isFinalConsumer ? FINAL_CONSUMER_RECIPIENT : { destinatary, destinataryDocument }
 
   const [items, setItems] = useState<any[]>([{
     id: 0,
@@ -76,6 +80,7 @@ const NewInvoice = () => {
   }, [invoiceType]);
 
   useEffect(() => {
+    if (isFinalConsumer && invoiceType && !allowsFinalConsumer(invoiceType)) setDestinataryDocumentType('')
     // Conserva lo elegido si sigue siendo válido para el tipo de factura
     setDestinataryVatCondition((current) => isVatConditionAllowed(current, invoiceType)
       ? current
@@ -95,8 +100,7 @@ const NewInvoice = () => {
       const invoice = new Invoice({
         number,
         date: date || new Date(),
-        destinatary,
-        destinataryDocument,
+        ...recipient,
         destinataryDocumentType,
         destinataryAddress: '',
         destinataryVatCondition,
@@ -175,7 +179,8 @@ const NewInvoice = () => {
               label="Nombre o razón social"
               containerStyle={{ gridColumn: '1 / -1' }}
               onChange={(event) => setDestinatary(event.target.value)}
-              value={destinatary}
+              value={recipient.destinatary}
+              disabled={isFinalConsumer}
             />
             <label className="input-container">
               <span className="input-label">Tipo de documento</span>
@@ -189,21 +194,25 @@ const NewInvoice = () => {
                 }}
               >
                 <option value="" disabled>Elegí un tipo</option>
-                <option value="96">DNI</option>
-                <option value="80">CUIT</option>
+                <option value={DNI_DOCUMENT_TYPE}>DNI</option>
+                <option value={CUIT_DOCUMENT_TYPE}>CUIT</option>
+                {(!invoiceType || allowsFinalConsumer(invoiceType)) && (
+                  <option value={FINAL_CONSUMER_DOCUMENT_TYPE}>Consumidor Final</option>
+                )}
               </select>
             </label>
             <Input
               label="Número de documento"
               onChange={(event) => setDestinataryDocument(event.target.value)}
-              value={destinataryDocument}
+              value={recipient.destinataryDocument}
+              disabled={isFinalConsumer}
             />
             <label className="input-container" style={{ gridColumn: '1 / -1' }}>
               <span className="input-label">Condición frente al IVA</span>
               <select
                 className="input"
                 value={destinataryVatCondition || ''}
-                disabled={!invoiceType}
+                disabled={!invoiceType || isFinalConsumer}
                 onChange={(event) => setDestinataryVatCondition(Number(event.target.value))}
               >
                 <option value="" disabled>

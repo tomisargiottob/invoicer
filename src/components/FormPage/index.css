@@ -97,8 +97,15 @@
   border-radius: 8px;
 }
 
-.form-page .input[readonly] {
+.form-page .input[readonly],
+.form-page .input:disabled {
   background: #f4f7fa;
+}
+
+.form-page .input:disabled {
+  color: #667085;
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .form-page .input:focus-visible {

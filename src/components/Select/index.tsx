@@ -14,6 +14,7 @@ export interface ISelectProps {
   items?: Array<ISelectItemProps>;
   containerStyle?: CSSProperties;
   onSelect?: (item: ISelectItemProps) => void;
+  disabled?: boolean;
 }
 
 const Select = ({
@@ -22,6 +23,7 @@ const Select = ({
   items,
   containerStyle,
   onSelect,
+  disabled,
 }: ISelectProps) => {
   const [isOpen, setIsOpen] = useState(false);
   return (
@@ -30,6 +32,7 @@ const Select = ({
       <button
         type="button"
         className="select-button"
+        disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
       >
         <FontAwesomeIcon icon={faCircleChevronDown} /> {children}

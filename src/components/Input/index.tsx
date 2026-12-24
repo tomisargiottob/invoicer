@@ -11,6 +11,7 @@ interface InputProps {
   placeholder?: string;
   step?: number
   readOnly?: boolean
+  disabled?: boolean
 }
 
 const Input = ({
@@ -22,7 +23,8 @@ const Input = ({
   type = 'text',
   placeholder,
   step,
-  readOnly
+  readOnly,
+  disabled
 }: InputProps) => {
   return (
     <label className="input-container" style={containerStyle}>
@@ -36,6 +38,7 @@ const Input = ({
         placeholder={placeholder}
         step={step}
         readOnly={readOnly}
+        disabled={disabled}
       />
     </label>
   );

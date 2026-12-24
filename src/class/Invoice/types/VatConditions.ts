@@ -1,10 +1,9 @@
 import InvoiceTypes from './InvoiceTypes';
+import { DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE } from './DocumentTypes';
 
 // Condición frente al IVA del receptor (RG 5616), con los códigos de AFIP.
 // Se repite en el backend (constants/AFIP.js). Si cambia una, cambiar la otra.
 export const FINAL_CONSUMER = 5;
-
-export const DNI_DOCUMENT_TYPE = '96';
 
 export interface VatCondition {
   code: number;
@@ -45,9 +44,13 @@ export const isVatConditionAllowed = (code: number | undefined, invoiceType?: In
 export const vatConditionLabel = (code?: number) =>
   allVatConditions.find((condition) => condition.code === code)?.label;
 
-// Con DNI y factura B o C se propone Consumidor Final. Con CUIT hay que elegirla siempre.
+// La factura A no admite consumidores finales
+export const allowsFinalConsumer = (invoiceType?: InvoiceTypes | null) =>
+  isVatConditionAllowed(FINAL_CONSUMER, invoiceType);
+
+// Con DNI o sin identificar, en factura B o C, se propone Consumidor Final. Con CUIT hay que elegirla siempre.
 export const getDefaultVatCondition = (documentType: string, invoiceType?: InvoiceTypes | null) =>
-  documentType === DNI_DOCUMENT_TYPE && isVatConditionAllowed(FINAL_CONSUMER, invoiceType)
+  [DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE].includes(documentType) && allowsFinalConsumer(invoiceType)
     ? FINAL_CONSUMER
     : undefined;
 

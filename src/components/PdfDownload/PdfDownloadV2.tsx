@@ -5,6 +5,7 @@ import './pdfDownloadV2Styles.css';
 import Invoice from "../../class/Invoice/Invoice";
 import { format, parseISO } from "date-fns";
 import { InvoiceItem } from "../../class/Invoice/interface/IInvoice";
+import { DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE } from "../../class/Invoice/types/DocumentTypes";
 import { vatConditionLabel } from "../../class/Invoice/types/VatConditions";
 
 export const invoiceTypes = {
@@ -87,6 +88,7 @@ function PDFDownloadV2({invoice, cuit}: {invoice: Invoice, cuit: CuitAccount}) {
         : 'NOTA CREDITO'
     
     const isInvoiceA = ['A', 'NOTA_CREDITO_A'].includes(invoice.invoiceType)
+    const isFinalConsumer = invoice.destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE
 
     const total = invoice.items.reduce((amount: {iva: {[k: string]: number}, grossAmount: number, netAmount: number, excentAmount: number, notTaxedAmount: number}, item) => {
       amount.netAmount += item.units! * item.unitValue!
@@ -148,9 +150,9 @@ function PDFDownloadV2({invoice, cuit}: {invoice: Invoice, cuit: CuitAccount}) {
                 <div className="destinataryInfoContainer">
                   <div className="label">
                   {
-                    invoice.destinataryDocumentType === '96' ? 'DNI:' : 'CUIT:'
+                    isFinalConsumer ? 'Documento:' : invoice.destinataryDocumentType === DNI_DOCUMENT_TYPE ? 'DNI:' : 'CUIT:'
                   }
-                  <span className="data">{invoice.destinataryDocument}</span></div>
+                  <span className="data">{isFinalConsumer ? 'Sin identificar' : invoice.destinataryDocument}</span></div>
                   <div className="label">Condición frente al IVA: <span className="data">{vatConditionLabel(invoice.destinataryVatCondition) || (isInvoiceA ? 'Responsable Inscripto' : 'Consumidor Final')}</span></div>
                   <div className="label">Condición de venta: <span className="data">Otras</span></div>
                 </div>

@@ -24,7 +24,8 @@ import { setCuitBalances, setCuitInvoices, updateInvoiceStatus } from '../../sto
 import {v4 as uuid} from 'uuid'
 import { RegisterTypes, defaultInvoiceType, registerTypeInvoices } from '../../class/Profile/types/RegisterTypes';
 import InvoiceTypes from '../../class/Invoice/types/InvoiceTypes';
-import { DNI_DOCUMENT_TYPE, getDefaultVatCondition, isVatConditionAllowed, parseVatCondition } from '../../class/Invoice/types/VatConditions';
+import { DNI_DOCUMENT_TYPE } from '../../class/Invoice/types/DocumentTypes';
+import { getDefaultVatCondition, isVatConditionAllowed, parseVatCondition } from '../../class/Invoice/types/VatConditions';
 import { InvoiceItem, ItemProps } from '../../class/Invoice/interface/IInvoice';
 
 interface VatConditionRow {

@@ -16,7 +16,8 @@ import 'toastify-js/src/toastify.css';
 import InvoiceTypes, {
   InvoiceTypeMessage,
 } from '../../class/Invoice/types/InvoiceTypes';
-import { getDefaultVatCondition, getVatConditions, isVatConditionAllowed, vatConditionLabel } from '../../class/Invoice/types/VatConditions';
+import { CUIT_DOCUMENT_TYPE, DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE, FINAL_CONSUMER_RECIPIENT } from '../../class/Invoice/types/DocumentTypes';
+import { allowsFinalConsumer, getDefaultVatCondition, getVatConditions, isVatConditionAllowed, vatConditionLabel } from '../../class/Invoice/types/VatConditions';
 import React from 'react'
 import { useDispatch } from 'react-redux';
 import { useAppSelector } from '../../store/store';
@@ -27,6 +28,12 @@ import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/Reg
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
 import { InvoiceItem } from '../../class/Invoice/interface/IInvoice';
 import ItemCreation from '../NewInvoice/ItemCreation';
+
+const documentTypes: ISelectItemProps[] = [
+  { value: DNI_DOCUMENT_TYPE, message: 'DNI' },
+  { value: CUIT_DOCUMENT_TYPE, message: 'CUIT' },
+];
+const finalConsumerOption: ISelectItemProps = { value: FINAL_CONSUMER_DOCUMENT_TYPE, message: 'Consumidor Final' };
 
 const EditExistInvoice = () => {
   const navigate = useNavigate();
@@ -47,6 +54,9 @@ const EditExistInvoice = () => {
     units: 0,
   }])
   const [errors, setErrors] = useState<Array<string> | null>(null);
+  const isFinalConsumer = destinataryDocumentType?.value === FINAL_CONSUMER_DOCUMENT_TYPE
+  // Lo que se muestra es lo que se envía. Lo escrito a mano se conserva por si cambia de opción
+  const recipient = isFinalConsumer ? FINAL_CONSUMER_RECIPIENT : { destinatary, destinataryDocument }
 
   const invoiceNumber = params.getAll('invoiceNumber')[0];
   const isCredit = Boolean(params.getAll('credit')[0]);
@@ -60,14 +70,14 @@ const EditExistInvoice = () => {
       navigate('/');
     } else {
       const invoice = cuit.invoices.find((invoice) => invoice._id === cuit.currentInvoice)!
-      setDestinatary(invoice.destinatary);
+      const wasFinalConsumer = invoice.destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE
+      setDestinatary(wasFinalConsumer ? '' : invoice.destinatary);
       setInvoiceType(isCredit ? getCreditInvoice(invoice.invoiceType) : invoice.invoiceType )
       setDate(new Date(invoice.date))
-      setDestinataryDocument(invoice.destinataryDocument);
+      setDestinataryDocument(wasFinalConsumer ? '' : invoice.destinataryDocument);
       setDestinataryDocumentType(
-        invoice.destinataryDocumentType === '96'
-          ? { value: '96', message: 'DNI' }
-          : { value: '80', message: 'CUIT' }
+        [...documentTypes, finalConsumerOption].find(({ value }) => value === invoice.destinataryDocumentType)
+          || { value: CUIT_DOCUMENT_TYPE, message: 'CUIT' }
       );
       setDestinataryVatCondition(isVatConditionAllowed(invoice.destinataryVatCondition, invoice.invoiceType)
         ? invoice.destinataryVatCondition
@@ -116,8 +126,7 @@ const EditExistInvoice = () => {
       const invoice = new Invoice({
         number,
         date: date,
-        destinatary,
-        destinataryDocument,
+        ...recipient,
         destinataryDocumentType: String(destinataryDocumentType?.value),
         destinataryAddress: '',
         destinataryVatCondition,
@@ -193,7 +202,8 @@ const EditExistInvoice = () => {
               onChange={(event) => {
                 setDestinatary(event.target.value);
               }}
-              value={destinatary}
+              value={recipient.destinatary}
+              disabled={isFinalConsumer}
             />
           </div>
           <div className="edit-invoice-card-body-item">
@@ -201,10 +211,7 @@ const EditExistInvoice = () => {
           <div className="edit-invoice-card-body-item">
             <Select
               label="TIPO DE DOCUMENTO"
-              items={[
-                { value: '96', message: 'DNI' },
-                { value: '80', message: 'CUIT' },
-              ]}
+              items={allowsFinalConsumer(invoiceType) ? [...documentTypes, finalConsumerOption] : documentTypes}
               containerStyle={{ width: '20%' }}
               onSelect={(selected: ISelectItemProps) => {
                 setDestinataryDocumentType(selected);
@@ -221,12 +228,14 @@ const EditExistInvoice = () => {
               onChange={(event) => {
                 setDestinataryDocument(event.target.value);
               }}
-              value={destinataryDocument}
+              value={recipient.destinataryDocument}
+              disabled={isFinalConsumer}
             />
           </div>
           <div className="edit-invoice-card-body-item">
             <Select
               label="CONDICIÓN FRENTE AL IVA"
+              disabled={isFinalConsumer}
               items={getVatConditions(invoiceType).map(({ code, label }) => ({ value: String(code), message: label }))}
               containerStyle={{ width: '100%' }}
               onSelect={(selected: ISelectItemProps) => {
