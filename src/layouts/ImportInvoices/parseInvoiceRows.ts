@@ -31,7 +31,7 @@ export interface ParsedInvoice {
   items: InvoiceItem[];
 }
 
-// Exento y No gravado van con el texto exacto que reconoce el backend. La plantilla dice "Excento".
+// Exento y No gravado van con el texto exacto que reconoce el backend. Las plantillas viejas dicen "Excento".
 const parseVatRate = (value: unknown): number | string | null => {
   const text = String(value).trim().toLowerCase();
   if (text === 'exento' || text === 'excento') return 'Exento';

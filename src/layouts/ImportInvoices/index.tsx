@@ -196,6 +196,11 @@ const ImportInvoices = () => {
               <strong>CONDICION_IVA:</strong> obligatoria si el destinatario tiene CUIT
               {isResponsableInscripto && ' o la factura es A'}. Elegila de la lista.
             </li>
+            <li>
+              <strong>Ítems:</strong> hay columnas para 3 por factura, pero solo el primero es obligatorio. Si no usás los
+              otros, dejalos vacíos. Si necesitás más, agregá columnas con el número que sigue: DESCRIPCION_4,
+              UNIDADES_4{isResponsableInscripto ? ', UNITARIO_4 e IVA_4' : ' y UNITARIO_4'}.
+            </li>
           </ul>
           <a className="form-page-secondary" href={templateUrl} download>
             Descargar planilla
