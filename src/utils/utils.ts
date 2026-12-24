@@ -36,4 +36,8 @@ export function convertDateToDDMMAAAASeparated2(dateToConvert: Date | string) {
   return `${dia}/${mes}/${anio}`;
 }
 
+export function formatCurrency(amount: number) {
+  return amount.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
+}
+
 export default {};

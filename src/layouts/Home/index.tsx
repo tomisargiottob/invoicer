@@ -216,6 +216,7 @@ const Home = () => {
             <div className="home-actions">
               <Button
                 className="home-link-button import-balance-icon"
+                disabled={!cuit.id}
                 onClick={() =>
                   navigate(
                     `importBalance?profile=${JSON.stringify(selectedProfile)}`
@@ -226,6 +227,7 @@ const Home = () => {
               </Button>
               <Button
                 className="home-link-button"
+                disabled={!cuit.id}
                 onClick={() =>
                   navigate(
                     `viewBalance?profile=${JSON.stringify(selectedProfile)}`

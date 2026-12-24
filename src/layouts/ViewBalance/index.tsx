@@ -1,79 +1,91 @@
+import '../../components/FormPage/index.css';
 import './index.css';
-import Card from '../../components/Card';
-import SecondaryButton from '../../components/SecondaryButton';
-import Title from '../../components/Title';
-import { useNavigate } from 'react-router-dom';
-import React, { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '../../store/store';
+import { formatCurrency } from '../../utils/utils';
+
+// El backend devuelve un año hacia atrás desde hoy: el mes actual y los 12 anteriores
+const MONTHS_BACK = 12;
 
 const ViewBalance = () => {
   const navigate = useNavigate();
-  const [balanceDate, setBalanceDate] = useState([]);
   const cuit = useAppSelector((state) => state.cuit)
 
-  const loadBalance = () => {
-    const balanceDateCalc: {period: string, value: string}[] = [];
-    const dateNow = new Date();
-    dateNow.setMonth(dateNow.getMonth() + 1);
-    for (let i = 0; i <= 12; i += 1) {
-      const period = `${
-        dateNow.getMonth() === 0
-          ? dateNow.getFullYear() - 1
-          : dateNow.getFullYear()
-      } - ${(dateNow.getMonth() === 0 ? 12 : dateNow.getMonth())
-        .toString()
-        .padStart(2, '0')}`;
-      dateNow.setMonth(dateNow.getUTCMonth() - 1);
-      const values = cuit?.balances.reduce((tot, balance) => {
-        if (
-          new Date(balance.date).getUTCFullYear() === dateNow.getUTCFullYear() &&
-          new Date(balance.date).getUTCMonth() === dateNow.getUTCMonth()
-        )
-          return tot + +balance.amount;
-
-        return tot;
-      }, 0);
-
-      balanceDateCalc.push({
-        period,
-        value: `$ ${values?.toLocaleString('en')}`,
-      });
-    }
-
-    setBalanceDate(Object.assign(balanceDateCalc.reverse()));
-  };
-
   useEffect(() => {
-    loadBalance();
-  }, []);
+    // Al recargar la página se pierde el CUIT elegido
+    if (!cuit.id) navigate('/');
+  }, [cuit.id, navigate]);
+
+  const now = new Date();
+  const months = Array.from({ length: MONTHS_BACK + 1 }, (_, monthsAgo) => {
+    const month = new Date(Date.UTC(now.getFullYear(), now.getMonth() - monthsAgo, 1));
+    const amount = cuit.balances.reduce((total, balance) => {
+      const date = new Date(balance.date);
+      return date.getUTCFullYear() === month.getUTCFullYear() && date.getUTCMonth() === month.getUTCMonth()
+        ? total + Number(balance.amount)
+        : total;
+    }, 0);
+    return {
+      label: month.toLocaleDateString('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+      amount,
+      isPartial: monthsAgo === MONTHS_BACK,
+    };
+  });
+  const total = cuit.balances.reduce((sum, balance) => sum + Number(balance.amount), 0);
 
   return (
-    <div className="view-balance-card-container">
-      <Card>
-        <div className="view-balance-card-title">
-          <Title>Balance mensual</Title>
-        </div>
-        <div className="view-balance-card-body">
-          <ul className="timeline" id="timeline">
-            {balanceDate.map((balance: any, index) => (
-              <li key={index} className={index === 12 ? 'li complete' : 'li'}>
-                <div className="timestamp">
-                  <span className="date">{balance.period}</span>
-                </div>
-                <div className="status">
-                  <span> {balance.value} </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="view-balance-card-footer">
-          <SecondaryButton onClick={() => navigate('/')}>
-            VOLVER
-          </SecondaryButton>
-        </div>
-      </Card>
-    </div>
+    <main className="form-page">
+      <div className="form-page-content">
+        <button type="button" className="form-page-back" onClick={() => navigate('/')}>
+          ← Volver al inicio
+        </button>
+        <header className="form-page-header">
+          <div>
+            <h1>Balance mensual</h1>
+            <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
+          </div>
+        </header>
+
+        <section className="form-page-panel form-page-footer">
+          <div>
+            <span>Total de los últimos 12 meses</span>
+            <strong>{formatCurrency(total)}</strong>
+          </div>
+          <Link className="form-page-secondary" to="/importBalance">Importar balance</Link>
+        </section>
+
+        <section className="form-page-panel">
+          <h2>Detalle por mes</h2>
+          {cuit.balances.length ? (
+            <table className="view-balance-table">
+              <thead>
+                <tr>
+                  <th scope="col">Mes</th>
+                  <th scope="col">Importe</th>
+                </tr>
+              </thead>
+              <tbody>
+                {months.map(({ label, amount, isPartial }) => (
+                  <tr key={label} className={amount ? '' : 'view-balance-empty-month'}>
+                    <th scope="row">
+                      {label}
+                      {isPartial && <small> (parcial)</small>}
+                    </th>
+                    <td>{formatCurrency(amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="view-balance-empty">
+              Todavía no hay importes en los últimos 12 meses. El balance se completa con cada factura que
+              emitas. Si ya venías facturando por otro medio, importá esos importes.
+            </p>
+          )}
+        </section>
+      </div>
+    </main>
   );
 };
 

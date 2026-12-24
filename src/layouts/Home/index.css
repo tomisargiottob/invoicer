@@ -126,7 +126,12 @@
   color: #0d658b;
 }
 
-.home .button.home-link-button:hover {
+.home .button.home-link-button:disabled {
+  border-color: #e4e9f0;
+  color: #98a2b3;
+}
+
+.home .button.home-link-button:hover:enabled {
   border-color: #0d658b;
 }
 

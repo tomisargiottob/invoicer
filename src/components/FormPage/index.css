@@ -1,0 +1,202 @@
+/* Estilos comunes de las pantallas de formulario y de balance */
+.form-page {
+  min-height: 100vh;
+  background: #f4f7fa;
+  color: #172033;
+}
+
+.form-page-content {
+  box-sizing: border-box;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-page button,
+.form-page .input {
+  font-family: inherit;
+}
+
+.form-page h1,
+.form-page h2,
+.form-page p {
+  margin: 0;
+}
+
+.form-page h1 {
+  font-size: 28px;
+}
+
+.form-page h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+
+.form-page-back {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #0d658b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form-page-header,
+.form-page-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.form-page-header p,
+.form-page-footer span {
+  color: #667085;
+}
+
+.form-page-number strong {
+  color: #172033;
+}
+
+.form-page-panel {
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e4e9f0;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(20, 40, 80, 0.08);
+}
+
+.form-page-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-page .input-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 24px;
+  color: #667085;
+}
+
+.form-page .input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #172033;
+  background: #fff;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+}
+
+.form-page .input[readonly] {
+  background: #f4f7fa;
+}
+
+.form-page .input:focus-visible {
+  border: 1px solid #0d658b;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(13, 101, 139, 0.15);
+}
+
+.form-page-errors {
+  padding: 12px 16px;
+  color: #b42318;
+  background: #fee4e2;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.form-page-errors ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.form-page-footer span {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.form-page-footer strong {
+  font-size: 32px;
+}
+
+.form-page .button.form-page-submit {
+  padding: 12px 32px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: #0d658b;
+  border-radius: 8px;
+  outline: 0;
+}
+
+.form-page .button.form-page-submit:hover {
+  background: #0a5270;
+}
+
+.form-page .button.form-page-submit:disabled {
+  background: #98a2b3;
+}
+
+.form-page button:focus-visible,
+.form-page .button.form-page-submit:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
+}
+
+.form-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.form-page-secondary {
+  padding: 12px 24px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: #0d658b;
+  background: #fff;
+  border: 1px solid #0d658b;
+  border-radius: 8px;
+}
+
+.form-page a:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .form-page-actions,
+  .form-page-secondary {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .form-page-content {
+    padding: 16px 12px 96px;
+  }
+  .form-page h1 {
+    font-size: 22px;
+  }
+  .form-page-panel {
+    padding: 16px;
+  }
+  .form-page-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-page .button.form-page-submit {
+    width: 100%;
+  }
+}
