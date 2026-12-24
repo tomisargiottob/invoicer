@@ -9,7 +9,7 @@ import Spinner from '../../components/Spinner/Spinner';
 import { getUserCuits } from '../../requests/cuitRequests';
 import { cancelSuscription, createSuscription } from '../../requests/paymentRequests';
 import { getErrorMessage, getUserData, toUser } from '../../requests/userRequest';
-import { setActiveCuitAccount } from '../../store/CuitSlice';
+import { setActiveCuitAccount, unsetCuitAccount } from '../../store/CuitSlice';
 import { useAppSelector } from '../../store/store';
 import { setUser, setUserCuitAccounts } from '../../store/UserSlice';
 import { formatCurrency } from '../../utils/utils';
@@ -129,7 +129,11 @@ const Profile = () => {
       <Navbar
         selectedProfile={cuit.id ? cuit : undefined}
         onSelectedProfile={(profile) => {
-          dispatch(setActiveCuitAccount({ cuit: profile }));
+          if (profile.id !== cuit.id) {
+            // Descarta las facturas y la sesión de AFIP del CUIT anterior
+            dispatch(unsetCuitAccount());
+            dispatch(setActiveCuitAccount({ cuit: profile }));
+          }
           navigate('/');
         }}
         paymentRequired={user.paymentRequired}

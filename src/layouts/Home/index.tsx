@@ -191,6 +191,7 @@ const Home = () => {
       <Navbar
         selectedProfile={selectedProfile}
         onSelectedProfile={(profile) => {
+          if (profile.id === selectedProfile?.id) return
           setSelectedProfile(undefined)
           setUserAuthenticated(false)
           setBalanceFetched(false)

@@ -61,6 +61,7 @@ export const UserSlice = createSlice({
             state.maxCuits = initialState.maxCuits
             state.paymentRequired = initialState.paymentRequired
             state.cuitPrice = initialState.cuitPrice
+            state.cuitAccounts = initialState.cuitAccounts
         }
     }
 })

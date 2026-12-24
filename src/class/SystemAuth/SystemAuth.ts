@@ -12,12 +12,14 @@ class SystemAuth {
   static async authenticate(user: User ,profile: CuitAccount, dispatch: Dispatch, setActiveCuitAccount: ActionCreatorWithPayload<{cuit:CuitAccount}>) {
 
     try {
+      // Abajo, para no tapar el selector de CUIT de la barra
       Toastify({
         text: 'Iniciando Sesion...',
         style: {
           background: 'green',
           color: 'white',
         },
+        gravity: 'bottom',
         position: 'center',
         duration: 3000,
       }).showToast();
@@ -35,6 +37,7 @@ class SystemAuth {
           background: 'green',
           color: 'white',
         },
+        gravity: 'bottom',
         position: 'center',
         duration: 3000,
       }).showToast();
@@ -47,6 +50,7 @@ class SystemAuth {
           background: 'red',
           color: 'white',
         },
+        gravity: 'bottom',
         position: 'center',
         duration: 3000,
       }).showToast();
