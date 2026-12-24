@@ -112,10 +112,6 @@ padding-top: 20px;
     gap: 10px;
 }
 
-.pdf-download .tableContainer{
-max-height: 200px;
-}
-
 .pdf-download table{
     width: 99%;
     text-align: right;
