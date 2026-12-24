@@ -43,12 +43,17 @@ const ItemCreation = ({items, setItems}: {items: InvoiceItem[], setItems: Dispat
         setItems(itemsCopy)
       }
     
-    const formatAmount = (value: number) => `$ ${(value || 0).toLocaleString('es-AR')}`
+    const formatAmount = (value: number) => `$ ${(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`
+
+    const ivaRates = ['27', '21', '10.5', '5', '2.5', '0']
 
     return (
         <div className="invoice-items">
         {items.map((item, idx) => {
           const total = (item.units || 0) * (item.unitValue || 0)
+          const iva = String(item.iva ?? 0)
+          // El precio unitario incluye IVA, igual que en el cálculo que el servidor envía a AFIP
+          const ivaAmount = total * Number(iva) / (100 + Number(iva))
           return (<div className="invoice-items-row" key={idx}>
             <Input
               label="Descripción"
@@ -80,20 +85,19 @@ const ItemCreation = ({items, setItems}: {items: InvoiceItem[], setItems: Dispat
               <span className="input-label">IVA</span>
               <select
                 className="input"
-                value={String(item.iva ?? 0)}
+                value={iva}
                 onChange={(e) => handleItemChange(idx, 'iva', e.target.value)}
               >
-                <option value="27">27%</option>
-                <option value="21">21%</option>
-                <option value="10.5">10,5%</option>
-                <option value="5">5%</option>
-                <option value="2.5">2,5%</option>
-                <option value="0">0%</option>
+                {ivaRates.map((rate) => (
+                  <option key={rate} value={rate}>{rate.replace('.', ',')}%</option>
+                ))}
+                {/* La importación desde Excel puede traer "Exento" o "No gravado" */}
+                {!ivaRates.includes(iva) && <option value={iva}>{iva}</option>}
               </select>
             </label>
             <div className="invoice-items-amount">
               <span>Monto IVA</span>
-              <strong>{formatAmount(total * (1 - +item.iva!/100) * +item.iva!/100)}</strong>
+              <strong>{formatAmount(ivaAmount)}</strong>
             </div>
             <div className="invoice-items-amount">
               <span>Total</span>

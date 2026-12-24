@@ -193,7 +193,7 @@ const EditExistInvoice = () => {
               label="TIPO DE DOCUMENTO"
               items={[
                 { value: '96', message: 'DNI' },
-                { value: '100', message: 'CUIT' },
+                { value: '80', message: 'CUIT' },
               ]}
               containerStyle={{ width: '20%' }}
               onSelect={(selected: ISelectItemProps) => {
