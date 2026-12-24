@@ -4,7 +4,6 @@ import LabelValue from "../../components/LabelValue"
 import { getProductIva } from "../../components/PdfDownload/PdfDownloadV2"
 
 const InvoiceV2View = ({invoice}: {invoice: Invoice}) => {
-    const isInvoiceA = invoice.invoiceType === 'A'
     const invoiceTotal = useMemo(() => {
         return invoice.items.reduce((amount: {iva: number, grossAmount: number, netAmount: number, excentAmount: number, notTaxedAmount: number}, item) => {
             amount.netAmount += item.units! * item.unitValue!
@@ -16,8 +15,8 @@ const InvoiceV2View = ({invoice}: {invoice: Invoice}) => {
                 amount.notTaxedAmount += item.units! * item.unitValue!
                 return amount
             }
-            amount.iva += getProductIva(isInvoiceA, item)
-            amount.grossAmount += Math.round((item.units! * item.unitValue! * ((100 - +item.iva!) / 100)*100))/100
+            amount.iva += getProductIva(item)
+            amount.grossAmount += Math.round((item.units! * item.unitValue! - getProductIva(item)) * 100) / 100
             return amount
         }, {iva: 0, grossAmount: 0, netAmount: 0, excentAmount: 0, notTaxedAmount: 0})
     }, [invoice])
@@ -38,7 +37,7 @@ const InvoiceV2View = ({invoice}: {invoice: Invoice}) => {
                         <span className="labelvalue-value">{isNaN(item.iva as number) ? item.iva : `${item.iva}%`} </span>
                         <span className="labelvalue-value">{item.unitValue?.toLocaleString('es')} $</span>
                         <span className="labelvalue-value">{item.units}</span>
-                        <span className="labelvalue-value">{getProductIva(isInvoiceA, item).toLocaleString('es')} $</span>
+                        <span className="labelvalue-value">{getProductIva(item).toLocaleString('es')} $</span>
                         <span className="labelvalue-value">{(item.units! * item.unitValue!).toLocaleString('es')} $</span>
                     </>
                 )

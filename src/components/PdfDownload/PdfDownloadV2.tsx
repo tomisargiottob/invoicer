@@ -45,14 +45,18 @@ const getGrossTotalValue = (isInvoiceA: boolean, item: InvoiceItem) => {
   return item.units! * getProductValue(isInvoiceA, item)
 }
 
-export const getProductIva = (isInvoiceA: boolean, item: InvoiceItem) => {
-  const itemGrossValue = getProductValue(isInvoiceA, item)
-  return roundDecimals((item.units! * itemGrossValue * (vatValues[item.iva!] / 100)),2)
+// Exento, No gravado y cualquier otro valor no numérico no tienen alícuota
+const getVatRate = (item: InvoiceItem) => vatValues[item.iva!] || 0
+
+// El precio unitario incluye IVA, igual que en el cálculo que el servidor envía a AFIP
+export const getProductIva = (item: InvoiceItem) => {
+  const rate = getVatRate(item)
+  return roundDecimals(item.units! * item.unitValue! * rate / (100 + rate), 2)
 }
 
 const getProductValue = (isInvoiceA: boolean, item: InvoiceItem) => {
   if (!isInvoiceA) return item.unitValue!
-  return item.unitValue! * 1/(1 + +vatValues[item.iva!]/100)
+  return item.unitValue! / (1 + getVatRate(item) / 100)
 
 }
 
@@ -81,7 +85,7 @@ function PDFDownloadV2({invoice, cuit}: {invoice: Invoice, cuit: CuitAccount}) {
         ? 'FACTURA'
         : 'NOTA CREDITO'
     
-    const isInvoiceA = invoice.invoiceType === 'A'
+    const isInvoiceA = ['A', 'NOTA_CREDITO_A'].includes(invoice.invoiceType)
 
     const total = invoice.items.reduce((amount: {iva: {[k: string]: number}, grossAmount: number, netAmount: number, excentAmount: number, notTaxedAmount: number}, item) => {
       amount.netAmount += item.units! * item.unitValue!
@@ -94,7 +98,7 @@ function PDFDownloadV2({invoice, cuit}: {invoice: Invoice, cuit: CuitAccount}) {
         return amount
       }
       if (!amount.iva[item.iva!]) amount.iva[item.iva!] = 0
-      amount.iva[item.iva!] += getProductIva(isInvoiceA,item)
+      amount.iva[item.iva!] += getProductIva(item)
       amount.grossAmount += getGrossTotalValue(isInvoiceA, item)
       return amount
     }, {iva: {}, grossAmount: 0, netAmount: 0, excentAmount: 0, notTaxedAmount: 0})
@@ -200,10 +204,10 @@ function PDFDownloadV2({invoice, cuit}: {invoice: Invoice, cuit: CuitAccount}) {
               </div>
               <div className="borderDiv invoiceTotal vat-description">
                 <div className="vat-types">
-                  {['A', 'NOTA_CREDITO_A'].includes(invoice.invoiceType) ? (<>
+                  {isInvoiceA ? (<>
                       <div className="label">Importe Exento: </div><div>$ {total.excentAmount?.toLocaleString('es')}</div>
                       <div className="label">Importe No gravado: </div><div>$ {total.notTaxedAmount?.toLocaleString('es')}</div>
-                      <div className="label">Importe Neto gravado: </div><div>$ {total.grossAmount?.toLocaleString('es')}</div>
+                      <div className="label">Importe Neto gravado: </div><div>$ {roundDecimals(total.grossAmount, 2).toLocaleString('es')}</div>
                       <div className="label">Importe otros tributos: </div> <div>$ 0</div>
                       {Object.entries(total.iva).map(([ivaAmount, ivaValue]) => (
                         <>
