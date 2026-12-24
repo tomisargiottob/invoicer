@@ -5,6 +5,7 @@ import './pdfDownloadV2Styles.css';
 import Invoice from "../../class/Invoice/Invoice";
 import { format, parseISO } from "date-fns";
 import { InvoiceItem } from "../../class/Invoice/interface/IInvoice";
+import { vatConditionLabel } from "../../class/Invoice/types/VatConditions";
 
 export const invoiceTypes = {
   C: 11,
@@ -150,7 +151,7 @@ function PDFDownloadV2({invoice, cuit}: {invoice: Invoice, cuit: CuitAccount}) {
                     invoice.destinataryDocumentType === '96' ? 'DNI:' : 'CUIT:'
                   }
                   <span className="data">{invoice.destinataryDocument}</span></div>
-                  <div className="label">Condición frente al IVA: <span className="data">{['A', 'NOTA_CREDITO_A'].includes(invoice.invoiceType) ? 'Responsable Inscripto' : 'Consumidor Final'}</span></div>
+                  <div className="label">Condición frente al IVA: <span className="data">{vatConditionLabel(invoice.destinataryVatCondition) || (isInvoiceA ? 'Responsable Inscripto' : 'Consumidor Final')}</span></div>
                   <div className="label">Condición de venta: <span className="data">Otras</span></div>
                 </div>
                 <div className="destinataryInfoContainer">

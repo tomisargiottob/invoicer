@@ -10,6 +10,7 @@ import Invoice from '../../class/Invoice/Invoice';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import 'toastify-js/src/toastify.css';
 import InvoiceTypes, { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
+import { getDefaultVatCondition, getVatConditions, isVatConditionAllowed } from '../../class/Invoice/types/VatConditions';
 import React from 'react'
 import { useAppSelector } from '../../store/store';
 import { createInvoice, getInvoices, getNextInvoiceNumber } from '../../requests/invoiceRequests';
@@ -27,6 +28,7 @@ const NewInvoice = () => {
   const [destinatary, setDestinatary] = useState('');
   const [destinataryDocumentType, setDestinataryDocumentType] = useState('');
   const [destinataryDocument, setDestinataryDocument] = useState('');
+  const [destinataryVatCondition, setDestinataryVatCondition] = useState<number | undefined>();
   const [errors, setErrors] = useState<Array<string> | null>(null);
   const [disabled, setDisabled] = useState(false);
   const cuit = useAppSelector((state) => state.cuit)
@@ -73,6 +75,13 @@ const NewInvoice = () => {
     }
   }, [invoiceType]);
 
+  useEffect(() => {
+    // Conserva lo elegido si sigue siendo válido para el tipo de factura
+    setDestinataryVatCondition((current) => isVatConditionAllowed(current, invoiceType)
+      ? current
+      : getDefaultVatCondition(destinataryDocumentType, invoiceType))
+  }, [invoiceType])
+
   const invoiceTotal = useMemo(() => {
     return items.reduce((total, item) => {
       total += item.unitValue * item.units
@@ -90,6 +99,7 @@ const NewInvoice = () => {
         destinataryDocument,
         destinataryDocumentType,
         destinataryAddress: '',
+        destinataryVatCondition,
         items,
         invoiceType: invoiceType!,
         status: StatusTypes.PENDING,
@@ -172,7 +182,11 @@ const NewInvoice = () => {
               <select
                 className="input"
                 value={destinataryDocumentType}
-                onChange={(event) => setDestinataryDocumentType(event.target.value)}
+                onChange={(event) => {
+                  setDestinataryDocumentType(event.target.value)
+                  // Al pasar de DNI a CUIT no puede quedar "Consumidor Final" sin que lo elijan
+                  setDestinataryVatCondition(getDefaultVatCondition(event.target.value, invoiceType))
+                }}
               >
                 <option value="" disabled>Elegí un tipo</option>
                 <option value="96">DNI</option>
@@ -184,6 +198,22 @@ const NewInvoice = () => {
               onChange={(event) => setDestinataryDocument(event.target.value)}
               value={destinataryDocument}
             />
+            <label className="input-container" style={{ gridColumn: '1 / -1' }}>
+              <span className="input-label">Condición frente al IVA</span>
+              <select
+                className="input"
+                value={destinataryVatCondition || ''}
+                disabled={!invoiceType}
+                onChange={(event) => setDestinataryVatCondition(Number(event.target.value))}
+              >
+                <option value="" disabled>
+                  {invoiceType ? 'Elegí una condición' : 'Elegí primero el tipo de factura'}
+                </option>
+                {getVatConditions(invoiceType).map(({ code, label }) => (
+                  <option key={code} value={code}>{label}</option>
+                ))}
+              </select>
+            </label>
           </div>
         </section>
 

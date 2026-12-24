@@ -24,7 +24,24 @@ import { setCuitBalances, setCuitInvoices, updateInvoiceStatus } from '../../sto
 import {v4 as uuid} from 'uuid'
 import { RegisterTypes, defaultInvoiceType, registerTypeInvoices } from '../../class/Profile/types/RegisterTypes';
 import InvoiceTypes from '../../class/Invoice/types/InvoiceTypes';
+import { DNI_DOCUMENT_TYPE, getDefaultVatCondition, isVatConditionAllowed, parseVatCondition } from '../../class/Invoice/types/VatConditions';
 import { InvoiceItem, ItemProps } from '../../class/Invoice/interface/IInvoice';
+
+interface VatConditionRow {
+  DNI: string;
+  FACTURA_TIPO?: InvoiceTypes;
+  CONDICION_IVA?: string | number;
+}
+
+const getDocumentType = (document: string) => String(document).length === 8 ? DNI_DOCUMENT_TYPE : '80'
+
+const getRowInvoiceType = (row: VatConditionRow, registerType: RegisterTypes) =>
+  (row.FACTURA_TIPO || defaultInvoiceType[registerType]).toUpperCase() as InvoiceTypes
+
+const getRowVatCondition = (row: VatConditionRow, registerType: RegisterTypes) =>
+  row.CONDICION_IVA
+    ? parseVatCondition(row.CONDICION_IVA)
+    : getDefaultVatCondition(getDocumentType(row.DNI), getRowInvoiceType(row, registerType))
 
 const ImportInvoices = () => {
   const navigate = useNavigate();
@@ -38,6 +55,7 @@ const ImportInvoices = () => {
       FACTURA_TIPO: InvoiceTypes;
       DNI: string;
       DIRECCION: string;
+      CONDICION_IVA?: string | number;
       PERIODO_DESDE?: number | Date,
       PERIODO_HASTA?: number | Date,
       DESCRIPCION: string;
@@ -58,9 +76,14 @@ const ImportInvoices = () => {
         navigate('/');
       }
       const invoicesNumbers: {[k:string]: number} = {}
-      for (const invoiceType of registerTypeInvoices[cuit.registerType]) {
-        const data = await getNextInvoiceNumber({user, cuit: cuit.id, invoiceType: invoiceType})
-        invoicesNumbers[invoiceType] = data.nextInvoiceNumber
+      try {
+        for (const invoiceType of registerTypeInvoices[cuit.registerType]) {
+          const data = await getNextInvoiceNumber({user, cuit: cuit.id, invoiceType: invoiceType})
+          invoicesNumbers[invoiceType] = data.nextInvoiceNumber
+        }
+      } catch (err: any) {
+        setErrors([err.response?.data?.message || 'No se pudo obtener el número de factura. Volvé a intentarlo.'])
+        return
       }
       setNumber(
         invoicesNumbers
@@ -142,8 +165,9 @@ const ImportInvoices = () => {
           status: StatusTypes.PENDING,
           destinatary: row.NOMBRE_COMPLETO,
           destinataryDocument: String(row.DNI),
-          destinataryDocumentType: String(row.DNI).length === 8 ? '96' : '80',
+          destinataryDocumentType: getDocumentType(row.DNI),
           destinataryAddress: row.DIRECCION,
+          destinataryVatCondition: getRowVatCondition(row, cuit.registerType),
           items: parsedItems,
           version: 'v2'
         }));
@@ -209,6 +233,16 @@ const ImportInvoices = () => {
       if (!row.NOMBRE_COMPLETO)
         errorsExcel.push(`Falta NOMBRE_COMPLETO en la linea ${index + 1}`);
       if (!row.DNI) errorsExcel.push(`Falta DNI en la linea ${index + 1}`);
+      if (row.DNI && (row.FACTURA_TIPO || cuit.registerType === RegisterTypes.MONOTRIBUTO)) {
+        const vatCondition = getRowVatCondition(row, cuit.registerType)
+        if (!vatCondition) {
+          errorsExcel.push(row.CONDICION_IVA
+            ? `La CONDICION_IVA de la línea ${index + 1} no es válida. Elegí una de la lista de la plantilla.`
+            : `Falta CONDICION_IVA en la línea ${index + 1}. Es obligatoria para CUIT y para facturas A.`);
+        } else if (!isVatConditionAllowed(vatCondition, getRowInvoiceType(row, cuit.registerType))) {
+          errorsExcel.push(`La CONDICION_IVA de la línea ${index + 1} no corresponde a una factura ${getRowInvoiceType(row, cuit.registerType)}.`);
+        }
+      }
 
       for (const unitNumber of existentColumns) {
         if(

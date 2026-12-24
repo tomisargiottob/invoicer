@@ -16,6 +16,7 @@ import 'toastify-js/src/toastify.css';
 import InvoiceTypes, {
   InvoiceTypeMessage,
 } from '../../class/Invoice/types/InvoiceTypes';
+import { getDefaultVatCondition, getVatConditions, isVatConditionAllowed, vatConditionLabel } from '../../class/Invoice/types/VatConditions';
 import React from 'react'
 import { useDispatch } from 'react-redux';
 import { useAppSelector } from '../../store/store';
@@ -37,6 +38,7 @@ const EditExistInvoice = () => {
   const [destinataryDocumentType, setDestinataryDocumentType] =
     useState<ISelectItemProps | null>(null);
   const [destinataryDocument, setDestinataryDocument] = useState('');
+  const [destinataryVatCondition, setDestinataryVatCondition] = useState<number | undefined>();
   const [items, setItems] = useState<any[]>([{
     id: 0,
     description: '',
@@ -67,6 +69,9 @@ const EditExistInvoice = () => {
           ? { value: '96', message: 'DNI' }
           : { value: '80', message: 'CUIT' }
       );
+      setDestinataryVatCondition(isVatConditionAllowed(invoice.destinataryVatCondition, invoice.invoiceType)
+        ? invoice.destinataryVatCondition
+        : getDefaultVatCondition(invoice.destinataryDocumentType, invoice.invoiceType))
       setItems(invoice.items)
     }
   }, [invoiceNumber, navigate]);
@@ -81,12 +86,16 @@ const EditExistInvoice = () => {
         navigate('/');
       }
       if(invoiceType) {
-        const data = await getNextInvoiceNumber({user, cuit: cuit.id, invoiceType})
-        setNumber(
-          Number(
-            data.nextInvoiceNumber
-          )
-        );
+        try {
+          const data = await getNextInvoiceNumber({user, cuit: cuit.id, invoiceType})
+          setNumber(
+            Number(
+              data.nextInvoiceNumber
+            )
+          );
+        } catch (err: any) {
+          setErrors([err.response?.data?.message || 'No se pudo obtener el número de factura. Volvé a intentarlo.'])
+        }
       }
     };
 
@@ -111,6 +120,7 @@ const EditExistInvoice = () => {
         destinataryDocument,
         destinataryDocumentType: String(destinataryDocumentType?.value),
         destinataryAddress: '',
+        destinataryVatCondition,
         items,
         status: StatusTypes.PENDING,
         asociatedInvoice: cuit.invoices.find((invoice) => invoice._id === cuit.currentInvoice)?.number,
@@ -198,6 +208,9 @@ const EditExistInvoice = () => {
               containerStyle={{ width: '20%' }}
               onSelect={(selected: ISelectItemProps) => {
                 setDestinataryDocumentType(selected);
+                if (selected.value !== destinataryDocumentType?.value) {
+                  setDestinataryVatCondition(getDefaultVatCondition(selected.value, invoiceType));
+                }
               }}
             >
               {destinataryDocumentType?.message || 'SELECCIONAR'}
@@ -210,6 +223,18 @@ const EditExistInvoice = () => {
               }}
               value={destinataryDocument}
             />
+          </div>
+          <div className="edit-invoice-card-body-item">
+            <Select
+              label="CONDICIÓN FRENTE AL IVA"
+              items={getVatConditions(invoiceType).map(({ code, label }) => ({ value: String(code), message: label }))}
+              containerStyle={{ width: '100%' }}
+              onSelect={(selected: ISelectItemProps) => {
+                setDestinataryVatCondition(Number(selected.value));
+              }}
+            >
+              {vatConditionLabel(destinataryVatCondition) || 'SELECCIONAR'}
+            </Select>
           </div>
           <ItemCreation items={items} setItems={setItems}></ItemCreation>
         </div>

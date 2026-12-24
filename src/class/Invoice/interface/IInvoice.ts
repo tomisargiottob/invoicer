@@ -44,6 +44,7 @@ export type IInvoiceV2 = {
   readonly destinataryDocumentType: string;
   readonly destinataryDocument: string;
   readonly destinataryAddress: string;
+  readonly destinataryVatCondition?: number;
   readonly items: InvoiceItem[]
   readonly startDate?: Date
   readonly endDate?: Date

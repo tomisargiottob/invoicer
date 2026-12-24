@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import StatusTypes from './types/StatusTypes';
 import InvoiceTypes from './types/InvoiceTypes';
+import { isVatConditionAllowed } from './types/VatConditions';
 import IInvoice, { IInvoiceV2, InvoiceItem } from './interface/IInvoice';
 import ValidationException from './Exceptions/ValidationException';
 
@@ -20,6 +21,8 @@ class Invoice {
   public destinataryDocument: string;
 
   public destinataryAddress: string;
+
+  public destinataryVatCondition?: number;
 
   public items: InvoiceItem[]
 
@@ -53,6 +56,7 @@ class Invoice {
       destinataryDocumentType,
       destinataryDocument,
       destinataryAddress,
+      destinataryVatCondition,
       items,
       status,
       reason,
@@ -71,6 +75,7 @@ class Invoice {
     this.destinataryDocumentType = destinataryDocumentType;
     this.destinataryDocument = destinataryDocument;
     this.destinataryAddress = destinataryAddress;
+    this.destinataryVatCondition = destinataryVatCondition;
     this.items = items;
     this.startDate = startDate,
     this.endDate = endDate;
@@ -87,7 +92,7 @@ class Invoice {
       errors.push('Las facturas V1 ya no son compatibles.')
       return errors
     }
-    const {number, date, destinatary, destinataryDocument, destinataryDocumentType, items} = invoiceData
+    const {number, date, destinatary, destinataryDocument, destinataryDocumentType, destinataryVatCondition, invoiceType, items} = invoiceData
     if (!number) errors.push('La factura debe tener un número.');
     if (!date) errors.push('La factura debe tener una fecha.');
     if (!destinatary) errors.push('Ingresá el destinatario.');
@@ -97,6 +102,11 @@ class Invoice {
       errors.push(
         'Ingresá un documento válido, sin guiones en caso de CUIL o CUIT.'
       );
+    if (!destinataryVatCondition) {
+      errors.push('Elegí la condición frente al IVA del destinatario.');
+    } else if (!isVatConditionAllowed(destinataryVatCondition, invoiceType)) {
+      errors.push('Elegí una condición frente al IVA que corresponda al tipo de factura.');
+    }
     for(const item of items) {
       if (!item.description) {
         errors.push('Cada ítem debe tener una descripción.');
