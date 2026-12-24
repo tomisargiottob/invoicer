@@ -62,6 +62,7 @@ export type IInvoiceV2 = {
   readonly cae?: string;
   readonly asociatedInvoice?: number;
   readonly saleOrder?: SaleOrder;
+  readonly mailTo?: string;
   readonly version: 'v2'
 }
 

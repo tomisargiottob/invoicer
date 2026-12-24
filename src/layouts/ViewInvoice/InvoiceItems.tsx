@@ -1,7 +1,7 @@
 import Invoice from '../../class/Invoice/Invoice';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
 import { InvoiceItem } from '../../class/Invoice/interface/IInvoice';
-import { getProductIva } from '../../components/PdfDownload/PdfDownloadV2';
+import { getProductIva } from '../../utils/invoiceVat';
 import { formatCurrency } from '../../utils/utils';
 
 const getItemTotal = (item: InvoiceItem) => Number(item.units) * Number(item.unitValue);

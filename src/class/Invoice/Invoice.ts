@@ -42,6 +42,11 @@ class Invoice {
 
   public saleOrder?: SaleOrder
 
+  // Último correo al que se envió y cuándo
+  public mailTo?: string
+
+  public mailSentAt?: string
+
   public version: string
 
   constructor(invoiceData: IInvoice) {
@@ -67,6 +72,7 @@ class Invoice {
       endDate,
       asociatedInvoice,
       saleOrder,
+      mailTo,
       version
     } = invoiceData as IInvoiceV2
     
@@ -87,6 +93,7 @@ class Invoice {
     this.cae = cae || '';
     this.asociatedInvoice= asociatedInvoice;
     this.saleOrder = saleOrder;
+    this.mailTo = mailTo;
     this.version = version || 'v2'
   }
 

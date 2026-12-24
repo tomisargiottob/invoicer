@@ -98,6 +98,13 @@ export const CuitSlice = createSlice({
             }
             state.updated = Date.now()
         },
+        setInvoiceDelivery: (state, action: PayloadAction<({id: string, mailTo: string, mailSentAt: string})>) => {
+            const sentInvoice = state.invoices.find((invoice) => invoice._id === action.payload.id)
+            if(sentInvoice) {
+                sentInvoice.mailTo = action.payload.mailTo
+                sentInvoice.mailSentAt = action.payload.mailSentAt
+            }
+        },
         setCuitCredentials: (state, action: PayloadAction<({sign: string, token: string, tokenExpires: string})>) => {
             state.token = action.payload.token
             state.sign = action.payload.sign
@@ -138,4 +145,4 @@ export const CuitSlice = createSlice({
 })
 
 export default CuitSlice.reducer
-export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, unsetCuitAccount, setCuitBalances, addPendingInvoices, updateInvoiceStatus, setCurrentInvoice  }= CuitSlice.actions
+export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, unsetCuitAccount, setCuitBalances, addPendingInvoices, setInvoiceDelivery, updateInvoiceStatus, setCurrentInvoice  }= CuitSlice.actions

@@ -37,6 +37,7 @@ const NewInvoice = () => {
   const [destinataryDocumentType, setDestinataryDocumentType] = useState(draft?.destinataryDocumentType || '');
   const [destinataryDocument, setDestinataryDocument] = useState(draft?.destinataryDocument || '');
   const [destinataryVatCondition, setDestinataryVatCondition] = useState<number | undefined>(draft?.destinataryVatCondition);
+  const [mailTo, setMailTo] = useState('');
   const [errors, setErrors] = useState<Array<string> | null>(null);
   const [disabled, setDisabled] = useState(false);
   const cuit = useAppSelector((state) => state.cuit)
@@ -116,12 +117,24 @@ const NewInvoice = () => {
         invoiceType: invoiceType!,
         status: StatusTypes.PENDING,
         saleOrder: draft?.saleOrder,
+        mailTo: mailTo.trim() || undefined,
         version: 'v2'
       });
 
-      await createInvoice({user, cuit: cuit.id, invoice})
+      const { mailError } = await createInvoice({user, cuit: cuit.id, invoice})
       setDisabled(false)
       navigate(returnPath);
+      if (mailError) {
+        Toastify({
+          text: mailError,
+          style: {
+            background: 'red',
+            color: 'white',
+          },
+          position: 'center',
+          duration: 8000,
+        }).showToast();
+      }
       const response = await getInvoices({ user, cuit: cuit.id })
       dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count}))
       const balances = await getBalances({user, cuit: cuit.id})
@@ -240,7 +253,16 @@ const NewInvoice = () => {
                 ))}
               </select>
             </label>
+            <Input
+              label="Correo del cliente (opcional)"
+              type="email"
+              placeholder="cliente@ejemplo.com"
+              containerStyle={{ gridColumn: '1 / -1' }}
+              onChange={(event) => setMailTo(event.target.value)}
+              value={mailTo}
+            />
           </div>
+          <p className="form-page-hint">Si lo completás, le enviamos la factura en PDF cuando AFIP la apruebe.</p>
         </section>
 
         <section className="form-page-panel">

@@ -14,7 +14,17 @@ export async function getNextInvoiceNumber({user, cuit, invoiceType}: {user:User
 export async function createInvoice({user, cuit, invoice}: {user:User, cuit: string, invoice: Invoice}) {
     const invoiceCopy = {...invoice}
     delete invoiceCopy._id
-    const response = await api.post(`/organizations/${user.organization}/cuits/${cuit}/invoices`,{invoiceData:invoiceCopy}, {headers: {Authorization: user.token}})
+    const response = await api.post<{message: string, mailError?: string}>(`/organizations/${user.organization}/cuits/${cuit}/invoices`,{invoiceData:invoiceCopy}, {headers: {Authorization: user.token}})
+    return response.data
+}
+
+export async function getInvoicePdf({user, cuit, invoiceId}: {user:User, cuit: string, invoiceId: string}) {
+    const response = await api.get<Blob>(`/organizations/${user.organization}/cuits/${cuit}/invoices/${invoiceId}/pdf`, {headers: {Authorization: user.token}, responseType: 'blob'})
+    return response.data
+}
+
+export async function sendInvoiceEmail({user, cuit, invoiceId, to}: {user:User, cuit: string, invoiceId: string, to: string}) {
+    const response = await api.post<{mailTo: string, mailSentAt: string}>(`/organizations/${user.organization}/cuits/${cuit}/invoices/${invoiceId}/email`, {to}, {headers: {Authorization: user.token}})
     return response.data
 }
 

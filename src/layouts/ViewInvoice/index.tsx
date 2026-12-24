@@ -14,6 +14,7 @@ import PrintInvoiceButton, { isPrintable } from '../../components/PdfDownload/Pr
 import { useAppSelector } from '../../store/store';
 import { convertDateToDDMMAAAASeparated, formatCurrency } from '../../utils/utils';
 import InvoiceItems, { getInvoiceTotal } from './InvoiceItems';
+import SendInvoice from './SendInvoice';
 
 const getDocumentLabel = ({ destinataryDocumentType, destinataryDocument }: Invoice | InvoiceV1) => {
   if (destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE) return 'Sin identificar';
@@ -22,6 +23,14 @@ const getDocumentLabel = ({ destinataryDocumentType, destinataryDocument }: Invo
 
 // AFIP lo devuelve como AAAAMMDD
 const formatCaeExpiration = (date?: string) => date && format(parseISO(date), 'dd/MM/yyyy');
+
+// Si el cliente pidió borrar sus datos, queda la fecha sin el correo
+const formatDelivery = ({ mailTo, mailSentAt }: Invoice) => mailSentAt && [
+  mailTo,
+  new Date(mailSentAt).toLocaleString('es-AR', {
+    dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires',
+  }),
+].filter(Boolean).join(' · ');
 
 // Los datos que la factura no tiene no se muestran
 const DataList = ({ data }: { data: Array<[string, string | number | undefined]> }) => (
@@ -90,6 +99,7 @@ const ViewInvoice = () => {
                 Generar nota de crédito
               </button>
             )}
+            {isPrintable(invoice) && invoiceV2 && <SendInvoice invoice={invoiceV2} cuit={cuit} />}
             {isPrintable(invoice) && (
               <PrintInvoiceButton className="button form-page-submit" invoice={invoice} cuit={cuit} />
             )}
@@ -116,6 +126,7 @@ const ViewInvoice = () => {
                 ['Período facturado hasta', formatDate(invoiceV2?.endDate)],
                 ['CAE', invoice.cae],
                 ['Vencimiento del CAE', formatCaeExpiration(invoiceV2?.caeExpirationDate)],
+                ['Enviada por correo', invoiceV2 && formatDelivery(invoiceV2)],
               ]}
             />
           </section>

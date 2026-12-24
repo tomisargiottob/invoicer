@@ -8,9 +8,11 @@ import Invoice from '../../class/Invoice/Invoice';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
+import { getInvoicePdf } from '../../requests/invoiceRequests';
 import { CuitAccount } from '../../store/CuitSlice';
+import { useAppSelector } from '../../store/store';
+import { User } from '../../store/UserSlice';
 import PDFDownload from '.';
-import PDFDownloadV2 from './PdfDownloadV2';
 
 // Sin la aprobación de AFIP no hay CAE, y sin CAE el comprobante no es válido
 export const isPrintable = (invoice: Invoice | InvoiceV1) => invoice.status === StatusTypes.PROCESSED;
@@ -33,14 +35,15 @@ const keepTotalsTogether = (container: HTMLElement, pageHeight: number) => {
   container.remove();
 };
 
-const downloadInvoice = async (invoice: Invoice | InvoiceV1, cuit: CuitAccount) => {
+// Sin el punto final de "S.A.", que se juntaría con el de la extensión
+const getFileName = (invoice: Invoice | InvoiceV1, cuit: CuitAccount) =>
+  `${invoiceTypeLabel(invoice.invoiceType)} N${invoice.number} ${cuit.fullname}`.replace(/\.$/, '') + '.pdf';
+
+// Las facturas v1 se arman en el navegador: el servidor solo genera el PDF de las actuales
+const downloadInvoiceV1 = async (invoice: InvoiceV1, cuit: CuitAccount) => {
   const doc = new jsPDF({ format: 'a4', unit: 'px' });
   const container = document.createElement('div');
-  container.innerHTML = renderToStaticMarkup(
-    invoice.version === 'v1'
-      ? <PDFDownload invoice={invoice as InvoiceV1} cuit={cuit} />
-      : <PDFDownloadV2 invoice={invoice as Invoice} cuit={cuit} />
-  );
+  container.innerHTML = renderToStaticMarkup(<PDFDownload invoice={invoice} cuit={cuit} />);
   const pageHeight = doc.internal.pageSize.getHeight();
   keepTotalsTogether(container, pageHeight);
   // Cada copia (original, duplicado, triplicado) empieza en una hoja nueva
@@ -52,9 +55,18 @@ const downloadInvoice = async (invoice: Invoice | InvoiceV1, cuit: CuitAccount) 
       html2canvas: { backgroundColor: null },
     });
   }
-  // Sin el punto final de "S.A.", que se juntaría con el de la extensión
-  const fileName = `${invoiceTypeLabel(invoice.invoiceType)} N${invoice.number} ${cuit.fullname}`.replace(/\.$/, '');
-  doc.save(`${fileName}.pdf`);
+  doc.save(getFileName(invoice, cuit));
+};
+
+// El mismo PDF que se envía por correo, con sus tres copias
+const downloadInvoice = async (invoice: Invoice, cuit: CuitAccount, user: User) => {
+  const url = URL.createObjectURL(await getInvoicePdf({ user, cuit: cuit.id, invoiceId: invoice._id! }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = getFileName(invoice, cuit);
+  link.click();
+  // Después de un momento: algunos navegadores leen el archivo más tarde
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 
 interface PrintInvoiceButtonProps {
@@ -65,12 +77,15 @@ interface PrintInvoiceButtonProps {
 }
 
 const PrintInvoiceButton = ({ invoice, cuit, className, iconOnly }: PrintInvoiceButtonProps) => {
+  const user = useAppSelector((state) => state.user);
   const [printing, setPrinting] = useState(false);
 
   const handlePrint = async () => {
     setPrinting(true);
     try {
-      await downloadInvoice(invoice, cuit);
+      await (invoice.version === 'v1'
+        ? downloadInvoiceV1(invoice as InvoiceV1, cuit)
+        : downloadInvoice(invoice as Invoice, cuit, user));
     } catch (err) {
       console.error(err);
       Toastify({
