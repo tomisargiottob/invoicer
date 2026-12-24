@@ -1,4 +1,3 @@
-import DeleteProfile from './layouts/DeleteProfile';
 import EditExistInvoice from './layouts/EditExistInvoice';
 import Home from './layouts/Home';
 import ImportInvoices from './layouts/ImportInvoices';
@@ -27,7 +26,6 @@ export default function App() {
         <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
         <Route path="/newProfile" element={<PrivateRoute><NewProfile /></PrivateRoute>} />
         <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
-        <Route path="/deleteProfile/:cuit" element={<PrivateRoute><DeleteProfile /></PrivateRoute>} />
         <Route path="/newInvoice" element={<PrivateRoute><NewInvoice /></PrivateRoute>} />
         <Route path="/importInvoices" element={<PrivateRoute><ImportInvoices /></PrivateRoute>} />
         <Route path="/viewInvoice" element={<PrivateRoute><ViewInvoice /></PrivateRoute>} />

@@ -27,6 +27,7 @@ import { getBalances } from '../../requests/balanceRequests';
 import { format } from 'date-fns';
 import useWindowDimensions from '../../utils/useWindowDimensions';
 import { headers } from './utils';
+import RemoveCuit from './RemoveCuit';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
 import PrintInvoiceButton, { isPrintable } from '../../components/PdfDownload/PrintInvoiceButton';
 
@@ -333,13 +334,7 @@ const Home = () => {
               }
             />
           </section>
-          <button
-            type="button"
-            className="home-delete-user"
-            onClick={() => navigate(`/deleteProfile/${selectedProfile.cuit}`)}
-          >
-            Eliminar este CUIT
-          </button>
+          <RemoveCuit cuit={selectedProfile} />
         </main> :
         <div className='empty-state-container'>
           <div className='empty-state'>

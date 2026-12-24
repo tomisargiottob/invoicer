@@ -223,7 +223,14 @@
   background: rgba(23, 32, 51, 0.5);
 }
 
-.form-page-dialog p {
+/* También se usa fuera de .form-page: con dialog le gana a los títulos de cada pantalla */
+dialog.form-page-dialog h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+dialog.form-page-dialog p {
+  margin: 0;
   line-height: 1.5;
 }
 
