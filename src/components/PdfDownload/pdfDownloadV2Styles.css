@@ -1,6 +1,8 @@
+/* Una hoja A4 mide 446 x 631 px en jsPDF. Si la copia es más alta, agrega una hoja en blanco */
 .pdf-download-v2{
+    box-sizing: border-box;
     font-family: Arial, Helvetica, sans-serif;
-    width: 447px;
+    width: 446px;
     padding: 5px;
     min-height: 631px;
 }

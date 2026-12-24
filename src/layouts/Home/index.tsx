@@ -35,8 +35,6 @@ const Home = () => {
   const navigate = useNavigate();
   const [selectedProfile, setSelectedProfile] = useState<CuitAccount | undefined>();
   const [balance, setBalance] = useState(0);
-  const [page, setPage] = useState(1);
-  const [finder, setFinder] = useState('');
   const [loading, setLoading] = useState(false)
   const [loadingInvoices, setLoadingInvoices] = useState(false)
   const [balanceFetched, setBalanceFetched] = useState(false)
@@ -46,6 +44,8 @@ const Home = () => {
 
   const user = useAppSelector((state) => state.user)
   const cuit = useAppSelector((state) => state.cuit)
+  // Al volver de una factura se conserva la búsqueda
+  const [finder, setFinder] = useState(cuit.invoicesFilter);
 
   const dispatch = useDispatch()
 
@@ -73,6 +73,11 @@ const Home = () => {
   };
 
   useEffect(() => {
+    // Al cambiar de CUIT se descarta la búsqueda anterior
+    setFinder(cuit.invoicesFilter)
+  }, [cuit.id]);
+
+  useEffect(() => {
     if(selectedProfile) {
       const timer = setTimeout(() => {
         fetchInvoices({filter: finder})
@@ -82,10 +87,10 @@ const Home = () => {
     }
   }, [finder]); 
 
-  const fetchInvoices = async ({skip, filter}: {skip?: number, filter?: string}) => {
+  const fetchInvoices = async ({page = 1, filter}: {page?: number, filter?: string}) => {
     setLoadingInvoices(true)
-    const response = await getInvoices({ user, cuit: selectedProfile!.id, skip, filter })
-    dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count}))
+    const response = await getInvoices({ user, cuit: selectedProfile!.id, skip: (page - 1) * visiblesInvoices, filter })
+    dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count, page, filter}))
     setLoadingInvoices(false)
   }
 
@@ -104,8 +109,7 @@ const Home = () => {
 
 
   const onPageChange = async (selectedPage: number) => {
-    setPage(selectedPage)
-    await fetchInvoices({skip: (selectedPage-1) * 10})
+    await fetchInvoices({page: selectedPage, filter: cuit.invoicesFilter})
   }
 
   useEffect(() => {
@@ -268,6 +272,7 @@ const Home = () => {
             <div className="home-search">
               <Input
                 placeholder="Buscá entre tus facturas"
+                value={finder}
                 onChange={(event) => setFinder(event.target.value)}
               />
             </div>
@@ -312,7 +317,7 @@ const Home = () => {
               total={
                 cuit.totalInvoices
               }
-              page={page}
+              page={cuit.invoicesPage}
               totalPages={roundUp(
                 cuit.totalInvoices / visiblesInvoices,
                 0

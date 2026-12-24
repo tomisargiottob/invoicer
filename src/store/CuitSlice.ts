@@ -25,6 +25,8 @@ export interface CuitAccount extends Pick<CuitAccountInput, Exclude<keyof CuitAc
     tokenExpires: string;
     sign: string;
     totalInvoices: number;
+    invoicesPage: number;
+    invoicesFilter: string;
     currentInvoice?: string;
     updated?: number,
     vat: number,
@@ -50,6 +52,8 @@ const initialState: CuitAccount = {
     invoices: [],
     sign: '',
     totalInvoices: 0,
+    invoicesPage: 1,
+    invoicesFilter: '',
     currentInvoice: undefined,
     updated: Date.now(),
     staticVat: false,
@@ -72,9 +76,12 @@ export const CuitSlice = createSlice({
             state.vat = action.payload.cuit.vat
             state.staticVat = action.payload.cuit.staticVat
         },
-        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number})>) => {
+        // Sin página ni búsqueda, las facturas son la primera página completa
+        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string})>) => {
             state.invoices = action.payload.invoices
             state.totalInvoices = action.payload.totalInvoices
+            state.invoicesPage = action.payload.page ?? initialState.invoicesPage
+            state.invoicesFilter = action.payload.filter ?? initialState.invoicesFilter
         },
         addPendingInvoices: (state,action: PayloadAction<({invoices: Invoice[]})>) => {
             state.invoices = state.invoices.concat(action.payload.invoices)
@@ -102,6 +109,8 @@ export const CuitSlice = createSlice({
             state.cuit = initialState.cuit
             state.initAct = initialState.initAct
             state.invoices = initialState.invoices
+            state.invoicesPage = initialState.invoicesPage
+            state.invoicesFilter = initialState.invoicesFilter
             state.token = initialState.token
             state.sign = initialState.sign
             state.tokenExpires = initialState.tokenExpires
