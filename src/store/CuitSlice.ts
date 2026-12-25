@@ -11,20 +11,26 @@ export interface CuitAccountInput {
     registerType: RegisterTypes,
     salePoint: string,
     initAct: string,
-    certificate: string,
-    privateKey: string,
     vat: number,
     staticVat: boolean,
 }
 
-export interface CuitAccount extends Pick<CuitAccountInput, Exclude<keyof CuitAccountInput,'certificate' | 'privateKey'>> {
+export interface CuitAccount extends CuitAccountInput {
     id: string;
+    // Factura con el certificado de Facturama. Los que no, tienen uno propio
+    delegated?: boolean;
+    // Tiene certificado propio y pidió pasarse a la delegación. Lo sigue usando hasta que la aprobemos
+    delegationRequestedAt?: string;
+    // Por qué no se pudo conectar con ARCA
+    connectionError: string;
     token: string;
     invoices: Invoice[];
     balances: BalanceData[];
     tokenExpires: string;
     sign: string;
     totalInvoices: number;
+    invoicesPage: number;
+    invoicesFilter: string;
     currentInvoice?: string;
     updated?: number,
     vat: number,
@@ -45,11 +51,15 @@ const initialState: CuitAccount = {
     salePoint: '',
     address: '',
     balances: [],
+    delegated: false,
+    connectionError: '',
     token: '',
     tokenExpires: '',
     invoices: [],
     sign: '',
     totalInvoices: 0,
+    invoicesPage: 1,
+    invoicesFilter: '',
     currentInvoice: undefined,
     updated: Date.now(),
     staticVat: false,
@@ -71,10 +81,15 @@ export const CuitSlice = createSlice({
             state.salePoint = action.payload.cuit.salePoint
             state.vat = action.payload.cuit.vat
             state.staticVat = action.payload.cuit.staticVat
+            state.delegated = action.payload.cuit.delegated
+            state.delegationRequestedAt = action.payload.cuit.delegationRequestedAt
         },
-        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number})>) => {
+        // Sin página ni búsqueda, las facturas son la primera página completa
+        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string})>) => {
             state.invoices = action.payload.invoices
             state.totalInvoices = action.payload.totalInvoices
+            state.invoicesPage = action.payload.page ?? initialState.invoicesPage
+            state.invoicesFilter = action.payload.filter ?? initialState.invoicesFilter
         },
         addPendingInvoices: (state,action: PayloadAction<({invoices: Invoice[]})>) => {
             state.invoices = state.invoices.concat(action.payload.invoices)
@@ -86,10 +101,22 @@ export const CuitSlice = createSlice({
             }
             state.updated = Date.now()
         },
+        setInvoiceDelivery: (state, action: PayloadAction<({id: string, mailTo: string, mailSentAt: string})>) => {
+            const sentInvoice = state.invoices.find((invoice) => invoice._id === action.payload.id)
+            if(sentInvoice) {
+                sentInvoice.mailTo = action.payload.mailTo
+                sentInvoice.mailSentAt = action.payload.mailSentAt
+            }
+        },
         setCuitCredentials: (state, action: PayloadAction<({sign: string, token: string, tokenExpires: string})>) => {
             state.token = action.payload.token
             state.sign = action.payload.sign
             state.tokenExpires = action.payload.tokenExpires
+            // Mientras se vuelve a comprobar, el motivo sigue a la vista
+            if(action.payload.tokenExpires) state.connectionError = initialState.connectionError
+        },
+        setCuitConnectionError: (state, action: PayloadAction<{error: string}>) => {
+            state.connectionError = action.payload.error
         },
         setCuitBalances: (state, action: PayloadAction<{balances: { date: Date, amount: number }[]}>) => {
             state.balances = action.payload.balances
@@ -102,6 +129,8 @@ export const CuitSlice = createSlice({
             state.cuit = initialState.cuit
             state.initAct = initialState.initAct
             state.invoices = initialState.invoices
+            state.invoicesPage = initialState.invoicesPage
+            state.invoicesFilter = initialState.invoicesFilter
             state.token = initialState.token
             state.sign = initialState.sign
             state.tokenExpires = initialState.tokenExpires
@@ -109,6 +138,9 @@ export const CuitSlice = createSlice({
             state.balances = initialState.balances
             state.vat = initialState.vat,
             state.staticVat = initialState.staticVat
+            state.delegated = initialState.delegated
+            state.delegationRequestedAt = initialState.delegationRequestedAt
+            state.connectionError = initialState.connectionError
         },
         setCurrentInvoice: (state, action: PayloadAction<{invoiceNumber?: string}>) => {
             state.currentInvoice = action.payload.invoiceNumber
@@ -117,4 +149,4 @@ export const CuitSlice = createSlice({
 })
 
 export default CuitSlice.reducer
-export const { setActiveCuitAccount, setCuitCredentials, setCuitInvoices, unsetCuitAccount, setCuitBalances, addPendingInvoices, updateInvoiceStatus, setCurrentInvoice  }= CuitSlice.actions
+export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, unsetCuitAccount, setCuitBalances, addPendingInvoices, setInvoiceDelivery, updateInvoiceStatus, setCurrentInvoice  }= CuitSlice.actions

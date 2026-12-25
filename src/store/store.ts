@@ -14,5 +14,8 @@ export const store = configureStore({
     }),
 })
 
+// Para descartar respuestas que llegan después de cambiar de CUIT
+export const isActiveCuit = (id: string) => store.getState().cuit.id === id
+
 export const useAppDispatch: () => typeof store.dispatch= useDispatch
 export const useAppSelector: TypedUseSelectorHook<ReturnType<typeof store.getState>>= useSelector

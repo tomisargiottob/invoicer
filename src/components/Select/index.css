@@ -14,6 +14,13 @@
   font-size: 16px;
 }
 
+.select-button:disabled {
+  color: #667085;
+  background-color: #f4f7fa;
+  border-color: #e4e9f0;
+  cursor: not-allowed;
+}
+
 .select-button-label {
   color: #5C89A7;
   font-weight: bold;

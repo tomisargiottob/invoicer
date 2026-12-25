@@ -1,79 +1,197 @@
 .navbar-container {
-  background-color: #0D658B;
-  padding: 15px 35px;
-  color: #FFFFFF;
-  font-weight: bold;
+  position: relative;
+  z-index: 100;
+  background-color: #0d658b;
+  height: 72px;
+  box-sizing: border-box;
+  padding: 0 32px;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
 
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  box-shadow: 0px 100px 80px rgba(0, 0, 0, 0.07), 0px 22.3363px 17.869px rgba(0, 0, 0, 0.0417275), 0px 6.6501px 5.32008px rgba(0, 0, 0, 0.0282725);
-  border-radius: 0px 0px 7px 7px;
-
-}
-.navbar-options{
-  display: flex;
-  flex-direction: row;
+  gap: 24px;
 }
 
-.instructions-container{
-  margin-right: 20px;
-  padding-top: 10px;
+.navbar-container button {
+  font-family: inherit;
   cursor: pointer;
 }
 
-.instructions-container:hover{
-  text-decoration: underline;
+.navbar-title,
+.navbar-instructions,
+.navbar-cuit-trigger {
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 8px;
 }
 
-.instructions-container span{
-  margin-right: 10px;
-}
-
-.navbar-question-icon{
-  font-size: 20px;
-  position: relative;
-  top: 3px;
+.navbar-container > button:focus-visible,
+.navbar-instructions:focus-visible,
+.navbar-cuit-trigger:focus-visible,
+.navbar-user-trigger:focus-visible {
+  outline: 3px solid #7ff5e8;
+  outline-offset: 2px;
 }
 
 .navbar-title {
-  font-size: 24px;
-  cursor: pointer;
-}
-
-.navbar-user-container {
   display: flex;
-  gap: 25px;
+  flex-shrink: 0;
   align-items: center;
-  cursor: pointer;
+  gap: 12px;
+  padding: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
-.navbar-user-info {
+.navbar-title img {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.navbar-cuit {
+  position: relative;
+  min-width: 0;
+}
+
+.navbar-cuit-trigger {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 340px;
+  min-height: 48px;
+  padding: 4px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.navbar-cuit-trigger:hover,
+.navbar-cuit-trigger[aria-expanded="true"] {
+  background: #0a5270;
+}
+
+.navbar-cuit-info {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.navbar-cuit-info > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbar-cuit-number {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.navbar-cuit-chevron {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.navbar-cuit-trigger[aria-expanded="true"] .navbar-cuit-chevron {
+  transform: rotate(180deg);
+}
+
+.navbar-options {
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 3px;
+  gap: 24px;
+  margin-left: auto;
 }
 
-.navbar-user-info-cuit {
-  font-size: 15px;
+.navbar-instructions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.navbar-user-icon {
-  color: #0D658B;
-  background-color: #FFFFFF;
-  padding: 15px;
-  border-radius: 25px;
+.navbar-instructions:hover {
+  text-decoration: underline;
 }
 
-.modal-backdrop{
+.navbar-question-icon {
+  font-size: 18px;
+}
+
+.navbar-user {
+  position: relative;
+}
+
+.navbar-user-trigger {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #0d658b;
+  font-size: 16px;
+}
+
+.navbar-user-trigger:hover,
+.navbar-user-trigger[aria-expanded="true"] {
+  background: #e4e9f0;
+}
+
+/* Aspecto común de los menús de CUIT y de usuario */
+.navbar-menu {
   position: absolute;
-  top: 0;
-  left: 0;
-  background: rgba(255, 255, 255, 0.041);
-  height: 100%;
-  width: 100vw;
-  z-index: 0;
+  top: calc(100% + 8px);
+  box-sizing: border-box;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #e4e9f0;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(20, 40, 80, 0.16);
+  color: #172033;
+}
+
+.navbar-menu-item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #172033;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.navbar-menu-item:hover {
+  background: #f4f7fa;
+  color: #0d658b;
+}
+
+.navbar-menu-item:focus-visible {
+  outline: 2px solid #0d658b;
+  outline-offset: -2px;
 }
 
 .payment-required{
@@ -87,13 +205,46 @@
 }
 
 @media only screen and (max-width: 768px) {
-  .instructions-container{
+  .navbar-container {
+    flex-wrap: wrap;
+    gap: 12px;
+    height: auto;
+    padding: 12px;
+  }
+
+  .navbar-title {
+    gap: 8px;
+    font-size: 20px;
+  }
+
+  .navbar-title img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .navbar-instructions {
     display: none;
   }
-  .navbar-container {
-    padding: 15px 15px;
+
+  /* El CUIT va en su propia fila, debajo del logo y del usuario */
+  .navbar-cuit {
+    order: 1;
+    flex-basis: 100%;
   }
-  .navbar-title {
-    font-size: 16px;
+
+  .navbar-cuit-trigger {
+    max-width: none;
+  }
+
+  /* Los menús se ubican respecto de la barra y ocupan todo el ancho */
+  .navbar-cuit,
+  .navbar-user {
+    position: static;
+  }
+
+  .navbar-container .navbar-menu {
+    left: 12px;
+    right: 12px;
+    width: auto;
   }
 }

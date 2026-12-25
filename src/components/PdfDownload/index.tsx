@@ -135,6 +135,9 @@ function PDFDownload({invoice, cuit}: {invoice: InvoiceV1, cuit: CuitAccount}) {
         </div>
         <div className="invoiceTotal">
           <div className="label">CAE N°: {invoice.cae}</div>
+          <div className="facturama-credit">
+            {invoice.invoiceType.startsWith('NOTA') ? 'Nota de crédito hecha' : 'Factura hecha'} con Facturama.com.ar
+          </div>
         </div>
       </div>
     )

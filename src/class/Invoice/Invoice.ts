@@ -1,7 +1,8 @@
 import { v4 as uuidv4 } from 'uuid';
 import StatusTypes from './types/StatusTypes';
 import InvoiceTypes from './types/InvoiceTypes';
-import IInvoice, { IInvoiceV2, InvoiceItem } from './interface/IInvoice';
+import { isVatConditionAllowed } from './types/VatConditions';
+import IInvoice, { IInvoiceV2, InvoiceItem, SaleOrder } from './interface/IInvoice';
 import ValidationException from './Exceptions/ValidationException';
 
 class Invoice {
@@ -21,6 +22,8 @@ class Invoice {
 
   public destinataryAddress: string;
 
+  public destinataryVatCondition?: number;
+
   public items: InvoiceItem[]
 
   public startDate?: Date
@@ -36,6 +39,13 @@ class Invoice {
   public caeExpirationDate?: string
 
   public asociatedInvoice?: number
+
+  public saleOrder?: SaleOrder
+
+  // Último correo al que se envió y cuándo
+  public mailTo?: string
+
+  public mailSentAt?: string
 
   public version: string
 
@@ -53,6 +63,7 @@ class Invoice {
       destinataryDocumentType,
       destinataryDocument,
       destinataryAddress,
+      destinataryVatCondition,
       items,
       status,
       reason,
@@ -60,6 +71,8 @@ class Invoice {
       startDate,
       endDate,
       asociatedInvoice,
+      saleOrder,
+      mailTo,
       version
     } = invoiceData as IInvoiceV2
     
@@ -71,6 +84,7 @@ class Invoice {
     this.destinataryDocumentType = destinataryDocumentType;
     this.destinataryDocument = destinataryDocument;
     this.destinataryAddress = destinataryAddress;
+    this.destinataryVatCondition = destinataryVatCondition;
     this.items = items;
     this.startDate = startDate,
     this.endDate = endDate;
@@ -78,45 +92,44 @@ class Invoice {
     this.reason = reason || '';
     this.cae = cae || '';
     this.asociatedInvoice= asociatedInvoice;
+    this.saleOrder = saleOrder;
+    this.mailTo = mailTo;
     this.version = version || 'v2'
   }
 
   public static validate(invoiceData: IInvoice) {
     const errors = [];
     if(invoiceData.version === 'v1') {
-      errors.push('V1 Invoices are not supported any longer')
+      errors.push('Las facturas V1 ya no son compatibles.')
       return errors
     }
-    const {number, date, destinatary, destinataryDocument, destinataryDocumentType, items} = invoiceData
-    if (!number) errors.push('Debe tener un numero de Factura.');
-    if (!date) errors.push('Debe contener una fecha.');
-    if (!destinatary) errors.push('Debe tener un destinatario.');
+    const {number, date, destinatary, destinataryDocument, destinataryDocumentType, destinataryVatCondition, invoiceType, items} = invoiceData
+    if (!number) errors.push('La factura debe tener un número.');
+    if (!date) errors.push('La factura debe tener una fecha.');
+    if (!destinatary) errors.push('Ingresá el destinatario.');
     if (!destinataryDocumentType || destinataryDocumentType === 'undefined')
-      errors.push('Debe tener un tipo documento valido para el destinatario.');
+      errors.push('Elegí el tipo de documento del destinatario.');
     if (!RegExp(/[0-9]+/g).test(destinataryDocument))
       errors.push(
-        'Debe tener un documento valido (XXXXXXXX) sin guiones en caso de CUIL o CUIT'
+        'Ingresá un documento válido, sin guiones en caso de CUIL o CUIT.'
       );
+    if (!destinataryVatCondition) {
+      errors.push('Elegí la condición frente al IVA del destinatario.');
+    } else if (!isVatConditionAllowed(destinataryVatCondition, invoiceType)) {
+      errors.push('Elegí una condición frente al IVA que corresponda al tipo de factura.');
+    }
     for(const item of items) {
       if (!item.description) {
-        errors.push(
-          'Producto debe tener una descripcion'
-        );
+        errors.push('Cada ítem debe tener una descripción.');
       }
       if (item.iva === undefined) {
-        errors.push(
-          'Producto debe tener un iva'
-        );
+        errors.push('Cada ítem debe tener un IVA.');
       }
       if (!item.unitValue) {
-        errors.push(
-          'Producto debe tener una descripcion'
-        );
+        errors.push('Cada ítem debe tener un valor unitario.');
       }
       if (!item.units) {
-        errors.push(
-          'Producto debe tener una cantidad de unidades'
-        );
+        errors.push('Cada ítem debe tener una cantidad de unidades.');
       }
     }
 

@@ -1,0 +1,80 @@
+.cuit-menu {
+  left: 0;
+  width: 340px;
+}
+
+.cuit-menu-search {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 12px;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+  color: #172033;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cuit-menu-search:focus-visible {
+  border-color: #0d658b;
+  box-shadow: 0 0 0 3px rgba(13, 101, 139, 0.15);
+}
+
+.cuit-menu-list {
+  max-height: max(120px, min(320px, calc(100vh - 280px)));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.cuit-menu-account[aria-current] {
+  background: #f4f7fa;
+  color: #0d658b;
+}
+
+.cuit-menu-check {
+  flex: 0 0 16px;
+  color: #0d658b;
+  text-align: center;
+}
+
+.cuit-menu-account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cuit-menu-account-cuit {
+  color: #667085;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cuit-menu-message {
+  margin: 0;
+  padding: 12px;
+  color: #667085;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cuit-menu-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e4e9f0;
+}
+
+.cuit-menu-add {
+  color: #0d658b;
+}
+
+@media only screen and (max-width: 768px) {
+  /* Con menos de 16px, iOS hace zoom al enfocar el campo */
+  .cuit-menu-search {
+    font-size: 16px;
+  }
+}

@@ -1,5 +1,5 @@
 import axios from "axios";
-import { CuitAccountInput } from "../store/CuitSlice";
+import { CuitAccount, CuitAccountInput } from "../store/CuitSlice";
 import { User } from "../store/UserSlice";
 
 const api = axios.create({
@@ -8,8 +8,11 @@ const api = axios.create({
 
 api.interceptors.response.use((response) => {
     return response
-}, (error) => {
-    throw new Error(error?.response?.data?.message || 'Error deconocido, vuelva a intentarlo')
+}, async (error) => {
+    let data = error?.response?.data
+    // Al pedir un archivo, el error también llega como archivo
+    if (data instanceof Blob) data = await data.text().then(JSON.parse).catch(() => undefined)
+    throw new Error(data?.message || 'Error desconocido, vuelva a intentarlo')
 })
 
 export async function createCuit({user, cuit}: {user:User, cuit: CuitAccountInput}) {
@@ -29,6 +32,39 @@ export async function getUserCuits({user}: {user:User}) {
 
 export async function getUserCuit({user, id}: {user:User, id: string}) {
     const response = await api.get(`/organizations/${user.organization}/cuits/${id}`,{headers: {Authorization: user.token}});
+    return response.data
+}
+
+// Pide pasar un CUIT con certificado propio a la delegación. Lo sigue usando hasta que la aprobemos
+export async function requestDelegation({user, id}: {user:User, id: string}) {
+    const response = await api.post<CuitAccount>(`/organizations/${user.organization}/cuits/${id}/delegation`, {}, {headers: {Authorization: user.token}});
+    return response.data
+}
+
+// Todo es opcional. El logo es una imagen JPEG en base64, ver utils/logo.ts
+export interface InvoiceDesign {
+    logo: string,
+    tradeName: string,
+    phone: string,
+    email: string,
+    website: string,
+    grossIncome: string,
+    footerNote: string,
+}
+
+export async function getInvoiceDesign({user, id}: {user:User, id: string}) {
+    const response = await api.get<Partial<InvoiceDesign>>(`/organizations/${user.organization}/cuits/${id}/invoiceDesign`,{headers: {Authorization: user.token}});
+    return response.data
+}
+
+export async function updateInvoiceDesign({user, id, design}: {user:User, id: string, design: InvoiceDesign}) {
+    const response = await api.put<InvoiceDesign>(`/organizations/${user.organization}/cuits/${id}/invoiceDesign`, design, {headers: {Authorization: user.token}});
+    return response.data
+}
+
+// Un comprobante de ejemplo en PDF, con el diseño sin guardar
+export async function previewInvoiceDesign({user, id, design}: {user:User, id: string, design: InvoiceDesign}) {
+    const response = await api.post<Blob>(`/organizations/${user.organization}/cuits/${id}/invoiceDesign/preview`, design, {headers: {Authorization: user.token}, responseType: 'blob'});
     return response.data
 }
 

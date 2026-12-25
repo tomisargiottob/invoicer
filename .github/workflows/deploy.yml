@@ -1,0 +1,53 @@
+name: Build and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-frontend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 18
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SERVER_URL: https://app.facturama.com.ar/api
+          # Repository variable (not a secret): the CUIT that customers delegate to in ARCA
+          VITE_ARCA_DELEGATE_CUIT: ${{ vars.VITE_ARCA_DELEGATE_CUIT }}
+
+      # From here on, only for master
+      - name: Set up SSH
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          [ -n "$DEPLOY_SSH_KEY" ] || { echo "::error::The DEPLOY_SSH_KEY secret is not set"; exit 1; }
+          install -m 700 -d ~/.ssh
+          (umask 077; printf "%s\n" "$DEPLOY_SSH_KEY" > ~/.ssh/deploy)
+          # Public key of the server: the deploy stops if another machine answers
+          echo "app.facturama.com.ar ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILh7KbmtLsJhI8aw8d0iE9xpXeAkg9Ii4Rq0tKrdlmGC" > ~/.ssh/known_hosts
+          printf "%s\n" "Host facturama" "  HostName app.facturama.com.ar" "  User ec2-user" "  IdentityFile ~/.ssh/deploy" \
+            "  IdentitiesOnly yes" "  StrictHostKeyChecking yes" "  ConnectTimeout 15" > ~/.ssh/config
+      - name: Publish
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        run: |
+          # index.html goes last, when the files it names are already there. Old assets are kept
+          # for the people who have the app open during the deploy
+          rsync -az --exclude=index.html dist/ facturama:/var/www/html/
+          rsync -az dist/index.html facturama:/var/www/html/index.html
+          curl -fsS --max-time 15 https://app.facturama.com.ar/ | cmp - dist/index.html

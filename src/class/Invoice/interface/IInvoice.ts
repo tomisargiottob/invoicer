@@ -1,5 +1,6 @@
 import StatusTypes from '../types/StatusTypes';
 import InvoiceTypes from '../types/InvoiceTypes';
+import { SalesChannel } from '../types/SalesChannels';
 
 export interface InvoiceItem {
   id?: number
@@ -14,6 +15,14 @@ export enum ItemProps {
   IVA = 'iva',
   UNIDADES = 'units',
   DESCRIPCION = 'description'
+}
+
+// Venta de la que sale la factura. En Mercado Libre, orderId es el carrito si la compra tiene uno
+export interface SaleOrder {
+  channel: SalesChannel
+  accountId: string
+  orderId: string
+  number: number
 }
 
 export type IInvoiceV1 = {
@@ -44,6 +53,7 @@ export type IInvoiceV2 = {
   readonly destinataryDocumentType: string;
   readonly destinataryDocument: string;
   readonly destinataryAddress: string;
+  readonly destinataryVatCondition?: number;
   readonly items: InvoiceItem[]
   readonly startDate?: Date
   readonly endDate?: Date
@@ -51,6 +61,8 @@ export type IInvoiceV2 = {
   readonly reason?: string;
   readonly cae?: string;
   readonly asociatedInvoice?: number;
+  readonly saleOrder?: SaleOrder;
+  readonly mailTo?: string;
   readonly version: 'v2'
 }
 

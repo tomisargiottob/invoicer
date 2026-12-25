@@ -27,6 +27,11 @@
   font-weight: bold;
 }
 
+.table-empty{
+  text-align: center;
+  color: #667085;
+}
+
 .spinner{
   position: relative;
   top: 40px;

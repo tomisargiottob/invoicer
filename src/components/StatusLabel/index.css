@@ -1,23 +1,27 @@
 .status-label{
-  padding: 7px;
-  color: white;
-  border-radius: 7px;
-  font-weight: bold;
-  width: 100px;
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .status-label.status-label-PENDING{
-  background-color: #000;
+  color: #344054;
+  background-color: #eaecf0;
 }
 
 .status-label.status-label-PROCESSING {
-  background-color: #FFA800;
+  color: #93370d;
+  background-color: #fef0c7;
 }
 
 .status-label.status-label-PROCESSED {
-  background-color: #009821;
+  color: #05603a;
+  background-color: #d1fadf;
 }
 
 .status-label.status-label-REJECTED {
-  background-color: #FF0000;
+  color: #b42318;
+  background-color: #fee4e2;
 }

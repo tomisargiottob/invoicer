@@ -1,238 +1,308 @@
-import { Collapse } from 'antd';
-import './index.css'
-import { useNavigate } from 'react-router-dom';
+import '../../components/FormPage/index.css';
+import './index.css';
+import { ReactNode } from 'react';
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faComments } from '@fortawesome/free-solid-svg-icons';
+import { useNavigate } from 'react-router-dom';
+import { getWhatsAppUrl } from '../../utils/whatsapp';
 
-const { Panel } = Collapse;
+const arcaUrl = 'https://www.arca.gob.ar/';
+const delegateCuit = import.meta.env.VITE_ARCA_DELEGATE_CUIT?.trim();
 
-function Instructions() {
-    const navigate = useNavigate()
-    return (
-        <div className="container">
-            <div className='back-home-button instructions-logo'>
-                <div className='logo-container-nav'>
-                    <img src="Facturama-name.png" alt="" />
-                </div>
-                <button onClick={()=>navigate('/')}>Volver</button>
-            </div>
-            <h1 className='instructions-title'>
-                <span className='instructions-icon'>
-                    <FontAwesomeIcon icon={faComments} /> 
-                </span>
-                Preguntas frecuentes 
-            </h1>
-            <div className='accordion-container'>
-                <Collapse accordion>
-                    <Panel header="¿Como instalar OpenSSL?" key="1">
-                        <div>
-                            OpenSSL es un programa que permite la creación de certificados y claves privadas. Al estar delegando la responsabilidad de facturación a Factugram, es necesario 
-                            otorgarle tanto la clave privada como el certificado para que AFIP pueda autorizar las operaciones
+const ExternalLink = ({ href, children }: { href: string, children: ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer">{children}</a>
+);
 
-                            <ol>
-                                <li>
-                                    <a className='instructions-link' href="https://slproweb.com/download/Win64OpenSSL_Light-3_1_0.exe"> Descargar OpenSSL</a> para windows 
-                                </li>
-                                <li>
-                                    Una vez finalizada la descarga, seguir el proceso de instalación. Una vez instalado preguntará si se desea donar, se puede finalizar la instalación.
-                                </li>
-                                <li>
-                                    Para poder utilizarlo, es necesario agregar OpenSSL a las variables de entorno. Para esto hacemos click en el boton de windows y escribimos "variables de entorno" y seleccionamos la primera opción.
-                                </li>
-                                <li>
-                                    Se abrira la siguiente ventana
-                                    <div className='instructions-img'>
-                                        <img src="variables-de-entorno.png" alt="Imágen de editor de variables de entorno" />
-                                    </div>
-                                    Seleccionamos <i>Variables de entorno...</i>
-                                </li><br />
-                                <li>
-                                    Se abrira la siguiente ventana y haremos doble click en <i>Path</i>
-                                    <div className='instructions-img'>
-                                        <img src="editar-variable-de-entorno.png" alt="Imágen de editor de variables de entorno" />
-                                    </div>
-                                </li><br />
-                                <li>
-                                    En la ventana que se abrirá, seleccionaremos nuevo e introduciremos la direccion de instalación de OpenSSL, si no se ha modificado la del inicio sería "C:\Program Files\OpenSSL-Win64\bin"
-                                    <div className='instructions-img'>
-                                        <img src="save-env-variable.png" alt="Insertar variable de entorno" />
-                                    </div>
-                                </li>
-                                <li>Una vez finalizado, podemos cerrar el editor de variables. Para probar que todo ha funcionado bien, podemos hacer click en el boton de windows y escribir "cmd" y presionar Enter. Esto nos abrirá la consola de windows</li>
-                                <li>Al abrirse la consola, escribimos openssl y deberá aparecer <i>help: </i> y una lista de comandos posibles. De ser así, se ha instalado correctamente el programa. En el caso de no reconocer el comando, controle que openssl se haya instalado en la carpeta indicada en el Path.</li>
-                                <li>Si te quedó alguna duda, acá te dejamos un <a target='_blank' className='instructions-link' href="https://www.youtube.com/watch?v=eLb0w1uGxUE">video</a> </li>
-                            </ol>
-                        </div>
-                    </Panel>
-                    <Panel header="¿Cómo crear un punto de venta en AFIP?" key="2">
-                        <div>
-                        Para comenzar a facturar electrónicamente, necesitás crear un punto de venta WebService en AFIP. Siguiendo los pasos a continuación podras crearlo
-                            <ol>
-                                <li>
-                                    Iniciar sesion en <a className='instructions-link' href="https://www.afip.gob.ar/"> AFIP</a>
-                                </li>
-                                <li>
-                                    En el buscador de <strong>Mis Servicios</strong>, hacé clic en Administración de puntos de venta y domicilios.
-                                </li>
-                                <li>
-                                    Seleccioná la empresa o persona a representar
-                                </li>
-                                <li>
-                                    Presioná en A/B/M de puntos de venta.
-                                </li>
-                                <li>
-                                    Cerrá la ventana de notificacion y Hacé clic en Agregar para crear tu punto de venta.
-                                </li>
-                                <li>
-                                    Completá los datos que aparecen en la ventana: <br />
+const Item = ({ title, children }: { title: string, children: ReactNode }) => (
+  <details className="form-page-panel instructions-item">
+    <summary>
+      {title}
+      <FontAwesomeIcon className="instructions-chevron" icon={faChevronDown} />
+    </summary>
+    <div className="instructions-content">{children}</div>
+  </details>
+);
 
-                                    <strong>Número de punto de venta:</strong>  tiene que ser distinto a los que ya hayas creado (5 digitos). <br />
-                                    <strong>Nombre de fantasía:</strong> nombre inventado para que puedas identificar el punto de venta. <br />
-                                    <strong>Dominio asociado:</strong> puede quedar en blanco o con tu dominio. <br />
-                                    <strong>Sistema:</strong> tenés que elegir una opción dependiendo de cuál sea tu condición tributaria:
-                                        <ul>
-                                            <li>
-                                                Si sos MONOTRIBUTISTA elegí Factura Electrónica – Monotributo - WebServices
-                                            </li>
-                                            <li>
-                                                Si sos RESPONSABLE INSCRIPTO elegí RECE para aplicativo y WebServices
-                                            </li>
-                                            <li>
-                                                Si sos IVA EXENTO elegí Facturación Electrónica - exento en IVA - WebServices
-                                            </li>
-                                        </ul>
-                                    <strong>Domicilio:</strong> Seleccioná el que corresponda al punto de venta. <br />
+const Instructions = () => {
+  const navigate = useNavigate();
 
-                                    Al terminar, presioná Aceptar.
-                                </li>
-                                <li>
-                                    Presioná Sí para crearlo.
-                                </li>
-                                <li> Guardá el número de punto de venta ya que lo necesitás para agregar el cuit a Facturama</li>
-                                <li>Si te quedó alguna duda, acá te dejamos un <a target='_blank' className='instructions-link' href="https://www.youtube.com/watch?v=Y7W3A8oYL9A">video</a> </li>
-                            </ol>
-                        </div>
-                    </Panel>
-                    <Panel header="¿Como conectar Facturama a un CUIT?" key="3">
-                    <div>
-                        Requisitos:
-                        <ul>
-                            <li>
-                                Tener instalado OpenSSL
-                            </li>
-                            <li>
-                                Contar con clave fiscal nivel 3
-                            </li>
-                            <li>
-                                Contar con un punto de venta creado
-                            </li>
-                        </ul>
-                        Procedimiento de creacion de certificado y clave privada:
-                        <ol>
-                            <li>
-                                Primero necesitamos crear un certificado y una clave privada. Para ello, vamos a abrir la linea de comandos de Windows. Para abrirla, presionar el boton de windows de la barra de inicio, escribir "cmd" y presionar Enter
-                            </li>
-                            <li>
-                                Una vez que la linea de comandos se ha abierto escribiremos <i>openssl genrsa -out MiClavePrivada 2048</i> donde MiClavePrivada es el nombre del archivo que se generará. Esto generará una clave privada aleatoria.
-                            </li>
-                            <li>
-                                Ahora crearemos un Certificado csr. Para ello, abriremos nuevamente la linea de comandos si la hemos cerrado o en la misma y editaremos el comando a continuacion
-                                <br />Donde cada uno de los terminos previos significan 
-                                <ol>
-                                    <li>MiClavePrivada por nombre del archivo elegido en el primer paso.</li>
-                                    <li>subj_o por el nombre de su empresa o tu nombre y apellido todo junto</li>
-                                    <li>facturama por el nombre de su sistema cliente</li>
-                                    <li>subj_cuit por la CUIT (sólo los 11 dígitos, sin guiones) de la empresa o de la persona jurídica</li>
-                                    <li>MiClavePrivada por el nombre del archivo de la clave privada generado antes</li>
-                                    <li>MiPedidoCSR por el nombre del archivo CSR que se va a crear</li>
-                                </ol>
-                                El comando es el siguiente: <br />
-                                <i>openssl req -new -key MiClavePrivada -subj "/C=AR/O=subj_o/CN=facturama/serialNumber=CUIT subj_cuit" -out MiPedidoCSR</i>
-                            </li>
-                            <li>Al finalizar esto, tendremos generada nuestra clave privada y certificado para ingresar en AFIP. Es importante ver la direccion en donde estamos ubicados para poder copiar los archivos.</li>
-                        </ol>
-                        Procedimiento de autorización AFIP
-                        <ol>
-                            <li>
-                                Iniciar sesion en <a className='instructions-link' href="https://www.afip.gob.ar/"> AFIP</a>
-                            </li>
-                            <li>Si dentro de mis servicios tenemos <i>Administración de Certificados</i> podemos saltear los siguientes 3 pasos</li>
-                            <li>Para incluir el servicio de Administración de Certificados, iremos a <i>Administrador de relacion de clave fiscal</i> y haremos click en <i>Adherir servicio</i> y en el formulario seleccionaremos el cuit si es necesario y le daremos a Buscar</li>
-                            <li>
-                                Dentro de todas las opciones, abriremos la primera <i>AFIP</i>, luego <i>Servicios interactivos</i> y buscaremos <i>Administración de Certificados Digitales</i> y al seleccionarlo le daremos a continuar para que nos agregue el servicio 
-                            </li>
-                            <li>Una vez finalizado esto volveremos a la pagina principal de AFIP y refrezcaremos</li>
-                            <li>
-                                En mis servicios, ir a la seccion <i>Administración de Certificados</i>
-                            </li>
-                            <li>
-                                Seleccionar en <i>agregar alias</i>
-                            </li>
-                            <li>
-                                Introducir el nombre deseado para el alias, inventado.
-                            </li>
-                            <li>
-                                Seleccionar el archivo CSR que hemos generado en el ultimo paso anterior.
-                            </li>
-                            <li>
-                                Al confirmar, se creará el alias y lo <strong>descargaremos</strong>. Luego le tendremos que dar los permisos correspondientes.
-                            </li>
-                            <li>
-                                Para otorgar permisos al certificado, iremos nuevamente a la seccion <i>Administrador de relacion de clave fiscal</i>
-                            </li>
-                            <li>Haremos click en <i>Nueva relacion</i> y luego en <i>Buscar</i></li>
-                            <li>Nuevamente iremos a <i>AFIP</i> y seleccionaremos <i>WebServices</i></li>
-                            <li>Buscamos la opcion <i>Facturacion Electronica</i> y la seleccionamos</li>
-                            <li>En las opciones que se muestran, en Representante, seleccionaremos <i>Buscar</i> y en computador fiscal seleccionaremos el certificado creado previamente</li>
-                            <li>Una vez hecho esto le damos a confirmar y se termina el proceso de autorización</li>
-                        </ol>
-                        Alta de cuit en Facturama
-                        <ol>
-                            <li>Iniciamos sesion en Facturama</li>
-                            <li>En el menu de arriba a la derecha seleccionaremos <i>Agregar nuevo</i></li>
-                            <li>Completaremos todos los campos del formulario. Para insertar el certificado y la clave privada, buscaremos en nuestra computadora el fichero creado al principio con la clave privada</li>
-                            <li>Una vez que lo hemos encontrado, le damos click derecho y abrimos con block de notas. De esta forma podremos ver el contenido, lo copiamos y lo pegamos en el formulario</li>
-                            <li>Para el certificado, buscaremos donde lo hemos descargado haremos lo mismo, click derecho, abrir con block de notas. Copiaremos el contenido del mismo y lo pegaremos en el formulario</li>
-                            <li>Con todo esto hecho, ya podemos comenzar a facturar masivamente en el cuit indicado</li>
-                        </ol>
-                    </div>
-                    </Panel>
-                    <Panel header="¿Como generar de forma masiva las facturas?" key="4">
-                    <div>
-                        En la pagina principal encontrará la tabla con todas las facturas registradas hasta el momento. Sobre ella, encontrará dos botones. Crear masivamente y crear factura.
-                        Para crear masivamente las facturas, haremos click en crear masivamente. Se abrirá una ventana en donde tendrá que descargar el excel modelo para la creación de facturas. En este excel completará los siguientes campos:
-                        <ul>
-                            <li><strong>Fecha (opcional): </strong>Indicar la fecha de la factura. En el caso de no indicarse una fecha, se le asignara la del día. <strong>IMPORTANTE:</strong> La fecha mas antigua del archivo debe ser mayor a la ultima factura creada ya que AFIP no permite la creacion de facturas anteriores a la ultima registrada.</li>
-                            <li><strong>Nombre completo: </strong>Nombre de la persona a la cual se emite la factura</li>
-                            <li><strong>DNI: </strong>Documento de la persona a la que se le emite la factura. <strong>IMPORTANTE:</strong> Solo esta permitido el uso de documentos, no cuits</li>
-                            <li><strong>Dirección: </strong>Dirección de la persona a la que se le emite la factura</li>
-                            <li><strong>Descripción: </strong>Descripción de la factura</li>
-                            <li><strong>Unidades: </strong>Cantidad de unidades vendidas</li>
-                            <li><strong>Unitario: </strong>Precio unitario de los productos</li>
-                            <li><strong>Total: </strong>Multiplicación entre precio unitario y cantidad de unidades</li>
-                        </ul>
-                    </div>
-                    </Panel>
-                    <Panel header="¿Como cargar el balance anual de un cuit?" key="5">
-                    <div>
-                        En la pagina principal, una vez seleccionado el cuit de facturacion, se podra ver dos recuadros en la parte superior de la tabla. El de la izquierda indica si el usuario esta autenticado, el de la derecha indica el balance de la cuenta. AFIP no da la información de la facturación previa de manera automatica por lo que si se desea se puede cargar manualmente.
-                        Para ello, haremos click en el ícono "+" y descargaremos el excel que utilizaremos de plantilla. En este rellenaremos los siguientes datos:
-                        <ul>
-                            <li><strong>Fecha:</strong>Indicar la fecha de la factura. </li>
-                            <li><strong>Importe:</strong>Cantidad facturada en la fecha indicada</li>
-                        </ul>
-                    </div>
-                    </Panel>
-                    <Panel header="¿A que se debe el error fecha incorrecta durante la creacion de facturas?" key="6">
-                    <div>
-                        AFIP no permite la facturación en fechas anteriores a la ultima factura creada por lo que, por ejemplo, si se ha creado una factura con fecha del día 21 de enero de 2023, todas las facturas siguientes deben ser de esa fecha o posteriores.
-                    </div>
-                    </Panel>
-                </Collapse>
-            </div>
-        </div>
-    )
-}
+  return (
+    <main className="form-page">
+      <div className="form-page-content">
+        <button type="button" className="form-page-back" onClick={() => navigate('/')}>
+          ← Volver al inicio
+        </button>
+        <header className="form-page-header">
+          <div>
+            <h1>Instrucciones</h1>
+            <p>Todo lo que necesitás para empezar a facturar.</p>
+          </div>
+          <a
+            className="form-page-secondary"
+            href={getWhatsAppUrl('¡Hola! Necesito ayuda con Facturama.')}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Pedir ayuda por WhatsApp
+          </a>
+        </header>
 
+        <section className="instructions-group" aria-labelledby="instructions-start">
+          <h2 id="instructions-start">Conectar tu CUIT</h2>
+          <p>
+            Son tres pasos y se hacen una sola vez. Necesitás clave fiscal nivel 3. No hace falta instalar nada ni
+            generar certificados.
+          </p>
 
-export default Instructions
+          <Item title="1. Creá un punto de venta en ARCA">
+            <p>
+              Facturama necesita un punto de venta de tipo Web Services. El que usás en “Comprobantes en línea” no
+              sirve: hay que crear otro.
+            </p>
+            <ol>
+              <li>Entrá a <ExternalLink href={arcaUrl}>ARCA</ExternalLink> (ex AFIP) con tu clave fiscal.</li>
+              <li>Buscá el servicio <strong>Administración de puntos de venta y domicilios</strong> y abrilo.</li>
+              <li>Elegí la persona o empresa que va a facturar.</li>
+              <li>Entrá a <strong>A/B/M de puntos de venta</strong> y presioná <strong>Agregar</strong>.</li>
+              <li>
+                Completá los datos:
+                <ul>
+                  <li><strong>Número:</strong> uno que no hayas usado antes.</li>
+                  <li><strong>Nombre de fantasía:</strong> el que quieras, para reconocerlo.</li>
+                  <li>
+                    <strong>Sistema:</strong> si sos monotributista, “Factura Electrónica - Monotributo - Web
+                    Services”. Si sos responsable inscripto, “RECE para aplicativo y web services”.
+                  </li>
+                  <li><strong>Domicilio:</strong> el que corresponda a ese punto de venta.</li>
+                </ul>
+              </li>
+              <li>Aceptá y confirmá. Anotá el número: lo vas a usar en el paso 3.</li>
+            </ol>
+          </Item>
+
+          <Item title="2. Autorizá a Facturama en ARCA">
+            <p>
+              Vas a delegarnos el servicio “Facturación Electrónica” para que podamos emitir las facturas que nos
+              pidas. No nos das tu clave fiscal ni acceso a tus otros servicios de ARCA.
+            </p>
+            <ol>
+              <li>Entrá a <ExternalLink href={arcaUrl}>ARCA</ExternalLink> con tu clave fiscal.</li>
+              <li>Abrí <strong>Administrador de Relaciones</strong>, en el menú de arriba.</li>
+              <li>Presioná <strong>Nueva Relación</strong>. No uses “Adherir Servicio”: no sirve para autorizar a otro.</li>
+              <li>
+                Si aparece una lista en <strong>Representado</strong>, elegí el CUIT con el que vas a facturar. Si es el
+                de una empresa, no dejes elegido el tuyo.
+              </li>
+              <li>
+                En <strong>Servicio</strong>, presioná <strong>Buscar</strong> y elegí <strong>ARCA</strong>, después{' '}
+                <strong>WebServices</strong> y por último <strong>Facturación Electrónica</strong>.
+              </li>
+              <li>
+                En <strong>Representante</strong>, presioná <strong>Buscar</strong> e ingresá{' '}
+                {delegateCuit ? <>el CUIT de Facturama: <strong>{delegateCuit}</strong>.</> : (
+                  <>
+                    el CUIT de Facturama.{' '}
+                    <ExternalLink href={getWhatsAppUrl('¡Hola! Quiero conectar mi CUIT. ¿Me pasan el CUIT de Facturama para delegarle la facturación en ARCA?')}>
+                      Pedínoslo por WhatsApp
+                    </ExternalLink>.
+                  </>
+                )}
+              </li>
+              <li>Revisá los datos y presioná <strong>Confirmar</strong>, en esa pantalla y en la siguiente.</li>
+              <li>
+                ARCA te muestra el formulario F3283/E. Es la constancia de la delegación: guardala, la vas a usar en el
+                paso 3.
+              </li>
+            </ol>
+            <p className="instructions-note">
+              Podés ver a quién autorizaste cuando quieras, con la opción “Consultar” del Administrador de Relaciones.
+            </p>
+          </Item>
+
+          <Item title="3. Agregá tu CUIT en Facturama">
+            <ol>
+              <li>En Facturama, abrí el menú de CUIT, arriba, y elegí <strong>Agregar CUIT</strong>.</li>
+              <li>Completá los datos del contribuyente igual que figuran en ARCA.</li>
+              <li>
+                En <strong>Punto de venta</strong>, poné el número del paso 1 con 5 dígitos. Por ejemplo, si es el 3,
+                escribí 00003.
+              </li>
+              <li>Si sos responsable inscripto, elegí el porcentaje de IVA que usás habitualmente.</li>
+              <li>Presioná <strong>Agregar CUIT</strong> y elegilo en el inicio.</li>
+              <li>
+                Presioná <strong>Avisar por WhatsApp</strong> y envianos la constancia F3283/E. Con ella comprobamos que
+                el CUIT es tuyo y aceptamos la delegación.
+              </li>
+              <li>
+                Cuando te confirmemos, presioná <strong>Volver a comprobar</strong>. Si dice “Conectado a AFIP”, ya podés
+                facturar.
+              </li>
+            </ol>
+            <h3>Si ya te confirmamos y sigue sin conexión</h3>
+            <ul>
+              <li>ARCA puede tardar en reconocer la delegación. Volvé a comprobar más tarde.</li>
+              <li>Revisá en ARCA que el servicio delegado sea “Facturación Electrónica”, dentro de WebServices.</li>
+              <li>Revisá que hayas delegado desde el mismo CUIT que agregaste.</li>
+            </ul>
+          </Item>
+        </section>
+
+        <section className="instructions-group" aria-labelledby="instructions-integrations">
+          <h2 id="instructions-integrations">Facturar tus ventas online</h2>
+          <p>
+            Primero conectá tu CUIT. Cada tienda o cuenta se conecta a un solo CUIT, y no se emite ninguna factura sin
+            que la confirmes.
+          </p>
+
+          <Item title="Conectar Tiendanube">
+            <ol>
+              <li>En el inicio, elegí tu CUIT y entrá a <strong>Integraciones</strong>.</li>
+              <li>Presioná <strong>Conectar Tiendanube</strong>.</li>
+              <li>Ingresá a tu tienda, si te lo pide, y aceptá los permisos.</li>
+              <li>Volvés a Facturama, a la pantalla <strong>Ventas</strong>, con tu tienda conectada.</li>
+            </ol>
+            <p>
+              Si empezás la instalación desde Tiendanube, al volver te preguntamos con qué CUIT vas a facturar.
+            </p>
+            <h3>Pedí los datos del comprador en tu tienda</h3>
+            <p>
+              Así las ventas llegan con lo necesario para facturar. En el administrador de Tiendanube, entrá a{' '}
+              <strong>Configuración &gt; Opciones del checkout</strong> y, en “Información del cliente”:
+            </p>
+            <ul>
+              <li>Activá la opción para pedir el documento (DNI o CUIT).</li>
+              <li>
+                Si sos responsable inscripto, activá también <strong>Permitir elegir factura A</strong>.
+              </li>
+            </ul>
+            <p className="instructions-note">
+              Tiendanube no nos informa la condición frente al IVA. Si el comprador dejó un CUIT, la vas a tener que
+              elegir vos antes de emitir la factura.
+            </p>
+          </Item>
+
+          <Item title="Conectar Mercado Libre">
+            <p className="instructions-note">
+              <strong>Antes de empezar:</strong> si usás el Facturador de Mercado Libre, desactivá la emisión
+              automática. Si no, una venta puede quedar facturada dos veces.
+            </p>
+            <ol>
+              <li>
+                En tu navegador, ingresá a Mercado Libre con el usuario principal de la cuenta que vende. Con un
+                usuario colaborador no funciona.
+              </li>
+              <li>En el inicio de Facturama, elegí tu CUIT y entrá a <strong>Integraciones</strong>.</li>
+              <li>Presioná <strong>Conectar Mercado Libre</strong> y aceptá los permisos.</li>
+              <li>Volvés a Facturama, a la pantalla <strong>Ventas</strong>, con tu cuenta conectada.</li>
+            </ol>
+            <h3>Qué incluye cada factura</h3>
+            <ul>
+              <li>Las compras con carrito van en una sola factura.</li>
+              <li>Se factura el precio que pagó el comprador, más el envío si lo pagó él.</li>
+              <li>Los cargos por vender no se descuentan: esos te los factura Mercado Libre a vos.</li>
+            </ul>
+            <p>La cuenta tiene que ser de Mercado Libre Argentina.</p>
+          </Item>
+
+          <Item title="Facturar las ventas">
+            <ol>
+              <li>En el inicio, elegí tu CUIT y entrá a <strong>Ventas</strong>. Vas a ver las ventas pagadas.</li>
+              <li>Elegí el período: 7, 30 o 90 días.</li>
+              <li>
+                Marcá las ventas que quieras facturar y presioná <strong>Facturar seleccionadas</strong>.
+              </li>
+              <li>Revisá el total y presioná <strong>Emitir</strong>. No salgas de la pantalla hasta que terminen.</li>
+            </ol>
+            <p>
+              Las facturas llevan la fecha del día en que las emitís. Una vez emitidas, solo se anulan con una nota de
+              crédito.
+            </p>
+            <h3>Si no podés marcar una venta</h3>
+            <p>
+              Falta algún dato o hay algo para revisar: debajo del nombre te decimos qué. Presioná{' '}
+              <strong>Facturar</strong> en esa venta para completarlo y emitir la factura.
+            </p>
+            <h3>Qué significa cada estado</h3>
+            <ul>
+              <li><strong>Sin facturar:</strong> todavía no tiene factura de Facturama.</li>
+              <li><strong>Facturada:</strong> la factura ya está emitida.</li>
+              <li><strong>Rechazada:</strong> no se emitió. Vas a ver el motivo y podés volver a facturarla.</li>
+              <li>
+                <strong>En verificación:</strong> se cortó la conexión y no sabemos si se emitió. Presioná{' '}
+                <strong>Verificar</strong>.
+              </li>
+              <li><strong>Facturada con otro CUIT:</strong> la emitiste cuando la cuenta estaba conectada a otro CUIT.</li>
+            </ul>
+            <p className="instructions-note">
+              Facturama no carga las facturas en Tiendanube ni en Mercado Libre. Para hacérsela llegar al comprador,
+              abrila con <strong>Ver factura</strong>.
+            </p>
+          </Item>
+
+          <Item title="Cambiar de CUIT o desconectar una cuenta">
+            <p>
+              En <strong>Integraciones</strong>, presioná <strong>Desconectar</strong> al lado de la cuenta. Dejás de
+              ver sus ventas, pero las facturas que ya emitiste se conservan.
+            </p>
+            <p>Para usarla con otro CUIT, desconectala primero y después conectala desde el CUIT nuevo.</p>
+            <p>Si te decimos que el canal ya no autoriza la conexión, volvé a conectar la cuenta desde ahí mismo.</p>
+          </Item>
+        </section>
+
+        <section className="instructions-group" aria-labelledby="instructions-questions">
+          <h2 id="instructions-questions">Preguntas frecuentes</h2>
+
+          <Item title="Venció mi certificado de ARCA. ¿Qué hago?">
+            <p>
+              No hace falta renovarlo ni borrar el CUIT. Podés pasarlo a delegación y se conservan tus facturas, tu
+              balance y tus integraciones.
+            </p>
+            <ol>
+              <li>
+                En el inicio, elegí tu CUIT y presioná <strong>Pasar a delegación</strong>. El botón aparece cuando no
+                podemos conectarlo con ARCA.
+              </li>
+              <li>Autorizá a Facturama en ARCA, como explica el paso 2 de “Conectar tu CUIT”. Tu punto de venta sigue siendo el mismo.</li>
+              <li>Presioná <strong>Avisar por WhatsApp</strong> y envianos la constancia F3283/E.</li>
+              <li>Cuando te confirmemos, presioná <strong>Volver a comprobar</strong>.</li>
+            </ol>
+          </Item>
+
+          <Item title="¿Cómo creo muchas facturas juntas?">
+            <ol>
+              <li>En el inicio, elegí tu CUIT y entrá a <strong>Carga masiva</strong>.</li>
+              <li>Descargá la planilla y completala. Cada fila es una factura.</li>
+              <li>Subila, revisá el total y presioná <strong>Crear facturas</strong>.</li>
+            </ol>
+            <p>
+              En esa pantalla te explicamos qué va en cada columna. No cierres la página hasta que terminen de emitirse.
+            </p>
+          </Item>
+
+          <Item title="¿Cómo cargo lo que facturé por otro medio?">
+            <p>
+              ARCA no nos informa lo que facturaste antes de usar Facturama. Si querés que el balance lo tenga en cuenta,
+              podés sumarlo:
+            </p>
+            <ol>
+              <li>En el inicio, elegí tu CUIT y presioná <strong>Importar balance</strong>.</li>
+              <li>Descargá la planilla y agregá una fila con fecha e importe por cada monto.</li>
+              <li>Subila y presioná <strong>Importar balance</strong>.</li>
+            </ol>
+            <p>El balance cuenta solo los últimos 12 meses.</p>
+          </Item>
+
+          <Item title="¿Por qué ARCA rechaza la fecha de una factura?">
+            <p>
+              Las facturas tienen que ir en orden: no se puede emitir una con fecha anterior a la última del mismo tipo y
+              punto de venta. Por ejemplo, si la última es del 21/01/2026, la siguiente tiene que ser de ese día o
+              posterior.
+            </p>
+          </Item>
+        </section>
+      </div>
+    </main>
+  );
+};
+
+export default Instructions;

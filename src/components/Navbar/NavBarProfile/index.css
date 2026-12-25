@@ -1,22 +1,31 @@
-.navbar-profile-container{
-  position: absolute;
-  top: 85px;
-  right: 15px;
-  background-color: white;
-  width: 30%;
-  min-width: 300px;
-  border-radius: 7px;
-  border: 2px solid #0D658B;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-  padding-top: 15px;
-  z-index:100;
+.navbar-profile-container {
+  right: 0;
+  width: 280px;
 }
 
-.navbar-profile-title{
-  color: #0D658B;
+.navbar-profile-user {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 8px 12px 12px;
+  border-bottom: 1px solid #e4e9f0;
+  overflow-wrap: anywhere;
+}
+
+.navbar-profile-email {
+  color: #667085;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* En pantallas grandes está directamente en la barra */
+.navbar-menu-item.navbar-profile-instructions {
+  display: none;
+}
+
+@media only screen and (max-width: 768px) {
+  .navbar-menu-item.navbar-profile-instructions {
+    display: flex;
+  }
 }

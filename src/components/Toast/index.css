@@ -1,0 +1,130 @@
+/* Los colores por tipo son los mismos que los de StatusLabel */
+.toastify.app-toast {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(440px, calc(100% - 32px));
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e4e9f0;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(20, 40, 80, 0.16);
+  color: #172033;
+  cursor: default;
+  animation: app-toast-in 0.25s ease-out;
+}
+
+.app-toast-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-toast-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.app-toast-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.app-toast-success .app-toast-icon {
+  color: #05603a;
+  background: #d1fadf;
+}
+
+.app-toast-error .app-toast-icon {
+  color: #b42318;
+  background: #fee4e2;
+}
+
+.app-toast-warning .app-toast-icon {
+  color: #93370d;
+  background: #fef0c7;
+}
+
+.app-toast-loading .app-toast-icon {
+  color: #0d658b;
+  background: #f4f7fa;
+}
+
+.app-toast-loading .app-toast-icon svg {
+  animation: app-toast-spin 1s linear infinite;
+}
+
+.app-toast-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.app-toast-close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #667085;
+  cursor: pointer;
+}
+
+.app-toast-close svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.app-toast-close:hover {
+  background: #f4f7fa;
+  color: #172033;
+}
+
+.app-toast-close:focus-visible {
+  outline: 2px solid #0d658b;
+  outline-offset: -2px;
+}
+
+@keyframes app-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes app-toast-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Por encima del botón de WhatsApp, que en pantallas angostas quedaría tapado */
+@media only screen and (max-width: 768px) {
+  .toastify.app-toast {
+    width: calc(100% - 32px);
+    margin-bottom: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toastify.app-toast {
+    animation: none;
+    transition: none;
+  }
+
+  .app-toast-loading .app-toast-icon svg {
+    animation-duration: 3s;
+  }
+}

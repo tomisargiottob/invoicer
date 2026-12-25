@@ -1,7 +1,5 @@
 import './index.css';
 import Navbar from '../../components/Navbar';
-import Card from '../../components/Card';
-import Title from '../../components/Title';
 import Button from '../../components/Button';
 import Table from '../../components/Table';
 import StatusLabel from '../../components/StatusLabel';
@@ -9,18 +7,15 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   faAddressCard,
-  faCheckCircle,
   faEye,
-  faPlusCircle,
-  faTimesCircle,
 } from '@fortawesome/free-solid-svg-icons';
-import { InvoiceTypeMessage } from '../../class/Invoice/types/InvoiceTypes';
+import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import Input from '../../components/Input';
 import SystemAuth from '../../class/SystemAuth/SystemAuth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import React from 'react'
-import { useAppSelector } from '../../store/store';
-import { getUserCuits } from '../../requests/cuitRequests';
+import { isActiveCuit, useAppSelector } from '../../store/store';
+import { getUserCuit, getUserCuits } from '../../requests/cuitRequests';
 import { useDispatch } from 'react-redux';
 import { setUserCuitAccounts } from '../../store/UserSlice';
 import Spinner from "../../components/Spinner/Spinner";
@@ -32,15 +27,17 @@ import { getBalances } from '../../requests/balanceRequests';
 import { format } from 'date-fns';
 import useWindowDimensions from '../../utils/useWindowDimensions';
 import { headers } from './utils';
+import RemoveCuit from './RemoveCuit';
+import CertificateStatus from './CertificateStatus';
+import DelegationStatus from './DelegationStatus';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
+import PrintInvoiceButton, { isPrintable } from '../../components/PdfDownload/PrintInvoiceButton';
 
 
 const Home = () => {
   const navigate = useNavigate();
   const [selectedProfile, setSelectedProfile] = useState<CuitAccount | undefined>();
   const [balance, setBalance] = useState(0);
-  const [page, setPage] = useState(1);
-  const [finder, setFinder] = useState('');
   const [loading, setLoading] = useState(false)
   const [loadingInvoices, setLoadingInvoices] = useState(false)
   const [balanceFetched, setBalanceFetched] = useState(false)
@@ -50,6 +47,8 @@ const Home = () => {
 
   const user = useAppSelector((state) => state.user)
   const cuit = useAppSelector((state) => state.cuit)
+  // Al volver de una factura se conserva la búsqueda
+  const [finder, setFinder] = useState(cuit.invoicesFilter);
 
   const dispatch = useDispatch()
 
@@ -77,6 +76,11 @@ const Home = () => {
   };
 
   useEffect(() => {
+    // Al cambiar de CUIT se descarta la búsqueda anterior
+    setFinder(cuit.invoicesFilter)
+  }, [cuit.id]);
+
+  useEffect(() => {
     if(selectedProfile) {
       const timer = setTimeout(() => {
         fetchInvoices({filter: finder})
@@ -86,19 +90,21 @@ const Home = () => {
     }
   }, [finder]); 
 
-  const fetchInvoices = async ({skip, filter}: {skip?: number, filter?: string}) => {
+  const fetchInvoices = async ({page = 1, filter}: {page?: number, filter?: string}) => {
+    const cuitId = selectedProfile!.id
     setLoadingInvoices(true)
-    const response = await getInvoices({ user, cuit: selectedProfile!.id, skip, filter })
-    dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count}))
+    const response = await getInvoices({ user, cuit: cuitId, skip: (page - 1) * visiblesInvoices, filter })
+    if(!isActiveCuit(cuitId)) return
+    dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count, page, filter}))
     setLoadingInvoices(false)
   }
 
   useEffect(() => {
     const onSelectedProfile = async () => {
-      if(selectedProfile && Object.keys(selectedProfile).length && (!selectedProfile.token || new Date(cuit?.tokenExpires) <= new Date()) && !userAuthenticated) {
+      if(selectedProfile && Object.keys(selectedProfile).length && (!selectedProfile.tokenExpires || new Date(cuit?.tokenExpires) <= new Date()) && !userAuthenticated) {
         setUserAuthenticated(true)
-        await SystemAuth.authenticate(user, selectedProfile, dispatch, setActiveCuitAccount)
-        if(!cuit.invoices.length &&!loadingInvoices) {
+        const authenticated = await SystemAuth.authenticate(user, selectedProfile, dispatch, setActiveCuitAccount)
+        if(authenticated && !cuit.invoices.length) {
           await fetchInvoices({})
         }
       }
@@ -107,9 +113,15 @@ const Home = () => {
   },[selectedProfile])
 
 
+  const retryConnection = async () => {
+    // Desde que se cargó la página pudimos haber aprobado la delegación
+    const profile = await getUserCuit({user, id: cuit.id}).catch(() => cuit)
+    if(!isActiveCuit(cuit.id)) return
+    await SystemAuth.authenticate(user, profile, dispatch, setActiveCuitAccount)
+  }
+
   const onPageChange = async (selectedPage: number) => {
-    setPage(selectedPage)
-    await fetchInvoices({skip: (selectedPage-1) * 10})
+    await fetchInvoices({page: selectedPage, filter: cuit.invoicesFilter})
   }
 
   useEffect(() => {
@@ -146,6 +158,7 @@ const Home = () => {
       if(selectedProfile?.id && cuit.id && !balanceFetched) {
         setBalanceFetched(true)
         balances = await getBalances({user, cuit: cuit.id})
+        if(!isActiveCuit(cuit.id)) return
         dispatch(setCuitBalances({balances}))
       }
       setBalance((balances || cuit.balances).reduce((totalBalance: number, balance: IBalance) => {
@@ -168,6 +181,10 @@ const Home = () => {
 
   const visiblesInvoices = 10;
 
+  const isConnected = Boolean(
+    cuit?.tokenExpires && new Date(cuit.tokenExpires) >= new Date()
+  );
+
   const invoicesVisibles = cuit.invoices
     .map((invoice) => {
       const parsedDate = new Date(invoice.date)
@@ -179,7 +196,7 @@ const Home = () => {
           'dd/MM/yyyy',
         ).toString(),
         status: <StatusLabel status={invoice.status} />,
-        invoiceType: InvoiceTypeMessage(invoice.invoiceType),
+        invoiceType: invoiceTypeLabel(invoice.invoiceType),
       };
     });
   return (
@@ -187,6 +204,7 @@ const Home = () => {
       <Navbar
         selectedProfile={selectedProfile}
         onSelectedProfile={(profile) => {
+          if (profile.id === selectedProfile?.id) return
           setSelectedProfile(undefined)
           setUserAuthenticated(false)
           setBalanceFetched(false)
@@ -198,145 +216,137 @@ const Home = () => {
       />
       {
         loading ? <><Spinner /></> :
-        user.cuitAccounts.length ? !selectedProfile?.cuit ? <CuitSelection selectProfile={setSelectedProfile}/>: <>
-        <div className="home-card-detail-container">
-          <Card
-            containerStyle={{
-              width: '30%',
-            }}
-          >
-            <div
-              className='status-card'
-              style={{
-                display: 'flex',
-                justifyContent: 'space-evenly',
-                alignItems: 'center',
-              }}
-            >
-              <Title>Autentificado:</Title>
-              <FontAwesomeIcon
-                icon={
-                  cuit?.token &&
-                  cuit?.tokenExpires &&
-                  new Date(cuit?.tokenExpires) >= new Date()
-                    ? faCheckCircle
-                    : faTimesCircle
-                }
-                size="2x"
-                color={
-                  cuit?.token &&
-                  cuit?.tokenExpires &&
-                  new Date(cuit?.tokenExpires) >= new Date()
-                    ? 'green'
-                    : 'red'
-                }
-              />
+        user.cuitAccounts.length ? !selectedProfile?.cuit ? <CuitSelection selectProfile={setSelectedProfile}/>:
+        <main className="home">
+          <header className="home-header">
+            <div>
+              <h1>{selectedProfile.fullname}</h1>
+              <p>CUIT {selectedProfile.cuit}</p>
             </div>
-          </Card>
-          <Card
-            containerStyle={{
-              width: '30%',
-            }}
-          >
-            <div
-              className='status-card'
-              style={{
-                display: 'flex',
-                justifyContent: 'space-evenly',
-                alignItems: 'center',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 15 }}>
-                <Title>
-                  Balance: $ {Number(balance).toLocaleString()}
-                </Title>
-              </div>
-              <FontAwesomeIcon
-                icon={faPlusCircle}
-                className='balance-icon import-balance-icon'
-                color="#0D658B"
-                size="2x"
+            <span className={`home-connection ${isConnected ? 'home-connection-ok' : ''}`}>
+              {isConnected ? 'Conectado a AFIP' : 'Sin conexión con AFIP'}
+            </span>
+          </header>
+          {cuit.connectionError && (cuit.delegated || cuit.delegationRequestedAt
+            ? <DelegationStatus cuit={cuit} error={cuit.connectionError} onRetry={retryConnection} />
+            : <CertificateStatus cuit={cuit} error={cuit.connectionError} onRetry={retryConnection} />
+          )}
+          <section className="home-panel home-balance">
+            <div>
+              <span className="home-balance-label">Balance</span>
+              <strong>$ {Number(balance).toLocaleString('es-AR')}</strong>
+            </div>
+            <div className="home-actions">
+              <Button
+                className="home-link-button import-balance-icon"
+                disabled={!cuit.id}
                 onClick={() =>
                   navigate(
                     `importBalance?profile=${JSON.stringify(selectedProfile)}`
                   )
                 }
-              />
-              <FontAwesomeIcon
-                icon={faEye}
-                className='balance-icon'
-                color="#0D658B"
-                size="2x"
+              >
+                Importar balance
+              </Button>
+              <Button
+                className="home-link-button"
+                disabled={!cuit.id}
                 onClick={() =>
                   navigate(
                     `viewBalance?profile=${JSON.stringify(selectedProfile)}`
                   )
                 }
-              />
+              >
+                Ver detalle
+              </Button>
             </div>
-          </Card>
-        </div>
-        <div className="home-card-container">
-          <Card>
-            {cuit?.token && cuit?.tokenExpires && new Date(cuit?.tokenExpires) >= new Date() && 
-            <div className="home-card-title-container">
-              <Title>Facturas</Title>
-              <div className="home-card-title-options">
-                <Button
-                  className="masive-invoice-button"
-                  onClick={() =>
-                    navigate(
-                      `/importInvoices`
-                    )
-                  }
-                >
-                  CREAR MASIVAMENTE
+          </section>
+          <section className="home-panel">
+            <div className="home-panel-header">
+              <h2>Facturas</h2>
+              <div className="home-actions">
+                <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/invoiceDesign')}>
+                  Diseño de factura
                 </Button>
-                <Button
-                  onClick={() => {
-                    navigate(
-                      `/newInvoice`
-                    );
-                  }}
-                >
-                  NUEVA FACTURA
-                </Button>
+                {isConnected && <>
+                  <Button className="home-link-button" onClick={() => navigate('/integrations')}>
+                    Integraciones
+                  </Button>
+                  <Button className="home-link-button" onClick={() => navigate('/sales')}>
+                    Ventas
+                  </Button>
+                  <Button
+                    className="masive-invoice-button"
+                    onClick={() =>
+                      navigate(
+                        `/importInvoices`
+                      )
+                    }
+                  >
+                    Carga masiva
+                  </Button>
+                  <Button
+                    className="home-primary-button"
+                    onClick={() => {
+                      navigate(
+                        `/newInvoice`
+                      );
+                    }}
+                  >
+                    Nueva factura
+                  </Button>
+                </>}
               </div>
-            </div>}
-            <div style={{ marginTop: 10 }}>
+            </div>
+            <div className="home-search">
               <Input
-                placeholder="Busca entre las facturas"
+                placeholder="Buscá entre tus facturas"
+                value={finder}
                 onChange={(event) => setFinder(event.target.value)}
               />
             </div>
             <Table
               loading={loadingInvoices}
               headers={tableTitles}
-              values={invoicesVisibles.map((invoice) => {
+              values={invoicesVisibles.map((invoice, index) => {
+                // Sin los textos ya formateados para la tabla
+                const originalInvoice = cuit.invoices[index];
                 const invoiceNumber = invoice._id;
                 return {
                   ...invoice,
                   description: invoice.version === 'v1' ? (invoice as unknown as InvoiceV1).description : invoice.items.map((item) => item.description).join(', '),
-                  visite: (
-                    <FontAwesomeIcon
-                      icon={faEye}
-                      color="#0D658B"
-                      key={invoiceNumber}
-                      onClick={() => {
-                        dispatch(setCurrentInvoice({invoiceNumber}))
-                        navigate(
-                          `/viewInvoice?invoiceNumber=${invoiceNumber}`
-                        )
-                      }
-                      }
-                    />
+                  actions: (
+                    <div className="home-row-actions">
+                      <button
+                        type="button"
+                        className="home-icon-button"
+                        aria-label={`Ver ${invoice.invoiceType} ${invoice.number}`}
+                        title="Ver"
+                        onClick={() => {
+                          dispatch(setCurrentInvoice({invoiceNumber}))
+                          navigate(
+                            `/viewInvoice?invoiceNumber=${invoiceNumber}`
+                          )
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faEye} />
+                      </button>
+                      {isPrintable(originalInvoice) && (
+                        <PrintInvoiceButton
+                          className="home-icon-button"
+                          invoice={originalInvoice}
+                          cuit={cuit}
+                          iconOnly
+                        />
+                      )}
+                    </div>
                   ),
                 };
               })}
               total={
                 cuit.totalInvoices
               }
-              page={page}
+              page={cuit.invoicesPage}
               totalPages={roundUp(
                 cuit.totalInvoices / visiblesInvoices,
                 0
@@ -344,29 +354,15 @@ const Home = () => {
               onChangePage={(selectedPage: number) => onPageChange(selectedPage)
               }
             />
-          </Card>
-        </div>
-        {selectedProfile && (
-          <div className="home-delete-user">
-            <Button
-              style={{
-                backgroundColor: 'rgba(255, 0, 0, .70)',
-                color: 'white',
-                outline: 0,
-              }}
-              onClick={() => navigate(`/deleteProfile/${selectedProfile.cuit}`)}
-            >
-              ELIMINAR USUARIO
-            </Button>
-          </div>
-        )}
-        </> : 
+          </section>
+          <RemoveCuit cuit={selectedProfile} />
+        </main> :
         <div className='empty-state-container'>
           <div className='empty-state'>
-            <FontAwesomeIcon className="navbar-user-icon" icon={faAddressCard}/>
-            <h3>No tienes ningun CUIT registrado aún</h3>
-            <p>Para comenzar a utilizar el facturador, agrega un usuario</p>
-            <button onClick={()=> navigate('/newProfile')}>Agregar Nuevo</button>
+            <FontAwesomeIcon icon={faAddressCard}/>
+            <h2>Todavía no tenés ningún CUIT registrado</h2>
+            <p>Para empezar a facturar, agregá tu primer CUIT.</p>
+            <Button className="home-primary-button" onClick={()=> navigate('/newProfile')}>Agregar CUIT</Button>
           </div>
         </div>
       }

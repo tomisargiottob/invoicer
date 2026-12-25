@@ -1,230 +1,159 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-// eslint-disable-next-line
-// @ts-ignore
-import * as XLSX from 'xlsx';
-import 'react-dropzone-uploader/dist/styles.css';
-import { useEffect, useState } from 'react';
-import Dropzone from 'react-dropzone';
-import ErrorMessage from '../../components/ErrorMessage';
-import Card from '../../components/Card';
-import Title from '../../components/Title';
+import '../../components/FormPage/index.css';
 import './index.css';
-import Input from '../../components/Input';
-import LabelValue from '../../components/LabelValue';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import toast from '../../components/Toast';
+import * as XLSX from 'xlsx';
 import Button from '../../components/Button';
-import SecondaryButton from '../../components/SecondaryButton';
+import FileField from '../../components/FileField';
 import IBalance from '../../class/Profile/interface/IBalance';
-import ValidationException from '../../class/Invoice/Exceptions/ValidationException';
-import React from 'react'
-import { getBalances, importBalances } from '../../requests/balanceRequests';
+import { importBalances } from '../../requests/balanceRequests';
 import { useAppSelector } from '../../store/store';
-import { useDispatch } from 'react-redux';
-import { setCuitBalances } from '../../store/CuitSlice';
+import { isBlank, parseExcelAmount, parseExcelDate } from '../../utils/excel';
+import { formatCurrency } from '../../utils/utils';
+
+interface BalanceRow {
+  FECHA?: unknown;
+  IMPORTE?: unknown;
+  __rowNum__: number;
+}
+
+const MAX_VISIBLE_ERRORS = 10;
+
+const parseRows = (rows: BalanceRow[]) => {
+  const balances: IBalance[] = [];
+  const errors: string[] = [];
+  rows.forEach((row) => {
+    const rowNumber = row.__rowNum__ + 1;
+    const date = parseExcelDate(row.FECHA);
+    const amount = parseExcelAmount(row.IMPORTE);
+    if (isBlank(row.FECHA)) errors.push(`Falta la FECHA en la fila ${rowNumber}.`);
+    else if (!date) errors.push(`La FECHA de la fila ${rowNumber} no es válida. Usá el formato DD/MM/AAAA.`);
+    if (isBlank(row.IMPORTE)) errors.push(`Falta el IMPORTE en la fila ${rowNumber}.`);
+    else if (amount === null)
+      errors.push(`El IMPORTE de la fila ${rowNumber} tiene que ser un número, sin puntos de miles ni símbolos.`);
+    if (date && amount !== null) balances.push({ date, amount });
+  });
+  return { balances, errors };
+};
 
 const ImportBalance = () => {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [errors, setErrors] = useState<Array<string> | null>(null);
-  const [dataExcel, setDataExcel] = useState<
-    Array<{
-      FECHA: string;
-      IMPORTE: string;
-    }>
-  >([]);
-  
+  const [errors, setErrors] = useState<string[]>([]);
+  const [balances, setBalances] = useState<IBalance[]>([]);
+  const [fileName, setFileName] = useState('');
+  const [saving, setSaving] = useState(false);
   const user = useAppSelector((state) => state.user)
   const cuit = useAppSelector((state) => state.cuit)
-  const dispatch = useDispatch()
-
-  const profile = params.getAll('profile')[0];
 
   useEffect(() => {
-    if (profile === 'undefined') navigate('/');
-  }, [profile, navigate]);
+    // Al recargar la página se pierde el CUIT elegido
+    if (!cuit.id) navigate('/');
+  }, [cuit.id, navigate]);
 
-  const ExcelDateToJSDate = (serial: number) => {
-    const utcDays = Math.floor(serial - 25569);
-    const utcValue = utcDays * 86400;
-    const dateInfo = new Date(utcValue * 1000);
-    return dateInfo;
+  const onFile = async (file: File) => {
+    setErrors([]);
+    setBalances([]);
+    setFileName('');
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer());
+      const rows = Object.values(workbook.Sheets).flatMap((sheet) => XLSX.utils.sheet_to_json<BalanceRow>(sheet));
+      if (!rows.length) {
+        setErrors(['La planilla está vacía. Completá al menos una fila.']);
+        return;
+      }
+      const parsed = parseRows(rows);
+      if (parsed.errors.length) {
+        setErrors(parsed.errors);
+        return;
+      }
+      setBalances(parsed.balances);
+      setFileName(file.name);
+    } catch (error) {
+      console.error(error);
+      setErrors(['No pudimos leer el archivo. Subí la planilla en formato Excel (.xlsx).']);
+    }
   };
 
   const createBalances = async () => {
+    if (!balances.length) {
+      // Si la planilla tenía errores, se siguen mostrando esos
+      if (!errors.length) setErrors(['Subí la planilla con los importes que querés agregar.']);
+      return;
+    }
     try {
-      const dataFormatted: Array<IBalance> = dataExcel.map((row): IBalance => {
-        const date = ExcelDateToJSDate(Number(row.FECHA));
-        return {
-          date,
-          amount: Number(row.IMPORTE),
-        };
-      });
-      await importBalances(dataFormatted, cuit.id, user)
-      navigate('/')
-      const balances = await getBalances({user, cuit: cuit.id})
-      dispatch(setCuitBalances({ balances }))
-    } catch (error) {
-      if (error instanceof ValidationException) {
-        setErrors(error.getDetailedErrors());
-      }
-      console.log(error);
+      setErrors([]);
+      setSaving(true);
+      await importBalances(balances, cuit.id, user);
+      // El inicio vuelve a pedir el balance al montarse
+      navigate('/');
+      toast.success('El balance se importó correctamente');
+    } catch (error: any) {
+      console.error(error);
+      setSaving(false);
+      setErrors([error.response?.data?.message || 'No se pudo importar el balance. Volvé a intentarlo.']);
     }
   };
 
-  const validateExcel = (
-    items: Array<{
-      FECHA: string;
-      IMPORTE: string;
-    }>
-  ): Array<string> => {
-    setErrors(null);
-    const errorsExcel: Array<string> = [];
-    items.map((row, index) => {
-      if (!row.FECHA) errorsExcel.push(`Falta FECHA en la linea ${index + 1}`);
-      if (!row.IMPORTE)
-        errorsExcel.push(`Falta IMPORTE en la linea ${index + 1}`);
-      if (Number.isNaN(Number(row.IMPORTE)))
-        errorsExcel.push(`IMPORTE debe ser numerico en la linea ${index + 1}`);
-      return row;
-    });
-
-    return errorsExcel;
-  };
-
-  const onImportExcel = (file: any) => {
-    try {
-      setErrors(null);
-      const fileReader = new FileReader();
-      fileReader.onload = (event) => {
-        try {
-          // eslint-disable-next-line
-          // @ts-ignore
-          const { result } = event.target;
-
-          // Read the entire excel table object in binary stream
-          const workbook = XLSX.read(result, { type: 'binary' });
-
-          let data: any = []; // store the acquired data
-          // Traverse each worksheet for reading (here only the first table is read by default)
-          // eslint-disable-next-line
-          for (const sheet in workbook.Sheets) {
-            if (Object.prototype.hasOwnProperty.call(workbook.Sheets, sheet)) {
-              // Convert excel to json data using the sheet_to_json method
-              data = data.concat(
-                XLSX.utils.sheet_to_json(workbook.Sheets[sheet])
-              );
-              // break; // If you only take the first table, uncomment this line
-            }
-          }
-          if (data.length <= 0) {
-            return setErrors(['La planilla debe tener al menos un registro.']);
-          }
-          const errorsExcel = validateExcel(data);
-          if (errorsExcel.length > 0) {
-            return setErrors(errorsExcel);
-          }
-
-          return setDataExcel(data);
-        } catch (e) {
-          // Here you can throw a related prompt with a file type error incorrect.
-          // setDataError(true);
-          return 0;
-        }
-      };
-      // Open the file in binary mode
-      fileReader.readAsBinaryString(file[0]);
-    } catch (e) {
-      // setDataError(true);
-    }
-  };
-
-  const onDrop = (acceptedFiles: any) => {
-    onImportExcel(acceptedFiles);
-  };
+  const total = balances.reduce((sum, { amount }) => sum + amount, 0);
 
   return (
-    <div className="masive-invoice-card-container">
-      <Card>
-        <div className="masive-invoice-card-title">
-          <Title>Cargue el balance de su perfil de manera masiva</Title>
-        </div>
-        <div className="masive-invoice-card-body">
-          <div className="masive-invoice-card-body-item">
-            <p>
-              {' '}
-              Para ello, vamos a cargar un archivo excel pre-formateado con la
-              informacion.
-            </p>
-            <p>Si no tiene el archivo, puede descargarlo aquí.</p>
+    <main className="form-page">
+      <div className="form-page-content">
+        <button type="button" className="form-page-back" onClick={() => navigate('/')}>
+          ← Volver al inicio
+        </button>
+        <header className="form-page-header">
+          <div>
+            <h1>Importar balance</h1>
+            <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
           </div>
-          <div className="masive-invoice-card-body-item">
-            <Link to="/plantilla_balance.xlsx" target="_blank" download>
-              <Button>
-                Download
-              </Button>
-            </Link>
-          </div>
-          <div className="masive-invoice-card-body-item">
-            <Dropzone
-              onDrop={onImportExcel}
-              // accept="application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            >
-              {({
-                getRootProps,
-                getInputProps,
-                isDragActive,
-                isDragReject,
-              }) => (
-                <>
-                  <LabelValue label="ADJUNTAR ARCHIVO EXCEL" value="" />
-                  <Input
-                    // eslint-disable-next-line
-                    {...getInputProps()}
-                    // eslint-disable-next-line
-                    // @ts-ignore
-                    id="adjuntarPlantilla"
-                    className="inputFileDriver"
-                    type="file"
-                  />
+        </header>
 
-                  <div
-                    className={
-                      isDragActive
-                        ? 'qbk-dragndrop__screen is-active'
-                        : 'qbk-dragndrop__screen'
-                    }
-                    // eslint-disable-next-line
-                    {...getRootProps()}
-                    onChange={onImportExcel}
-                  >
-                    <div className="textoLabel mt-1">
-                      {!isDragActive}
-                      {isDragActive && !isDragReject && 'Soltar y cargar'}
-                      {isDragReject &&
-                        'Archivo no aceptado. Por favor, intenta de nuevo'}
-                    </div>
-                  </div>
-                </>
-              )}
-            </Dropzone>
-          </div>
-        </div>
-        <div className="masive-invoice-card-footer">
-          <SecondaryButton onClick={() => navigate('/')}>
-            VOLVER
-          </SecondaryButton>
-          <Button onClick={createBalances}>AGREGAR BALANCES</Button>
-        </div>
-        {errors && (
-          <ErrorMessage>
+        <section className="form-page-panel import-balance-template">
+          <h2>1. Completá la planilla</h2>
+          <p>
+            Agregá una fila con fecha e importe por cada monto que facturaste por otro medio. El balance
+            cuenta solo los últimos 12 meses.
+          </p>
+          <a className="form-page-secondary" href="/plantilla_balance.xlsx" download>
+            Descargar planilla
+          </a>
+        </section>
+
+        <section className="form-page-panel">
+          <h2>2. Subí la planilla completa</h2>
+          <FileField label="Archivo de Excel" fileName={fileName} accept=".xlsx,.xls" onFile={onFile} />
+        </section>
+
+        {errors.length > 0 && (
+          <div className="form-page-errors" role="alert">
             <ul>
-              {errors.map((errorItem) => (
+              {errors.slice(0, MAX_VISIBLE_ERRORS).map((errorItem) => (
                 <li key={errorItem}>{errorItem}</li>
               ))}
+              {errors.length > MAX_VISIBLE_ERRORS && (
+                <li>Hay más errores para corregir ({errors.length - MAX_VISIBLE_ERRORS}).</li>
+              )}
             </ul>
-          </ErrorMessage>
+          </div>
         )}
-      </Card>
-    </div>
+
+        <footer className="form-page-panel form-page-footer">
+          <div>
+            <span>
+              Total a importar
+              {balances.length > 0 && ` · ${balances.length} ${balances.length === 1 ? 'importe' : 'importes'}`}
+            </span>
+            <strong>{formatCurrency(total)}</strong>
+            <p className="import-balance-note">Se suma a lo que ya tenés cargado.</p>
+          </div>
+          <Button className="form-page-submit" onClick={createBalances} disabled={saving}>
+            {saving ? 'Importando…' : 'Importar balance'}
+          </Button>
+        </footer>
+      </div>
+    </main>
   );
 };
 

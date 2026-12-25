@@ -1,57 +1,40 @@
 
-import Toastify from 'toastify-js';
-import 'toastify-js/src/toastify.css';
+import toast from '../../components/Toast';
 import { User } from '../../store/UserSlice';
 import { Dispatch } from 'redux';
 import { ActionCreatorWithPayload } from '@reduxjs/toolkit';
-import { CuitAccount, setCuitCredentials, unsetCuitAccount } from '../../store/CuitSlice';
+import { CuitAccount, setCuitConnectionError, setCuitCredentials } from '../../store/CuitSlice';
 import { activateUserAccount } from '../../requests/cuitRequests';
+import { isActiveCuit } from '../../store/store';
 
 class SystemAuth {
+  private static closeConnecting = () => {}
 
+  // Si falla la conexión, el CUIT sigue elegido y el inicio explica qué hacer.
+  // Devuelve undefined si, mientras AFIP respondía, se eligió otro CUIT o se cerró la sesión
   static async authenticate(user: User ,profile: CuitAccount, dispatch: Dispatch, setActiveCuitAccount: ActionCreatorWithPayload<{cuit:CuitAccount}>) {
 
     try {
-      Toastify({
-        text: 'Iniciando Sesion...',
-        style: {
-          background: 'green',
-          color: 'white',
-        },
-        position: 'center',
-        duration: 3000,
-      }).showToast();
-      dispatch(setCuitCredentials({sign: '', token: '', tokenExpires: ''}))
-      const loginObject = await activateUserAccount({user, id: profile.id!})
-      if(!loginObject) {
-        throw new Error('No se pudo iniciar sesion, vuelva a intentarlo mas tarde')
-      }
+      // Si se cambia de CUIT antes de que responda AFIP, queda solo el aviso del último
+      SystemAuth.closeConnecting()
+      const closeConnecting = toast.loading('Iniciando sesión…');
+      SystemAuth.closeConnecting = closeConnecting
       dispatch(setActiveCuitAccount({cuit: profile}))
-      dispatch(setCuitCredentials({sign: loginObject.sign, token: loginObject.token, tokenExpires: loginObject.expirationTime}))
+      dispatch(setCuitCredentials({sign: '', token: '', tokenExpires: ''}))
+      const loginObject = await activateUserAccount({user, id: profile.id!}).finally(closeConnecting)
+      if(!isActiveCuit(profile.id)) return
+      if(!loginObject) {
+        throw new Error('No se pudo iniciar sesión. Volvé a intentarlo más tarde')
+      }
+      // Los que se conectan por delegación no reciben token: solo hasta cuándo vale la conexión
+      dispatch(setCuitCredentials({sign: loginObject.sign || '', token: loginObject.token || '', tokenExpires: loginObject.expirationTime}))
  
-      Toastify({
-        text: 'Sesion Iniciada',
-        style: {
-          background: 'green',
-          color: 'white',
-        },
-        position: 'center',
-        duration: 3000,
-      }).showToast();
+      toast.success('Sesión iniciada');
       return profile;
     } catch (err: any) {
-
-      Toastify({
-        text: err.message,
-        style: {
-          background: 'red',
-          color: 'white',
-        },
-        position: 'center',
-        duration: 3000,
-      }).showToast();
-      dispatch(unsetCuitAccount())
-      throw new Error(err.message);
+      if(!isActiveCuit(profile.id)) return
+      dispatch(setCuitConnectionError({error: err.message}))
+      return profile
     }
   }
 }

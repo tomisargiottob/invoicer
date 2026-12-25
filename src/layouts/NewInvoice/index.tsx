@@ -1,20 +1,17 @@
-import './index.css';
+import '../../components/FormPage/index.css';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import Toastify from 'toastify-js';
+import { useLocation, useNavigate } from 'react-router-dom';
+import toast from '../../components/Toast';
 import Button from '../../components/Button';
-import Card from '../../components/Card';
 import ErrorMessage from '../../components/ErrorMessage';
+import DateField from '../../components/DateField';
 import Input from '../../components/Input';
-import SecondaryButton from '../../components/SecondaryButton';
-import Title from '../../components/Title';
-import LabelValue from '../../components/LabelValue';
-import Select, { ISelectItemProps } from '../../components/Select';
 import ValidationException from '../../class/Invoice/Exceptions/ValidationException';
 import Invoice from '../../class/Invoice/Invoice';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
-import 'toastify-js/src/toastify.css';
-import InvoiceTypes, { InvoiceTypeMessage } from '../../class/Invoice/types/InvoiceTypes';
+import InvoiceTypes, { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
+import { CUIT_DOCUMENT_TYPE, DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE, FINAL_CONSUMER_RECIPIENT } from '../../class/Invoice/types/DocumentTypes';
+import { allowsFinalConsumer, getDefaultVatCondition, getVatConditions, isVatConditionAllowed } from '../../class/Invoice/types/VatConditions';
 import React from 'react'
 import { useAppSelector } from '../../store/store';
 import { createInvoice, getInvoices, getNextInvoiceNumber } from '../../requests/invoiceRequests';
@@ -22,25 +19,33 @@ import { setCuitBalances, setCuitInvoices } from '../../store/CuitSlice';
 import { useDispatch } from 'react-redux';
 import { getBalances } from '../../requests/balanceRequests';
 import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/RegisterTypes';
-import { InvoiceItem } from '../../class/Invoice/interface/IInvoice';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import ItemCreation from './ItemCreation';
+import { getArgentineToday } from '../../utils/utils';
+import { InvoiceDraft } from '../../requests/salesRequests';
+import { salesChannelNames } from '../../class/Invoice/types/SalesChannels';
 
 const NewInvoice = () => {
   const navigate = useNavigate();
+  // Datos de una venta, si se llegó desde esa pantalla
+  const { draft, missing = [] }: { draft?: InvoiceDraft, missing?: string[] } = useLocation().state || {};
+  const returnPath = draft ? '/sales' : '/';
   const [number, setNumber] = useState(0);
-  const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(null)
-  const [date, setDate] = useState<Date>();
-  const [destinatary, setDestinatary] = useState('');
-  const [destinataryDocumentType, setDestinataryDocumentType] =
-    useState<ISelectItemProps | null>(null);
-  const [destinataryDocument, setDestinataryDocument] = useState('');
+  const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(draft?.invoiceType || null)
+  const [date, setDate] = useState<Date>(getArgentineToday);
+  const [destinatary, setDestinatary] = useState(draft?.destinatary || '');
+  const [destinataryDocumentType, setDestinataryDocumentType] = useState(draft?.destinataryDocumentType || '');
+  const [destinataryDocument, setDestinataryDocument] = useState(draft?.destinataryDocument || '');
+  const [destinataryVatCondition, setDestinataryVatCondition] = useState<number | undefined>(draft?.destinataryVatCondition);
+  const [mailTo, setMailTo] = useState('');
   const [errors, setErrors] = useState<Array<string> | null>(null);
   const [disabled, setDisabled] = useState(false);
   const cuit = useAppSelector((state) => state.cuit)
+  const isFinalConsumer = destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE
+  // Lo que se muestra es lo que se envía. Lo escrito a mano se conserva por si cambia de opción
+  const recipient = isFinalConsumer ? FINAL_CONSUMER_RECIPIENT : { destinatary, destinataryDocument }
 
-  const [items, setItems] = useState<any[]>([{
+  // Copia los ítems: ItemCreation los modifica
+  const [items, setItems] = useState<any[]>(draft?.items.map((item, id) => ({ ...item, id })) || [{
     id: 0,
     description: '',
     iva: cuit.vat || 0,
@@ -65,15 +70,7 @@ const NewInvoice = () => {
           );
         }
       } catch (err: any) {
-        Toastify({
-          text: err.message,
-          style: {
-            background: 'red',
-            color: 'white',
-          },
-          position: 'center',
-          duration: 3000,
-        }).showToast();
+        toast.error(err.message);
         console.error(err);
       }
     };
@@ -81,6 +78,14 @@ const NewInvoice = () => {
       searchInvoiceNumber();
     }
   }, [invoiceType]);
+
+  useEffect(() => {
+    if (isFinalConsumer && invoiceType && !allowsFinalConsumer(invoiceType)) setDestinataryDocumentType('')
+    // Conserva lo elegido si sigue siendo válido para el tipo de factura
+    setDestinataryVatCondition((current) => isVatConditionAllowed(current, invoiceType)
+      ? current
+      : getDefaultVatCondition(destinataryDocumentType, invoiceType))
+  }, [invoiceType])
 
   const invoiceTotal = useMemo(() => {
     return items.reduce((total, item) => {
@@ -94,20 +99,25 @@ const NewInvoice = () => {
       setDisabled(true);
       const invoice = new Invoice({
         number,
-        date: date || new Date(),
-        destinatary,
-        destinataryDocument,
-        destinataryDocumentType: String(destinataryDocumentType?.value),
+        date,
+        ...recipient,
+        destinataryDocumentType,
         destinataryAddress: '',
+        destinataryVatCondition,
         items,
         invoiceType: invoiceType!,
         status: StatusTypes.PENDING,
+        saleOrder: draft?.saleOrder,
+        mailTo: mailTo.trim() || undefined,
         version: 'v2'
       });
 
-      await createInvoice({user, cuit: cuit.id, invoice})
+      const { mailError } = await createInvoice({user, cuit: cuit.id, invoice})
       setDisabled(false)
-      navigate('/');
+      navigate(returnPath);
+      if (mailError) {
+        toast.error(mailError);
+      }
       const response = await getInvoices({ user, cuit: cuit.id })
       dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count}))
       const balances = await getBalances({user, cuit: cuit.id})
@@ -116,124 +126,154 @@ const NewInvoice = () => {
       setDisabled(false)
       if (error instanceof ValidationException) {
         setErrors(error.getDetailedErrors());
-      } else if(error.response.data.message){
-        setErrors([error.response.data.message])
+      } else {
+        // Sin respuesta no se sabe si AFIP la emitió
+        setErrors([error.response?.data?.message || 'No pudimos confirmar si la factura se emitió. Revisá la lista antes de volver a intentarlo.'])
       }
     }
   };
-
   return (
-    <div className="new-invoice-card-container">
-      <Card>
-        <div className="new-invoice-card-title">
-          <Title>Crea una nueva Factura</Title>
-        </div>
-        <div className="new-invoice-card-body">
-          <div className="new-invoice-card-body-item">
-            <LabelValue
-              label="FACTURA N°"
-              value={number.toString().padStart(8, '0')}
-              containerStyle={{ width: '20%' }}
+    <main className="form-page">
+      <div className="form-page-content">
+        <button type="button" className="form-page-back" onClick={() => navigate(returnPath)}>
+          ← {draft ? 'Volver a las ventas' : 'Volver a facturas'}
+        </button>
+        <header className="form-page-header">
+          <div>
+            <h1>Nueva factura</h1>
+            <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
+            {draft && <p>Venta #{draft.saleOrder.number} de {salesChannelNames[draft.saleOrder.channel]}</p>}
+          </div>
+          <p className="form-page-number">
+            Factura N° <strong>{number ? number.toString().padStart(8, '0') : '—'}</strong>
+          </p>
+        </header>
+
+        {missing.length > 0 && (
+          <section className="form-page-panel">
+            <h2>Para completar</h2>
+            <ul style={{ margin: 0, paddingLeft: 20 }}>
+              {missing.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </section>
+        )}
+
+        <section className="form-page-panel">
+          <h2>Comprobante</h2>
+          <div className="form-page-fields">
+            {cuit.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO ? (
+              <label className="input-container">
+                <span className="input-label">Tipo</span>
+                <select
+                  className="input"
+                  value={invoiceType || ''}
+                  onChange={(event) => setInvoiceType(event.target.value as InvoiceTypes)}
+                >
+                  <option value="" disabled>Elegí un tipo</option>
+                  <option value={InvoiceTypes.A}>Factura A</option>
+                  <option value={InvoiceTypes.B}>Factura B</option>
+                </select>
+              </label>
+            ) : (
+              <Input label="Tipo" value={invoiceTypeLabel(InvoiceTypes.C)} readOnly />
+            )}
+            <DateField
+              label="Fecha"
+              value={date.toISOString().substring(0, 10)}
+              onChange={(value) => setDate(new Date(value))}
             />
-            { cuit.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO ? <Select
-                label="TIPO"
-                items={[
-                  { value: InvoiceTypes.A, message: 'Factura A' },
-                  { value: InvoiceTypes.B, message: 'Factura B' },
-                ]}
-                containerStyle={{ width: '20%' }}
-                onSelect={(selected: ISelectItemProps) => {
-                  setInvoiceType(selected.value as InvoiceTypes);
+          </div>
+        </section>
+
+        <section className="form-page-panel">
+          <h2>Destinatario</h2>
+          <div className="form-page-fields">
+            <Input
+              label="Nombre o razón social"
+              containerStyle={{ gridColumn: '1 / -1' }}
+              onChange={(event) => setDestinatary(event.target.value)}
+              value={recipient.destinatary}
+              disabled={isFinalConsumer}
+            />
+            <label className="input-container">
+              <span className="input-label">Tipo de documento</span>
+              <select
+                className="input"
+                value={destinataryDocumentType}
+                onChange={(event) => {
+                  setDestinataryDocumentType(event.target.value)
+                  // Al pasar de DNI a CUIT no puede quedar "Consumidor Final" sin que lo elijan
+                  setDestinataryVatCondition(getDefaultVatCondition(event.target.value, invoiceType))
                 }}
               >
-              {invoiceType ? InvoiceTypeMessage(
-                invoiceType
-              ) : 'SELECCIONAR'}
-            </Select> :
-            <LabelValue
-              label="TIPO"
-              value={InvoiceTypeMessage(
-                InvoiceTypes.C
-              )}
-              containerStyle={{ width: '20%' }}
-            />
-            }
+                <option value="" disabled>Elegí un tipo</option>
+                <option value={DNI_DOCUMENT_TYPE}>DNI</option>
+                <option value={CUIT_DOCUMENT_TYPE}>CUIT</option>
+                {(!invoiceType || allowsFinalConsumer(invoiceType)) && (
+                  <option value={FINAL_CONSUMER_DOCUMENT_TYPE}>Consumidor Final</option>
+                )}
+              </select>
+            </label>
             <Input
-              label="FECHA"
-              containerStyle={{ width: '80%' }}
-              type="date"
-              onChange={(event) => {
-                const dateInput = new Date(event.target.value);
-                setDate(dateInput);
-              }}
+              label="Número de documento"
+              onChange={(event) => setDestinataryDocument(event.target.value)}
+              value={recipient.destinataryDocument}
+              disabled={isFinalConsumer}
+            />
+            <label className="input-container" style={{ gridColumn: '1 / -1' }}>
+              <span className="input-label">Condición frente al IVA</span>
+              <select
+                className="input"
+                value={destinataryVatCondition || ''}
+                disabled={!invoiceType || isFinalConsumer}
+                onChange={(event) => setDestinataryVatCondition(Number(event.target.value))}
+              >
+                <option value="" disabled>
+                  {invoiceType ? 'Elegí una condición' : 'Elegí primero el tipo de factura'}
+                </option>
+                {getVatConditions(invoiceType).map(({ code, label }) => (
+                  <option key={code} value={code}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <Input
+              label="Correo del cliente (opcional)"
+              type="email"
+              placeholder="cliente@ejemplo.com"
+              containerStyle={{ gridColumn: '1 / -1' }}
+              onChange={(event) => setMailTo(event.target.value)}
+              value={mailTo}
             />
           </div>
-          <div className="new-invoice-card-body-item">
-            <LabelValue
-              label="EMISOR"
-              containerStyle={{ width: '30%' }}
-              value={`${
-                cuit.fullname
-              } ( ${
-                cuit.cuit
-              })`}
-            />
-            <Input
-              label="DESTINATARIO"
-              containerStyle={{ width: '65%' }}
-              onChange={(event) => {
-                setDestinatary(event.target.value);
-              }}
-              value={destinatary}
-            />
-          </div>
-          <div className="new-invoice-card-body-item">
-            <Select
-              label="TIPO DE DOCUMENTO"
-              items={[
-                { value: '96', message: 'DNI' },
-                { value: '80', message: 'CUIT' },
-              ]}
-              containerStyle={{ width: '20%' }}
-              onSelect={(selected: ISelectItemProps) => {
-                setDestinataryDocumentType(selected);
-              }}
-            >
-              {destinataryDocumentType?.message || 'SELECCIONAR'}
-            </Select>
-            <Input
-              label="DOCUMENTO DESTINATARIO"
-              containerStyle={{ width: '45%' }}
-              onChange={(event) => {
-                setDestinataryDocument(event.target.value);
-              }}
-              value={destinataryDocument}
-            />
-            <LabelValue
-              label='Total Factura'
-              value={`${invoiceTotal.toLocaleString()} $` }
-              containerStyle={{width: '15%', marginLeft: '50px'}}
-            />
-          </div>
+          <p className="form-page-hint">Si lo completás, le enviamos la factura en PDF cuando AFIP la apruebe.</p>
+        </section>
+
+        <section className="form-page-panel">
+          <h2>Ítems</h2>
           <ItemCreation items={items} setItems={setItems}></ItemCreation>
-        </div>
-        <div className="new-invoice-card-footer">
-          <SecondaryButton onClick={() => navigate('/')}>
-            VOLVER
-          </SecondaryButton>
-          <Button onClick={addInvoice} disabled={disabled}>CREAR FACTURA</Button>
-        </div>
+        </section>
+
         {errors && (
-          <ErrorMessage>
+          <div className="form-page-errors" role="alert">
             <ul>
-              {errors.map((errorItem) => (
+              {Array.from(new Set(errors)).map((errorItem) => (
                 <li key={errorItem}>{errorItem}</li>
               ))}
             </ul>
-          </ErrorMessage>
+          </div>
         )}
-      </Card>
-    </div>
+
+        <footer className="form-page-panel form-page-footer">
+          <div>
+            <span>Total de la factura</span>
+            <strong>$ {invoiceTotal.toLocaleString('es-AR')}</strong>
+          </div>
+          <Button className="form-page-submit" onClick={addInvoice} disabled={disabled}>
+            {disabled ? 'Creando…' : 'Crear factura'}
+          </Button>
+        </footer>
+      </div>
+    </main>
   );
 };
 

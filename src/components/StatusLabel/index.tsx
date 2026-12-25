@@ -5,8 +5,15 @@ interface IStatusLabel {
   status?: StatusTypes;
 }
 
+const labels: Record<StatusTypes, string> = {
+  PENDING: 'Pendiente',
+  PROCESSING: 'Procesando',
+  PROCESSED: 'Procesada',
+  REJECTED: 'Rechazada',
+};
+
 const StatusLabel = ({ status }: IStatusLabel) => {
-  return <div className={`status-label status-label-${status}`}>{status}</div>;
+  return <div className={`status-label status-label-${status}`}>{status && labels[status]}</div>;
 };
 
 export default StatusLabel;

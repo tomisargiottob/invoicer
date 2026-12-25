@@ -1,0 +1,57 @@
+.invoice-design-text {
+  color: #667085;
+  line-height: 1.5;
+}
+
+.invoice-design-logo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+
+.invoice-design-logo-preview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 96px;
+}
+
+.invoice-design-logo-preview img {
+  max-width: 200px;
+  max-height: 96px;
+  min-width: 0;
+}
+
+.invoice-design-remove {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #b42318;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.form-page .input.invoice-design-note {
+  height: 112px;
+  padding: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.invoice-design .form-page-secondary {
+  cursor: pointer;
+}
+
+.invoice-design .form-page-secondary:disabled {
+  border-color: #e4e9f0;
+  color: #98a2b3;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .invoice-design-logo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

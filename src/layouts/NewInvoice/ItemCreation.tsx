@@ -1,12 +1,10 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { InvoiceItem } from "../../class/Invoice/interface/IInvoice"
 import Input from "../../components/Input"
-import LabelValue from "../../components/LabelValue"
-import Select, { ISelectItemProps } from "../../components/Select"
 import { faTrash } from "@fortawesome/free-solid-svg-icons"
-import SecondaryButton from "../../components/SecondaryButton"
 import { Dispatch, SetStateAction, useEffect } from "react"
 import { useAppSelector } from "../../store/store"
+import "./ItemCreation.css"
 
 const ItemCreation = ({items, setItems}: {items: InvoiceItem[], setItems: Dispatch<SetStateAction<any>>}) => {
     const cuit = useAppSelector((state) => state.cuit)
@@ -45,74 +43,75 @@ const ItemCreation = ({items, setItems}: {items: InvoiceItem[], setItems: Dispat
         setItems(itemsCopy)
       }
     
+    const formatAmount = (value: number) => `$ ${(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`
+
+    const ivaRates = ['27', '21', '10.5', '5', '2.5', '0']
+
     return (
-        <div className="new-invoice-card-body-item amount-section">
+        <div className="invoice-items">
         {items.map((item, idx) => {
-          return (<div className="invoice-item">
+          const total = (item.units || 0) * (item.unitValue || 0)
+          const iva = String(item.iva ?? 0)
+          // El precio unitario incluye IVA, igual que en el cálculo que el servidor envía a AFIP
+          const ivaAmount = total * Number(iva) / (100 + Number(iva))
+          return (<div className="invoice-items-row" key={idx}>
             <Input
-              label="DESCRIPCION"
-              containerStyle={{ width: '50%' }}
+              label="Descripción"
+              containerStyle={{ gridColumn: '1 / -1' }}
               onChange={(e) => {
                 handleItemChange(idx, 'description', e.target.value)
               }}
               value={item.description}
             />
             <Input
-              label="UNIDADES"
-              containerStyle={{ width: '10%' }}
+              label="Unidades"
               type="number"
               onChange={(e) => {
                 handleItemChange(idx, 'units', e.target.value)
               }}
-              value={String(item.units)}
+              placeholder="0"
+              value={item.units ? String(item.units) : ''}
             />
             <Input
-              label="VALOR UNITARIO"
-              containerStyle={{ width: '15%' }}
+              label="Valor unitario"
               type="number"
               onChange={(e) => {
                 handleItemChange(idx, 'unitValue', e.target.value)
               }}
-              value={String(item.unitValue)}
+              placeholder="0"
+              value={item.unitValue ? String(item.unitValue) : ''}
             />
-            <Select
-              label="IVA"
-              items={[
-                { value: '27', message: '27%' },
-                { value: '21', message: '21%' },
-                { value: '10.5', message: '10.5%' },
-                { value: '5', message: '5%' },
-                { value: '2.5', message: '2.5%' },
-                { value: '0', message: '0%' },
-              ]}
-              containerStyle={{ width: '15%', marginLeft: '0px' }}
-              onSelect={(selected: ISelectItemProps) => {
-                handleItemChange(idx, 'iva', selected.value)
-              }}
-            >
-              {item.iva ? `${item.iva}%` : 'SELECCIONAR'}
-            </Select>
-            <LabelValue
-              label='MONTO IVA'
-              value={isNaN(item.iva as number) ? '0 $' : `${((item.units || 0) * (item.unitValue || 0) * ( 1 - +item.iva!/100 ) * +item.iva!/100).toLocaleString()} $` }
-              containerStyle={{width: '20%'}}
-            />
-            <LabelValue
-              label='Total'
-              value={`${((item.units || 0) * (item.unitValue || 0)).toLocaleString()} $` }
-              containerStyle={{width: '15%'}}
-            />  
-            <button className="remove-item" onClick={()=>handleRemoveItem(idx)}>
+            <label className="input-container">
+              <span className="input-label">IVA</span>
+              <select
+                className="input"
+                value={iva}
+                onChange={(e) => handleItemChange(idx, 'iva', e.target.value)}
+              >
+                {ivaRates.map((rate) => (
+                  <option key={rate} value={rate}>{rate.replace('.', ',')}%</option>
+                ))}
+                {/* La importación desde Excel puede traer "Exento" o "No gravado" */}
+                {!ivaRates.includes(iva) && <option value={iva}>{iva}</option>}
+              </select>
+            </label>
+            <div className="invoice-items-amount">
+              <span>Monto IVA</span>
+              <strong>{formatAmount(ivaAmount)}</strong>
+            </div>
+            <div className="invoice-items-amount">
+              <span>Total</span>
+              <strong>{formatAmount(total)}</strong>
+            </div>
+            <button type="button" className="invoice-items-remove" aria-label={`Eliminar ítem ${idx + 1}`} onClick={()=>handleRemoveItem(idx)}>
               <FontAwesomeIcon icon={faTrash}/>
             </button>
-          </ div>)
+          </div>)
         })}
-        <div className="new-invoice-card-footer add-item">
-            <SecondaryButton onClick={handleAddItem}>
-              Agregar Item
-            </SecondaryButton>
+          <button type="button" className="invoice-items-add" onClick={handleAddItem}>
+            + Agregar ítem
+          </button>
         </div>
-      </div>
     )
 }
 

@@ -11,6 +11,9 @@ export const InvoiceTypeMessage = (type: InvoiceTypes) => {
   return type.includes('NOTA') ? type : `FACTURA_${type}`;
 };
 
+export const invoiceTypeLabel = (type: InvoiceTypes) =>
+  type.startsWith('NOTA') ? `Nota de crédito ${type.slice(-1)}` : `Factura ${type}`;
+
 export const AllowedVats = [0, 10.5, 21, 27, 5, 2.5]
 
 export default InvoiceTypes;

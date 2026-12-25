@@ -1,41 +1,65 @@
 .cuit-selection-container {
-    height: 80vh;
+    min-height: 70vh;
     display: grid;
     justify-content: center;
     align-items: center;
+    padding: 24px;
 }
 
 .cuit-selection-section {
-    max-width: 400px;
+    box-sizing: border-box;
+    width: min(440px, calc(100vw - 32px));
+    padding: 32px 24px;
+    background: #fff;
+    border: 1px solid #e4e9f0;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(20, 40, 80, 0.08);
+    color: #172033;
 }
-h3 {
+.cuit-selection-section h2 {
+    margin: 0 0 20px;
+    font-size: 20px;
     text-align: center;
-    max-width: 300px;
+}
+.cuit-selection-section .input {
+    font-family: inherit;
+    font-weight: 500;
 }
 .cuit-selection-options{
     max-height: 400px;
     overflow-y: auto;
 }
 .cuit-selection-account{
-    padding: 10px;
-    text-align: center;
-    background-color: white;
-    margin: 0 auto;
-    margin-bottom: 5px;
-    border-radius: 5px;
-    cursor: pointer;
-    width: 90%;
+    width: 100%;
+    padding: 12px 16px;
+    margin-bottom: 8px;
     display: flex;
     flex-direction: column;
+    gap: 4px;
+    text-align: left;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #172033;
+    background: #fff;
+    border: 1px solid #e4e9f0;
+    border-radius: 8px;
+    cursor: pointer;
 }
-.cuit-selection-account:hover{
-    background-color: #0D658B;
-    color: white
+.cuit-selection-account span + span {
+    font-size: 13px;
+    font-weight: 500;
+    color: #667085;
+}
+.cuit-selection-account:hover,
+.cuit-selection-account:focus-visible{
+    border-color: #0d658b;
+    background: #f4f7fa;
+    outline: 0;
 }
 
 .filter-message{
-    max-width: 250px;
-    font-size: 12px;
-    margin: 0 auto;
+    font-size: 13px;
     text-align: center;
+    color: #667085;
 }
