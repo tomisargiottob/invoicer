@@ -4,7 +4,6 @@ import App from './App'
 import { ConfigProvider } from 'antd'
 import esES from 'antd/locale/es_ES'
 import './index.css'
-import 'toastify-js/src/toastify.css';
 import { store } from './store/store'
 import { Provider } from 'react-redux'
 //@ts-ignore

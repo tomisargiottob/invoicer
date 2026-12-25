@@ -10,8 +10,7 @@ import { useAppSelector } from '../../store/store';
 import {  CuitAccountInput } from '../../store/CuitSlice';
 import { useDispatch } from 'react-redux';
 import { setUserCuitAccounts } from '../../store/UserSlice';
-import Toastify from 'toastify-js';
-import 'toastify-js/src/toastify.css';
+import toast from '../../components/Toast';
 import { RegisterTypes } from '../../class/Profile/types/RegisterTypes';
 import { AllowedVats } from '../../class/Invoice/types/InvoiceTypes';
 import { getWhatsAppUrl } from '../../utils/whatsapp';
@@ -85,15 +84,7 @@ const NewProfile = () => {
       const cuits = await getUserCuits({user})
       dispatch(setUserCuitAccounts({cuitAccounts: cuits}))
       navigate('/');
-      Toastify({
-        text: 'El CUIT se agregó. Elegilo para ver cómo sigue la conexión con ARCA.',
-        style: {
-          background: 'green',
-          color: 'white',
-        },
-        position: 'center',
-        duration: 6000,
-      }).showToast();
+      toast.success('El CUIT se agregó. Elegilo para ver cómo sigue la conexión con ARCA.');
     } catch (error: any) {
       console.log(error)
       setSaving(false)

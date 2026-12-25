@@ -3,7 +3,7 @@ import './index.css';
 import { FormEvent, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import Toastify from 'toastify-js';
+import toast from '../../components/Toast';
 import FileField from '../../components/FileField';
 import Input from '../../components/Input';
 import Navbar from '../../components/Navbar';
@@ -69,12 +69,7 @@ const InvoiceDesign = () => {
     setSaving(true);
     try {
       await updateInvoiceDesign({ user, id: cuitId, design: design! });
-      Toastify({
-        text: 'El diseño se guardó',
-        style: { background: 'green', color: 'white' },
-        position: 'center',
-        duration: 3000,
-      }).showToast();
+      toast.success('El diseño se guardó');
     } catch (err) {
       if (isActiveCuit(cuitId)) setError((err as Error).message);
     } finally {

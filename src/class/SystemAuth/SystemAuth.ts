@@ -1,6 +1,5 @@
 
-import Toastify from 'toastify-js';
-import 'toastify-js/src/toastify.css';
+import toast from '../../components/Toast';
 import { User } from '../../store/UserSlice';
 import { Dispatch } from 'redux';
 import { ActionCreatorWithPayload } from '@reduxjs/toolkit';
@@ -9,43 +8,28 @@ import { activateUserAccount } from '../../requests/cuitRequests';
 import { isActiveCuit } from '../../store/store';
 
 class SystemAuth {
+  private static closeConnecting = () => {}
 
   // Si falla un CUIT que se conecta por delegación, sigue elegido y el inicio explica qué falta.
   // Devuelve undefined si, mientras AFIP respondía, se eligió otro CUIT o se cerró la sesión
   static async authenticate(user: User ,profile: CuitAccount, dispatch: Dispatch, setActiveCuitAccount: ActionCreatorWithPayload<{cuit:CuitAccount}>) {
 
     try {
-      // Abajo, para no tapar el selector de CUIT de la barra
-      Toastify({
-        text: 'Iniciando Sesion...',
-        style: {
-          background: 'green',
-          color: 'white',
-        },
-        gravity: 'bottom',
-        position: 'center',
-        duration: 3000,
-      }).showToast();
+      // Si se cambia de CUIT antes de que responda AFIP, queda solo el aviso del último
+      SystemAuth.closeConnecting()
+      const closeConnecting = toast.loading('Iniciando sesión…');
+      SystemAuth.closeConnecting = closeConnecting
       dispatch(setActiveCuitAccount({cuit: profile}))
       dispatch(setCuitCredentials({sign: '', token: '', tokenExpires: ''}))
-      const loginObject = await activateUserAccount({user, id: profile.id!})
+      const loginObject = await activateUserAccount({user, id: profile.id!}).finally(closeConnecting)
       if(!isActiveCuit(profile.id)) return
       if(!loginObject) {
-        throw new Error('No se pudo iniciar sesion, vuelva a intentarlo mas tarde')
+        throw new Error('No se pudo iniciar sesión. Volvé a intentarlo más tarde')
       }
       // Los que se conectan por delegación no reciben token: solo hasta cuándo vale la conexión
       dispatch(setCuitCredentials({sign: loginObject.sign || '', token: loginObject.token || '', tokenExpires: loginObject.expirationTime}))
  
-      Toastify({
-        text: 'Sesion Iniciada',
-        style: {
-          background: 'green',
-          color: 'white',
-        },
-        gravity: 'bottom',
-        position: 'center',
-        duration: 3000,
-      }).showToast();
+      toast.success('Sesión iniciada');
       return profile;
     } catch (err: any) {
       if(!isActiveCuit(profile.id)) return
@@ -54,16 +38,7 @@ class SystemAuth {
         return profile
       }
 
-      Toastify({
-        text: err.message,
-        style: {
-          background: 'red',
-          color: 'white',
-        },
-        gravity: 'bottom',
-        position: 'center',
-        duration: 3000,
-      }).showToast();
+      toast.error(err.message);
       dispatch(unsetCuitAccount())
       throw new Error(err.message);
     }

@@ -1,7 +1,8 @@
-import { Button, Form, message, Input } from "antd";
+import { Button, Form, Input } from "antd";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
+import toast from "../../components/Toast";
 import { getErrorMessage, getLoginDestination, login, register, RegisterValues, toUser } from "../../requests/userRequest";
 import { setUser } from "../../store/UserSlice";
 import { useDispatch } from "react-redux";
@@ -28,7 +29,7 @@ function Register() {
     try {
       await register({ name, organization, email, password });
     } catch (error) {
-      message.error(getErrorMessage(error, "No se pudo crear la cuenta"));
+      toast.error(getErrorMessage(error, "No se pudo crear la cuenta"));
       setLoading(false);
       return;
     }
@@ -37,11 +38,11 @@ function Register() {
       const response = await login({ email, password });
       localStorage.setItem("logged_user", response.token);
       dispatch(setUser({ user: toUser(response) }));
-      message.success("Cuenta creada. ¡Bienvenido a Facturama!");
+      toast.success("Cuenta creada. ¡Bienvenido a Facturama!");
       navigate(getLoginDestination(location.state));
     } catch (error) {
       // La cuenta ya existe: solo falló el inicio de sesión automático.
-      message.warning("Cuenta creada. Iniciá sesión para continuar");
+      toast.warning("Cuenta creada. Iniciá sesión para continuar");
       navigate("/login", { state: location.state });
     }
   };

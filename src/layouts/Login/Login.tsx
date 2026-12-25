@@ -1,7 +1,8 @@
-import { Button, Form, message, Input } from "antd";
+import { Button, Form, Input } from "antd";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/AuthLayout";
+import toast from "../../components/Toast";
 import { setUser } from "../../store/UserSlice";
 import { useDispatch } from 'react-redux'
 import { getErrorMessage, getLoginDestination, login, toUser } from "../../requests/userRequest";
@@ -21,11 +22,11 @@ function Login() {
       );
       dispatch(setUser({user: toUser(response)}))
       setLoading(false);
-      message.success("Sesión iniciada");
+      toast.success("Sesión iniciada");
       navigate(getLoginDestination(location.state));
     } catch (error) {
       setLoading(false);
-      message.error(getErrorMessage(error, "No se pudo iniciar sesión"));
+      toast.error(getErrorMessage(error, "No se pudo iniciar sesión"));
     }
   };
 

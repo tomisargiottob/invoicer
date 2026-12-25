@@ -2,8 +2,7 @@ import '../../components/FormPage/index.css';
 import './index.css';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Toastify from 'toastify-js';
-import 'toastify-js/src/toastify.css';
+import toast from '../../components/Toast';
 import * as XLSX from 'xlsx';
 import Button from '../../components/Button';
 import FileField from '../../components/FileField';
@@ -88,15 +87,7 @@ const ImportBalance = () => {
       await importBalances(balances, cuit.id, user);
       // El inicio vuelve a pedir el balance al montarse
       navigate('/');
-      Toastify({
-        text: 'El balance se importó correctamente',
-        style: {
-          background: 'green',
-          color: 'white',
-        },
-        position: 'center',
-        duration: 3000,
-      }).showToast();
+      toast.success('El balance se importó correctamente');
     } catch (error: any) {
       console.error(error);
       setSaving(false);

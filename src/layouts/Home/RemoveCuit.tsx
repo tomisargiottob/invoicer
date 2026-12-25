@@ -1,7 +1,7 @@
 import '../../components/FormPage/index.css';
 import { useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import Toastify from 'toastify-js';
+import toast from '../../components/Toast';
 import { removeCuit } from '../../requests/cuitRequests';
 import { CuitAccount, unsetCuitAccount } from '../../store/CuitSlice';
 import { useAppSelector } from '../../store/store';
@@ -33,15 +33,7 @@ const RemoveCuit = ({ cuit }: { cuit: CuitAccount }) => {
     dispatch(setUserCuitAccounts({ cuitAccounts: user.cuitAccounts.filter(({ id }) => id !== cuit.id) }));
     // Sin CUIT activo, el inicio vuelve a la selección de CUIT
     dispatch(unsetCuitAccount());
-    Toastify({
-      text: 'El CUIT se eliminó',
-      style: {
-        background: 'green',
-        color: 'white',
-      },
-      position: 'center',
-      duration: 3000,
-    }).showToast();
+    toast.success('El CUIT se eliminó');
   };
 
   return (

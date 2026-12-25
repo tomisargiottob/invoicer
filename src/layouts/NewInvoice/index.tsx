@@ -1,7 +1,7 @@
 import '../../components/FormPage/index.css';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import Toastify from 'toastify-js';
+import toast from '../../components/Toast';
 import Button from '../../components/Button';
 import ErrorMessage from '../../components/ErrorMessage';
 import DateField from '../../components/DateField';
@@ -9,7 +9,6 @@ import Input from '../../components/Input';
 import ValidationException from '../../class/Invoice/Exceptions/ValidationException';
 import Invoice from '../../class/Invoice/Invoice';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
-import 'toastify-js/src/toastify.css';
 import InvoiceTypes, { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import { CUIT_DOCUMENT_TYPE, DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE, FINAL_CONSUMER_RECIPIENT } from '../../class/Invoice/types/DocumentTypes';
 import { allowsFinalConsumer, getDefaultVatCondition, getVatConditions, isVatConditionAllowed } from '../../class/Invoice/types/VatConditions';
@@ -71,15 +70,7 @@ const NewInvoice = () => {
           );
         }
       } catch (err: any) {
-        Toastify({
-          text: err.message,
-          style: {
-            background: 'red',
-            color: 'white',
-          },
-          position: 'center',
-          duration: 3000,
-        }).showToast();
+        toast.error(err.message);
         console.error(err);
       }
     };
@@ -125,15 +116,7 @@ const NewInvoice = () => {
       setDisabled(false)
       navigate(returnPath);
       if (mailError) {
-        Toastify({
-          text: mailError,
-          style: {
-            background: 'red',
-            color: 'white',
-          },
-          position: 'center',
-          duration: 8000,
-        }).showToast();
+        toast.error(mailError);
       }
       const response = await getInvoices({ user, cuit: cuit.id })
       dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count}))

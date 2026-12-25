@@ -34,6 +34,7 @@ Criterios para toda pantalla nueva o rediseñada. La referencia son Login/Regist
 - **Sin textos técnicos.** Nada de enums ni claves internas en pantalla (`PROCESSED`, `FACTURA_C`).
 - **Todo lo clickeable es un `<button>` o un `<a>`**, con foco visible. Si solo tiene un ícono, lleva `aria-label`.
 - **Los estados vacíos explican qué hacer.**
+- **Las notificaciones salen de `src/components/Toast`** (`toast.success`, `error`, `warning`, `loading`). No se usa `Toastify` directo ni `message` de antd.
 
 ### Formularios
 

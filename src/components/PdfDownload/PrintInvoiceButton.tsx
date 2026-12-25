@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { jsPDF } from 'jspdf';
-import Toastify from 'toastify-js';
+import toast from '../Toast';
 import { faPrint, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Invoice from '../../class/Invoice/Invoice';
@@ -88,12 +88,7 @@ const PrintInvoiceButton = ({ invoice, cuit, className, iconOnly }: PrintInvoice
         : downloadInvoice(invoice as Invoice, cuit, user));
     } catch (err) {
       console.error(err);
-      Toastify({
-        text: 'No se pudo generar el PDF. Intentá de nuevo',
-        style: { background: '#b42318', color: 'white' },
-        position: 'center',
-        duration: 3000,
-      }).showToast();
+      toast.error('No se pudo generar el PDF. Intentá de nuevo');
     } finally {
       setPrinting(false);
     }

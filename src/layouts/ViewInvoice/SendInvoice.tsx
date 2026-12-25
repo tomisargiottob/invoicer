@@ -1,6 +1,6 @@
 import { FormEvent, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import Toastify from 'toastify-js';
+import toast from '../../components/Toast';
 import Invoice from '../../class/Invoice/Invoice';
 import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import Input from '../../components/Input';
@@ -35,12 +35,7 @@ const SendInvoice = ({ invoice, cuit }: { invoice: Invoice; cuit: CuitAccount })
       const { mailTo, mailSentAt } = await sendInvoiceEmail({ user, cuit: cuit.id, invoiceId: invoice._id!, to });
       dispatch(setInvoiceDelivery({ id: invoice._id!, mailTo, mailSentAt }));
       dialog.current?.close();
-      Toastify({
-        text: `Enviamos el comprobante a ${mailTo}`,
-        style: { background: 'green', color: 'white' },
-        position: 'center',
-        duration: 3000,
-      }).showToast();
+      toast.success(`Enviamos el comprobante a ${mailTo}`);
     } catch (err) {
       setError(getErrorMessage(err, 'No pudimos enviar el correo. Volvé a intentarlo en unos minutos'));
     } finally {

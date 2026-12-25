@@ -3,7 +3,7 @@ import './index.css';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import Toastify from 'toastify-js';
+import toast from '../../components/Toast';
 import Navbar from '../../components/Navbar';
 import Spinner from '../../components/Spinner/Spinner';
 import { getUserCuits } from '../../requests/cuitRequests';
@@ -103,15 +103,7 @@ const Profile = () => {
       await cancelSuscription(user);
       await refreshUser();
       cancelDialog.current?.close();
-      Toastify({
-        text: 'La suscripción se detuvo',
-        style: {
-          background: 'green',
-          color: 'white',
-        },
-        position: 'center',
-        duration: 3000,
-      }).showToast();
+      toast.success('La suscripción se detuvo');
     } catch (err) {
       setCancelError('No se pudo detener la suscripción. Volvé a intentarlo o escribinos por WhatsApp.');
     } finally {
