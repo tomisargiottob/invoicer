@@ -3,6 +3,7 @@ import Navbar from '../../components/Navbar';
 import Button from '../../components/Button';
 import Table from '../../components/Table';
 import StatusLabel from '../../components/StatusLabel';
+import toast from '../../components/Toast';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -93,9 +94,14 @@ const Home = () => {
   const fetchInvoices = async ({page = 1, filter}: {page?: number, filter?: string}) => {
     const cuitId = selectedProfile!.id
     setLoadingInvoices(true)
-    const response = await getInvoices({ user, cuit: cuitId, skip: (page - 1) * visiblesInvoices, filter })
-    if(!isActiveCuit(cuitId)) return
-    dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count, page, filter}))
+    try {
+      const response = await getInvoices({ user, cuit: cuitId, skip: (page - 1) * visiblesInvoices, filter })
+      if(!isActiveCuit(cuitId)) return
+      dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count, page, filter}))
+    } catch (err) {
+      if(!isActiveCuit(cuitId)) return
+      toast.error('No se pudieron cargar las facturas. Volvé a intentarlo.')
+    }
     setLoadingInvoices(false)
   }
 
