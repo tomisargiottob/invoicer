@@ -1,16 +1,25 @@
 import '../../components/FormPage/index.css';
 import './index.css';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '../../store/store';
 import { formatCurrency, getArgentineToday } from '../../utils/utils';
+import BalanceChart, { BalanceMonth } from './BalanceChart';
 
 // El backend devuelve un año hacia atrás desde hoy: el mes actual y los 12 anteriores
 const MONTHS_BACK = 12;
 
+type View = 'table' | 'chart';
+
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'table', label: 'Tabla' },
+  { value: 'chart', label: 'Gráfico' },
+];
+
 const ViewBalance = () => {
   const navigate = useNavigate();
   const cuit = useAppSelector((state) => state.cuit)
+  const [view, setView] = useState<View>('table');
 
   useEffect(() => {
     // Al recargar la página se pierde el CUIT elegido
@@ -18,7 +27,7 @@ const ViewBalance = () => {
   }, [cuit.id, navigate]);
 
   const today = getArgentineToday();
-  const months = Array.from({ length: MONTHS_BACK + 1 }, (_, monthsAgo) => {
+  const months: BalanceMonth[] = Array.from({ length: MONTHS_BACK + 1 }, (_, monthsAgo) => {
     const month = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - monthsAgo, 1));
     const amount = cuit.balances.reduce((total, balance) => {
       const date = new Date(balance.date);
@@ -27,6 +36,7 @@ const ViewBalance = () => {
         : total;
     }, 0);
     return {
+      date: month,
       label: month.toLocaleDateString('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
       amount,
       isPartial: monthsAgo === MONTHS_BACK,
@@ -56,8 +66,20 @@ const ViewBalance = () => {
         </section>
 
         <section className="form-page-panel">
-          <h2>Detalle por mes</h2>
-          {cuit.balances.length ? (
+          <div className="view-balance-heading">
+            <h2>Detalle por mes</h2>
+            {cuit.balances.length > 0 && (
+              <div className="view-balance-views" role="group" aria-label="Ver el detalle como">
+                {VIEWS.map(({ value, label }) => (
+                  <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {cuit.balances.length > 0 && view === 'chart' && <BalanceChart months={[...months].reverse()} />}
+          {cuit.balances.length > 0 && view === 'table' && (
             <table className="view-balance-table">
               <thead>
                 <tr>
@@ -77,7 +99,8 @@ const ViewBalance = () => {
                 ))}
               </tbody>
             </table>
-          ) : (
+          )}
+          {!cuit.balances.length && (
             <p className="view-balance-empty">
               Todavía no hay importes en los últimos 12 meses. El balance se completa con cada factura que
               emitas. Si ya venías facturando por otro medio, importá esos importes.

@@ -47,3 +47,234 @@
 .view-balance-empty {
   line-height: 1.5;
 }
+
+.view-balance-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.form-page .view-balance-heading h2 {
+  margin: 0;
+}
+
+.view-balance-views {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f4f7fa;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+}
+
+.view-balance-views button {
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #667085;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.view-balance-views button:hover {
+  color: #172033;
+}
+
+.view-balance-views button[aria-pressed='true'] {
+  color: #0d658b;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(20, 40, 80, 0.2);
+}
+
+/* El espacio de arriba es para el detalle de la columna más alta */
+.view-balance-chart {
+  --view-balance-axis: 64px;
+  padding-top: 56px;
+}
+
+.view-balance-plot {
+  position: relative;
+  height: 260px;
+  margin-left: var(--view-balance-axis);
+}
+
+.view-balance-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  margin-bottom: -1px;
+  background: #e4e9f0;
+}
+
+.view-balance-baseline {
+  background: #98a2b3;
+}
+
+.view-balance-gridline span {
+  position: absolute;
+  right: 100%;
+  bottom: 0;
+  padding-right: 8px;
+  transform: translateY(50%);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #667085;
+}
+
+.view-balance-columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.view-balance-column {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+}
+
+.view-balance-bar {
+  position: absolute;
+  left: 50%;
+  width: 60%;
+  max-width: 24px;
+  min-height: 2px;
+  transform: translateX(-50%);
+  background: #0d658b;
+  border-radius: 4px 4px 0 0;
+}
+
+.view-balance-bar-negative {
+  border-radius: 0 0 4px 4px;
+}
+
+.view-balance-bar-partial {
+  background: #6ba3bb;
+}
+
+.view-balance-column:hover .view-balance-bar,
+.view-balance-column:focus-visible .view-balance-bar {
+  background: #0a5270;
+}
+
+.view-balance-tooltip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  color: #667085;
+  background: #fff;
+  border: 1px solid #e4e9f0;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(20, 40, 80, 0.08);
+  pointer-events: none;
+}
+
+.view-balance-tooltip strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #172033;
+}
+
+.view-balance-tooltip span::first-letter {
+  text-transform: uppercase;
+}
+
+.view-balance-tooltip-start {
+  left: 0;
+}
+
+.view-balance-tooltip-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.view-balance-tooltip-end {
+  right: 0;
+}
+
+.view-balance-months {
+  display: flex;
+  min-height: 32px;
+  margin: 8px 0 0 var(--view-balance-axis);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+  color: #667085;
+}
+
+.view-balance-months > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.view-balance-months small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.view-balance-month-initial {
+  display: none;
+}
+
+.form-page .view-balance-note {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #667085;
+}
+
+@media (max-width: 768px) {
+  .view-balance-views {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .view-balance-views button {
+    flex: 1;
+  }
+
+  .view-balance-chart {
+    --view-balance-axis: 56px;
+  }
+
+  .view-balance-plot {
+    height: 220px;
+  }
+}
+
+/* No entran las tres letras de cada mes */
+@media (max-width: 560px) {
+  .view-balance-month-initial {
+    display: inline;
+  }
+
+  .view-balance-month-name,
+  .view-balance-months .view-balance-year-crowded {
+    display: none;
+  }
+
+  .view-balance-months small {
+    margin: 0 -8px;
+  }
+}
