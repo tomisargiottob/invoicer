@@ -1,5 +1,5 @@
 import axios from "axios";
-import { CuitAccountInput } from "../store/CuitSlice";
+import { CuitAccount, CuitAccountInput } from "../store/CuitSlice";
 import { User } from "../store/UserSlice";
 
 const api = axios.create({
@@ -32,6 +32,12 @@ export async function getUserCuits({user}: {user:User}) {
 
 export async function getUserCuit({user, id}: {user:User, id: string}) {
     const response = await api.get(`/organizations/${user.organization}/cuits/${id}`,{headers: {Authorization: user.token}});
+    return response.data
+}
+
+// Pide pasar un CUIT con certificado propio a la delegación. Lo sigue usando hasta que la aprobemos
+export async function requestDelegation({user, id}: {user:User, id: string}) {
+    const response = await api.post<CuitAccount>(`/organizations/${user.organization}/cuits/${id}/delegation`, {}, {headers: {Authorization: user.token}});
     return response.data
 }
 

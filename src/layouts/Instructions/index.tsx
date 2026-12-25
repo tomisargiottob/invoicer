@@ -252,6 +252,22 @@ const Instructions = () => {
         <section className="instructions-group" aria-labelledby="instructions-questions">
           <h2 id="instructions-questions">Preguntas frecuentes</h2>
 
+          <Item title="Venció mi certificado de ARCA. ¿Qué hago?">
+            <p>
+              No hace falta renovarlo ni borrar el CUIT. Podés pasarlo a delegación y se conservan tus facturas, tu
+              balance y tus integraciones.
+            </p>
+            <ol>
+              <li>
+                En el inicio, elegí tu CUIT y presioná <strong>Pasar a delegación</strong>. El botón aparece cuando no
+                podemos conectarlo con ARCA.
+              </li>
+              <li>Autorizá a Facturama en ARCA, como explica el paso 2 de “Conectar tu CUIT”. Tu punto de venta sigue siendo el mismo.</li>
+              <li>Presioná <strong>Avisar por WhatsApp</strong> y envianos la constancia F3283/E.</li>
+              <li>Cuando te confirmemos, presioná <strong>Volver a comprobar</strong>.</li>
+            </ol>
+          </Item>
+
           <Item title="¿Cómo creo muchas facturas juntas?">
             <ol>
               <li>En el inicio, elegí tu CUIT y entrá a <strong>Carga masiva</strong>.</li>

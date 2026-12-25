@@ -17,10 +17,19 @@ const DelegationStatus = ({ cuit, error, onRetry }: { cuit: CuitAccount, error: 
     setRetrying(false);
   };
 
+  // El error de ese CUIT es el de su certificado, que ya no importa
+  const isSwitching = !cuit.delegated;
+
   return (
     <section className="home-panel home-delegation" aria-labelledby="home-delegation-title">
-      <h2 id="home-delegation-title">Este CUIT todavía no está conectado con ARCA</h2>
-      <p role="status">{error}</p>
+      <h2 id="home-delegation-title">
+        {isSwitching ? 'Falta confirmar el cambio a delegación' : 'Este CUIT todavía no está conectado con ARCA'}
+      </h2>
+      <p role="status">
+        {isSwitching
+          ? 'Autorizá a Facturama en ARCA, como explica el paso 2 de las instrucciones, y envianos la constancia F3283/E por WhatsApp. Cuando te confirmemos, volvé a comprobar.'
+          : error}
+      </p>
       <div className="home-actions">
         <Button className="home-link-button" onClick={() => navigate('/instructions')}>Ver instrucciones</Button>
         <a

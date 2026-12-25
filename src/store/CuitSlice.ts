@@ -19,7 +19,9 @@ export interface CuitAccount extends CuitAccountInput {
     id: string;
     // Factura con el certificado de Facturama. Los que no, tienen uno propio
     delegated?: boolean;
-    // Por qué no se pudo conectar con ARCA. Solo para los que delegan
+    // Tiene certificado propio y pidió pasarse a la delegación. Lo sigue usando hasta que la aprobemos
+    delegationRequestedAt?: string;
+    // Por qué no se pudo conectar con ARCA
     connectionError: string;
     token: string;
     invoices: Invoice[];
@@ -80,6 +82,7 @@ export const CuitSlice = createSlice({
             state.vat = action.payload.cuit.vat
             state.staticVat = action.payload.cuit.staticVat
             state.delegated = action.payload.cuit.delegated
+            state.delegationRequestedAt = action.payload.cuit.delegationRequestedAt
         },
         // Sin página ni búsqueda, las facturas son la primera página completa
         setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string})>) => {
@@ -136,6 +139,7 @@ export const CuitSlice = createSlice({
             state.vat = initialState.vat,
             state.staticVat = initialState.staticVat
             state.delegated = initialState.delegated
+            state.delegationRequestedAt = initialState.delegationRequestedAt
             state.connectionError = initialState.connectionError
         },
         setCurrentInvoice: (state, action: PayloadAction<{invoiceNumber?: string}>) => {

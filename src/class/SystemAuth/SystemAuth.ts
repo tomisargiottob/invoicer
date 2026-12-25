@@ -3,14 +3,14 @@ import toast from '../../components/Toast';
 import { User } from '../../store/UserSlice';
 import { Dispatch } from 'redux';
 import { ActionCreatorWithPayload } from '@reduxjs/toolkit';
-import { CuitAccount, setCuitConnectionError, setCuitCredentials, unsetCuitAccount } from '../../store/CuitSlice';
+import { CuitAccount, setCuitConnectionError, setCuitCredentials } from '../../store/CuitSlice';
 import { activateUserAccount } from '../../requests/cuitRequests';
 import { isActiveCuit } from '../../store/store';
 
 class SystemAuth {
   private static closeConnecting = () => {}
 
-  // Si falla un CUIT que se conecta por delegación, sigue elegido y el inicio explica qué falta.
+  // Si falla la conexión, el CUIT sigue elegido y el inicio explica qué hacer.
   // Devuelve undefined si, mientras AFIP respondía, se eligió otro CUIT o se cerró la sesión
   static async authenticate(user: User ,profile: CuitAccount, dispatch: Dispatch, setActiveCuitAccount: ActionCreatorWithPayload<{cuit:CuitAccount}>) {
 
@@ -33,14 +33,8 @@ class SystemAuth {
       return profile;
     } catch (err: any) {
       if(!isActiveCuit(profile.id)) return
-      if(profile.delegated) {
-        dispatch(setCuitConnectionError({error: err.message}))
-        return profile
-      }
-
-      toast.error(err.message);
-      dispatch(unsetCuitAccount())
-      throw new Error(err.message);
+      dispatch(setCuitConnectionError({error: err.message}))
+      return profile
     }
   }
 }

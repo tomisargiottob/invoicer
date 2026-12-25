@@ -15,7 +15,7 @@ import SystemAuth from '../../class/SystemAuth/SystemAuth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import React from 'react'
 import { isActiveCuit, useAppSelector } from '../../store/store';
-import { getUserCuits } from '../../requests/cuitRequests';
+import { getUserCuit, getUserCuits } from '../../requests/cuitRequests';
 import { useDispatch } from 'react-redux';
 import { setUserCuitAccounts } from '../../store/UserSlice';
 import Spinner from "../../components/Spinner/Spinner";
@@ -28,6 +28,7 @@ import { format } from 'date-fns';
 import useWindowDimensions from '../../utils/useWindowDimensions';
 import { headers } from './utils';
 import RemoveCuit from './RemoveCuit';
+import CertificateStatus from './CertificateStatus';
 import DelegationStatus from './DelegationStatus';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
 import PrintInvoiceButton, { isPrintable } from '../../components/PdfDownload/PrintInvoiceButton';
@@ -111,6 +112,13 @@ const Home = () => {
     onSelectedProfile()
   },[selectedProfile])
 
+
+  const retryConnection = async () => {
+    // Desde que se cargó la página pudimos haber aprobado la delegación
+    const profile = await getUserCuit({user, id: cuit.id}).catch(() => cuit)
+    if(!isActiveCuit(cuit.id)) return
+    await SystemAuth.authenticate(user, profile, dispatch, setActiveCuitAccount)
+  }
 
   const onPageChange = async (selectedPage: number) => {
     await fetchInvoices({page: selectedPage, filter: cuit.invoicesFilter})
@@ -219,12 +227,9 @@ const Home = () => {
               {isConnected ? 'Conectado a AFIP' : 'Sin conexión con AFIP'}
             </span>
           </header>
-          {cuit.connectionError && (
-            <DelegationStatus
-              cuit={cuit}
-              error={cuit.connectionError}
-              onRetry={() => SystemAuth.authenticate(user, cuit, dispatch, setActiveCuitAccount)}
-            />
+          {cuit.connectionError && (cuit.delegated || cuit.delegationRequestedAt
+            ? <DelegationStatus cuit={cuit} error={cuit.connectionError} onRetry={retryConnection} />
+            : <CertificateStatus cuit={cuit} error={cuit.connectionError} onRetry={retryConnection} />
           )}
           <section className="home-panel home-balance">
             <div>
