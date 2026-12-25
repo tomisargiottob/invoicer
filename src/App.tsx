@@ -16,6 +16,7 @@ import Register from './layouts/Register/Register';
 import Instructions from './layouts/Instructions';
 import IntegrationCallback from './layouts/IntegrationCallback';
 import Integrations from './layouts/Integrations';
+import InvoiceDesign from './layouts/InvoiceDesign';
 import Sales from './layouts/Sales';
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/editInvoice" element={<PrivateRoute><EditExistInvoice /></PrivateRoute>} />
         <Route path="/viewBalance" element={<PrivateRoute><ViewBalance /></PrivateRoute>} />
         <Route path="/integrations" element={<PrivateRoute><Integrations /></PrivateRoute>} />
+        <Route path="/invoiceDesign" element={<PrivateRoute><InvoiceDesign /></PrivateRoute>} />
         <Route path="/sales" element={<PrivateRoute><Sales /></PrivateRoute>} />
         <Route path="/tiendanube/callback" element={<PrivateRoute><IntegrationCallback channel="tiendanube" /></PrivateRoute>} />
         <Route path="/mercadolibre/callback" element={<PrivateRoute><IntegrationCallback channel="mercadolibre" /></PrivateRoute>} />

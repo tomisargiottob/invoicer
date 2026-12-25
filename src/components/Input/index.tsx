@@ -10,6 +10,7 @@ interface InputProps {
   type?: string;
   placeholder?: string;
   step?: number
+  maxLength?: number
   readOnly?: boolean
   disabled?: boolean
 }
@@ -23,6 +24,7 @@ const Input = ({
   type = 'text',
   placeholder,
   step,
+  maxLength,
   readOnly,
   disabled
 }: InputProps) => {
@@ -37,6 +39,7 @@ const Input = ({
         onChange={onChange}
         placeholder={placeholder}
         step={step}
+        maxLength={maxLength}
         readOnly={readOnly}
         disabled={disabled}
       />

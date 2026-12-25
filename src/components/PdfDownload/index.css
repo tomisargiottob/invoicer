@@ -134,6 +134,13 @@ padding-top: 10px 10px;
     font-size: 10px;
 }
 
+.pdf-download .facturama-credit{
+    margin-top: 10px;
+    text-align: center;
+    font-size: 6px;
+    color: #667085;
+}
+
 .vat-types{
     display: grid;
     grid-template-columns: 85% 15%;

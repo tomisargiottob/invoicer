@@ -259,34 +259,39 @@ const Home = () => {
           <section className="home-panel">
             <div className="home-panel-header">
               <h2>Facturas</h2>
-              {isConnected && <div className="home-actions">
-                <Button className="home-link-button" onClick={() => navigate('/integrations')}>
-                  Integraciones
+              <div className="home-actions">
+                <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/invoiceDesign')}>
+                  Diseño de factura
                 </Button>
-                <Button className="home-link-button" onClick={() => navigate('/sales')}>
-                  Ventas
-                </Button>
-                <Button
-                  className="masive-invoice-button"
-                  onClick={() =>
-                    navigate(
-                      `/importInvoices`
-                    )
-                  }
-                >
-                  Carga masiva
-                </Button>
-                <Button
-                  className="home-primary-button"
-                  onClick={() => {
-                    navigate(
-                      `/newInvoice`
-                    );
-                  }}
-                >
-                  Nueva factura
-                </Button>
-              </div>}
+                {isConnected && <>
+                  <Button className="home-link-button" onClick={() => navigate('/integrations')}>
+                    Integraciones
+                  </Button>
+                  <Button className="home-link-button" onClick={() => navigate('/sales')}>
+                    Ventas
+                  </Button>
+                  <Button
+                    className="masive-invoice-button"
+                    onClick={() =>
+                      navigate(
+                        `/importInvoices`
+                      )
+                    }
+                  >
+                    Carga masiva
+                  </Button>
+                  <Button
+                    className="home-primary-button"
+                    onClick={() => {
+                      navigate(
+                        `/newInvoice`
+                      );
+                    }}
+                  >
+                    Nueva factura
+                  </Button>
+                </>}
+              </div>
             </div>
             <div className="home-search">
               <Input
