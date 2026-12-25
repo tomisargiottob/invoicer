@@ -25,6 +25,8 @@ const Profile = () => {
   const [cuitsStatus, setCuitsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // Hasta que se edite, el campo muestra la cantidad del plan actual
   const [cuitAmount, setCuitAmount] = useState<string | null>(null);
+  // Hasta que se edite, el campo muestra el último correo usado o el de la cuenta
+  const [payerEmail, setPayerEmail] = useState<string | null>(null);
   const [subscribing, setSubscribing] = useState(false);
   const [subscribeError, setSubscribeError] = useState('');
   const [cancelling, setCancelling] = useState(false);
@@ -56,6 +58,7 @@ const Profile = () => {
   const usedCuits = user.cuitAccounts.length;
   const availableCuits = Math.max(user.maxCuits - usedCuits, 0);
   const amountValue = cuitAmount ?? String(user.maxCuits);
+  const payerEmailValue = payerEmail ?? (user.payerEmail || user.email);
 
   const isValidAmount = (amount: number) => Number.isInteger(amount) && amount >= 1 && amount <= MAX_CUITS;
   const showTotal = isValidAmount(Number(amountValue)) && user.cuitPrice > 0;
@@ -74,11 +77,14 @@ const Profile = () => {
     event.preventDefault();
     const amount = Number(amountValue);
     const amountError = getAmountError(amount);
-    setSubscribeError(amountError);
-    if (amountError) return;
+    const emailError = !user.hasSubscription && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payerEmailValue.trim())
+      ? 'Ingresá el correo de tu cuenta de Mercado Pago.'
+      : '';
+    setSubscribeError(amountError || emailError);
+    if (amountError || emailError) return;
     try {
       setSubscribing(true);
-      const order = await createSuscription(amount, user);
+      const order = await createSuscription(amount, user, user.hasSubscription ? undefined : payerEmailValue.trim());
       window.location.href = order.link;
     } catch (err) {
       setSubscribing(false);
@@ -105,7 +111,7 @@ const Profile = () => {
       cancelDialog.current?.close();
       toast.success('La suscripción se detuvo');
     } catch (err) {
-      setCancelError('No se pudo detener la suscripción. Volvé a intentarlo o escribinos por WhatsApp.');
+      setCancelError(getErrorMessage(err, 'No se pudo detener la suscripción. Volvé a intentarlo o escribinos por WhatsApp.'));
     } finally {
       setCancelling(false);
     }
@@ -194,7 +200,7 @@ const Profile = () => {
 
             <form className="form-page-panel profile-subscription" onSubmit={onSubscribe} noValidate>
               <div>
-                <h2>{user.paymentRequired ? 'Activar suscripción' : 'Cambiar suscripción'}</h2>
+                <h2>{user.hasSubscription ? 'Cambiar suscripción' : 'Activar suscripción'}</h2>
                 <p className="profile-hint">
                   Pagás por mes según la cantidad de CUIT. Al continuar, te llevamos a Mercado Pago.
                 </p>
@@ -212,7 +218,25 @@ const Profile = () => {
                     onChange={(event) => setCuitAmount(event.target.value)}
                   />
                 </label>
+                {!user.hasSubscription && (
+                  <label className="input-container">
+                    <span className="input-label">Correo de tu cuenta de Mercado Pago</span>
+                    <input
+                      className="input"
+                      type="email"
+                      autoComplete="email"
+                      aria-describedby="profile-payer-hint"
+                      value={payerEmailValue}
+                      onChange={(event) => setPayerEmail(event.target.value)}
+                    />
+                  </label>
+                )}
               </div>
+              {!user.hasSubscription && (
+                <p id="profile-payer-hint" className="profile-hint">
+                  Usá el correo con el que entrás a Mercado Pago. Si es otro, pueden rechazarte el pago.
+                </p>
+              )}
               {subscribeError && <div className="form-page-errors" role="alert">{subscribeError}</div>}
               <div className="form-page-footer">
                 <div aria-live="polite">
@@ -228,7 +252,7 @@ const Profile = () => {
               </div>
             </form>
 
-            {!user.paymentRequired && (
+            {user.hasSubscription && (
               <button type="button" className="profile-cancel" onClick={openCancelDialog}>
                 Detener suscripción
               </button>

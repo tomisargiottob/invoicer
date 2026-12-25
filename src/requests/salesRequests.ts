@@ -3,10 +3,12 @@ import Invoice from "../class/Invoice/Invoice";
 import { IInvoiceV2, SaleOrder } from "../class/Invoice/interface/IInvoice";
 import { SalesChannel } from "../class/Invoice/types/SalesChannels";
 import { User } from "../store/UserSlice";
+import { watchPaymentRequired } from "./paymentRequired";
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_SERVER_URL || "http://localhost:5000/api",
 });
+watchPaymentRequired(api)
 
 export type SaleStatus = 'NOT_INVOICED' | 'INVOICED' | 'REJECTED' | 'PENDING' | 'OTHER_CUIT'
 

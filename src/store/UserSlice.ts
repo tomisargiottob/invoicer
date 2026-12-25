@@ -11,6 +11,10 @@ export interface User {
     email: string,
     maxCuits: number,
     paymentRequired: boolean,
+    // Tiene una suscripción autorizada en Mercado Pago. En la prueba gratis puede no tenerla
+    hasSubscription: boolean,
+    // Correo de Mercado Pago con el que se suscribió, si ya lo hizo
+    payerEmail: string,
     cuitPrice: number
 }
 
@@ -30,6 +34,8 @@ const initialState: User = {
     email: '',
     maxCuits: 0,
     paymentRequired: false,
+    hasSubscription: false,
+    payerEmail: '',
     cuitPrice: 0,
 }
 
@@ -46,7 +52,14 @@ export const UserSlice = createSlice({
             state.email = action.payload.user.email
             state.maxCuits = action.payload.user.maxCuits
             state.paymentRequired = action.payload.user.paymentRequired
+            state.hasSubscription = action.payload.user.hasSubscription
+            state.payerEmail = action.payload.user.payerEmail
             state.cuitPrice = action.payload.user.cuitPrice
+        },
+        // El backend rechazó una factura por falta de pago: PrivateRoute lleva al perfil
+        setPaymentRequired: (state) => {
+            state.paymentRequired = true
+            state.hasSubscription = false
         },
         setUserCuitAccounts:(state, action: PayloadAction<({cuitAccounts: CuitAccount[]})>) => {
             state.cuitAccounts = action.payload.cuitAccounts
@@ -60,6 +73,8 @@ export const UserSlice = createSlice({
             state.email = initialState.email
             state.maxCuits = initialState.maxCuits
             state.paymentRequired = initialState.paymentRequired
+            state.hasSubscription = initialState.hasSubscription
+            state.payerEmail = initialState.payerEmail
             state.cuitPrice = initialState.cuitPrice
             state.cuitAccounts = initialState.cuitAccounts
         }
@@ -67,4 +82,4 @@ export const UserSlice = createSlice({
 })
 
 export default UserSlice.reducer
-export const { setUser, setUserCuitAccounts, unsetUser } = UserSlice.actions
+export const { setUser, setPaymentRequired, setUserCuitAccounts, unsetUser } = UserSlice.actions

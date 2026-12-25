@@ -6,8 +6,8 @@ const api = axios.create({
 });
 
 // Junta los datos del usuario con los de su suscripción, que el backend devuelve por separado
-export function toUser({ user, token, paymentRequired, maxCuits, cuitPrice }: { user: User } & Pick<User, 'token' | 'paymentRequired' | 'maxCuits' | 'cuitPrice'>): User {
-    return { ...user, token, paymentRequired, maxCuits, cuitPrice }
+export function toUser({ user, token, paymentRequired, hasSubscription, payerEmail, maxCuits, cuitPrice }: { user: User } & Pick<User, 'token' | 'paymentRequired' | 'hasSubscription' | 'payerEmail' | 'maxCuits' | 'cuitPrice'>): User {
+    return { ...user, token, paymentRequired, hasSubscription, payerEmail, maxCuits, cuitPrice }
 }
 
 export async function login(values: {email: string, password: string}) {

@@ -1,10 +1,12 @@
 import axios from "axios";
 import Invoice from "../class/Invoice/Invoice";
 import { User } from "../store/UserSlice";
+import { watchPaymentRequired } from "./paymentRequired";
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_SERVER_URL || "http://localhost:5000/api",
 });
+watchPaymentRequired(api)
 
 export async function getNextInvoiceNumber({user, cuit, invoiceType}: {user:User, cuit: string, invoiceType: string}) {
     const response = await api.get(`/organizations/${user.organization}/cuits/${cuit}/invoiceNumber`, {headers: {Authorization: user.token}, params: {invoiceType}})
