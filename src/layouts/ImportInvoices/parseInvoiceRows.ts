@@ -1,7 +1,18 @@
 import { InvoiceItem } from '../../class/Invoice/interface/IInvoice';
-import { CUIT_DOCUMENT_TYPE, DNI_DOCUMENT_TYPE } from '../../class/Invoice/types/DocumentTypes';
+import {
+  CUIT_DOCUMENT_TYPE,
+  DNI_DOCUMENT_TYPE,
+  FINAL_CONSUMER_DOCUMENT_TYPE,
+  FINAL_CONSUMER_RECIPIENT,
+} from '../../class/Invoice/types/DocumentTypes';
 import InvoiceTypes, { AllowedVats } from '../../class/Invoice/types/InvoiceTypes';
-import { getDefaultVatCondition, isVatConditionAllowed, parseVatCondition } from '../../class/Invoice/types/VatConditions';
+import {
+  FINAL_CONSUMER,
+  allowsFinalConsumer,
+  getDefaultVatCondition,
+  isVatConditionAllowed,
+  parseVatCondition,
+} from '../../class/Invoice/types/VatConditions';
 import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/RegisterTypes';
 import { isBlank, parseExcelAmount, parseExcelDate } from '../../utils/excel';
 import { getArgentineToday } from '../../utils/utils';
@@ -11,8 +22,8 @@ const MAX_DAYS_FROM_TODAY = 10;
 export interface InvoiceRow {
   [column: string]: unknown;
   FACTURA_TIPO?: InvoiceTypes;
-  NOMBRE_COMPLETO: string;
-  DNI: string | number;
+  NOMBRE_COMPLETO?: string;
+  DNI?: string | number;
   DIRECCION: string;
   CONDICION_IVA?: string | number;
   __rowNum__: number;
@@ -39,6 +50,19 @@ const parseVatRate = (value: unknown): number | string | null => {
   if (text === 'no gravado') return 'No gravado';
   const rate = Number(text.replace(',', '.'));
   return AllowedVats.includes(rate) ? rate : null;
+};
+
+// Se puede escribir con puntos, guiones o espacios. Un 0 es lo mismo que dejarlo vacío
+const parseDocument = (value: unknown) => {
+  const document = String(value ?? '').replace(/[.\-\s]/g, '');
+  return /^0*$/.test(document) ? '' : document;
+};
+
+// Los DNI más viejos tienen 7 números
+const getDocumentType = (document: string) => {
+  if (/^\d{7,8}$/.test(document)) return DNI_DOCUMENT_TYPE;
+  if (/^\d{11}$/.test(document)) return CUIT_DOCUMENT_TYPE;
+  return '';
 };
 
 const parseItems = (row: InvoiceRow, defaultVat: number, errors: string[]) => {
@@ -104,15 +128,22 @@ const parseRow = (row: InvoiceRow, registerType: RegisterTypes, defaultVat: numb
   const startDate = parseDate('PERIODO_DESDE');
   const endDate = parseDate('PERIODO_HASTA');
 
-  if (!row.NOMBRE_COMPLETO) errors.push(`Falta NOMBRE_COMPLETO en la fila ${rowNumber}.`);
-  if (!row.DNI) errors.push(`Falta DNI en la fila ${rowNumber}.`);
-
-  const destinataryDocument = String(row.DNI);
-  const destinataryDocumentType = destinataryDocument.length === 8 ? DNI_DOCUMENT_TYPE : CUIT_DOCUMENT_TYPE;
+  const document = parseDocument(row.DNI);
+  const documentType = getDocumentType(document);
   const destinataryVatCondition = row.CONDICION_IVA
     ? parseVatCondition(row.CONDICION_IVA)
-    : getDefaultVatCondition(destinataryDocumentType, invoiceType);
-  if (row.DNI && (row.FACTURA_TIPO || registerType === RegisterTypes.MONOTRIBUTO)) {
+    : getDefaultVatCondition(documentType, invoiceType);
+  // Sin DNI hay que elegir la condición, para que un DNI olvidado no pase como consumidor final
+  const isUnidentified = !document && destinataryVatCondition === FINAL_CONSUMER && allowsFinalConsumer(invoiceType);
+
+  if (!row.NOMBRE_COMPLETO && !isUnidentified) errors.push(`Falta NOMBRE_COMPLETO en la fila ${rowNumber}.`);
+  if (!document && !isUnidentified)
+    errors.push(allowsFinalConsumer(invoiceType)
+      ? `Falta DNI en la fila ${rowNumber}. Si es un consumidor final sin identificar, elegí "Consumidor Final" en CONDICION_IVA.`
+      : `Falta DNI en la fila ${rowNumber}.`);
+  if (document && !documentType)
+    errors.push(`El DNI de la fila ${rowNumber} no es válido. Ingresá un DNI de 7 u 8 números o un CUIT de 11.`);
+  if ((documentType || row.CONDICION_IVA) && (row.FACTURA_TIPO || registerType === RegisterTypes.MONOTRIBUTO)) {
     if (!destinataryVatCondition)
       errors.push(row.CONDICION_IVA
         ? `La CONDICION_IVA de la fila ${rowNumber} no es válida. Elegí una de la lista de la plantilla.`
@@ -126,9 +157,9 @@ const parseRow = (row: InvoiceRow, registerType: RegisterTypes, defaultVat: numb
     startDate,
     endDate,
     invoiceType,
-    destinatary: row.NOMBRE_COMPLETO,
-    destinataryDocument,
-    destinataryDocumentType,
+    destinatary: row.NOMBRE_COMPLETO || FINAL_CONSUMER_RECIPIENT.destinatary,
+    destinataryDocument: isUnidentified ? FINAL_CONSUMER_RECIPIENT.destinataryDocument : document,
+    destinataryDocumentType: isUnidentified ? FINAL_CONSUMER_DOCUMENT_TYPE : documentType,
     destinataryAddress: row.DIRECCION,
     destinataryVatCondition,
     items: parseItems(row, defaultVat, errors),

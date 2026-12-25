@@ -191,10 +191,14 @@ const ImportInvoices = () => {
             <li>
               <strong>FECHA:</strong> hasta 10 días antes o después de hoy. Si la dejás vacía, se usa la de hoy.
             </li>
-            <li><strong>DNI:</strong> el DNI o el CUIT del destinatario, sin puntos ni guiones.</li>
+            <li><strong>DNI:</strong> el DNI o el CUIT del destinatario.</li>
             <li>
               <strong>CONDICION_IVA:</strong> obligatoria si el destinatario tiene CUIT
               {isResponsableInscripto && ' o la factura es A'}. Elegila de la lista.
+            </li>
+            <li>
+              <strong>Consumidor final sin identificar:</strong> dejá el DNI vacío y elegí “Consumidor Final” en
+              CONDICION_IVA. El nombre es opcional.{isResponsableInscripto && ' No sirve para facturas A.'}
             </li>
             <li>
               <strong>Ítems:</strong> hay columnas para 3 por factura, pero solo el primero es obligatorio. Si no usás los
