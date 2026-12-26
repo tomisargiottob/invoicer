@@ -39,6 +39,7 @@ export default function App() {
         <Route path="/sales" element={<PrivateRoute><Sales /></PrivateRoute>} />
         <Route path="/tiendanube/callback" element={<PrivateRoute><IntegrationCallback channel="tiendanube" /></PrivateRoute>} />
         <Route path="/mercadolibre/callback" element={<PrivateRoute><IntegrationCallback channel="mercadolibre" /></PrivateRoute>} />
+        <Route path="/mercadopago/callback" element={<PrivateRoute><IntegrationCallback channel="mercadopago" /></PrivateRoute>} />
         <Route path="/instructions" element={<Instructions />} />
       </Routes>
     </Router>
