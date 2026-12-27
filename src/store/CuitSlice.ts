@@ -2,6 +2,7 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import Invoice from "../class/Invoice/Invoice";
 import StatusTypes from "../class/Invoice/types/StatusTypes";
 import { RegisterTypes } from "../class/Profile/types/RegisterTypes";
+import { MonotributoCategory } from "../class/Profile/types/MonotributoCategories";
 
 export interface CuitAccountInput {
     id?: string;
@@ -9,6 +10,8 @@ export interface CuitAccountInput {
     address: string;
     cuit: string,
     registerType: RegisterTypes,
+    // Solo para monotributistas, y opcional
+    monotributoCategory?: MonotributoCategory | null,
     salePoint: string,
     initAct: string,
     vat: number,
@@ -76,6 +79,7 @@ export const CuitSlice = createSlice({
             state.fullname = action.payload.cuit.fullname
             state.address = action.payload.cuit.address
             state.registerType = action.payload.cuit.registerType
+            state.monotributoCategory = action.payload.cuit.monotributoCategory
             state.cuit = action.payload.cuit.cuit
             state.initAct = action.payload.cuit.initAct
             state.salePoint = action.payload.cuit.salePoint
@@ -126,6 +130,7 @@ export const CuitSlice = createSlice({
             state.fullname = initialState.fullname
             state.address = initialState.address
             state.registerType = initialState.registerType
+            state.monotributoCategory = initialState.monotributoCategory
             state.cuit = initialState.cuit
             state.initAct = initialState.initAct
             state.invoices = initialState.invoices

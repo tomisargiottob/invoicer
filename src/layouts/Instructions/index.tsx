@@ -287,8 +287,8 @@ const Instructions = () => {
 
           <Item title="Venció mi certificado de ARCA. ¿Qué hago?">
             <p>
-              No hace falta renovarlo ni borrar el CUIT. Podés pasarlo a delegación y se conservan tus facturas, tu
-              balance y tus integraciones.
+              No hace falta renovarlo ni borrar el CUIT. Podés pasarlo a delegación y se conservan tus facturas, los
+              importes que cargaste y tus integraciones.
             </p>
             <ol>
               <li>
@@ -314,15 +314,15 @@ const Instructions = () => {
 
           <Item title="¿Cómo cargo lo que facturé por otro medio?">
             <p>
-              ARCA no nos informa lo que facturaste antes de usar Facturama. Si querés que el balance lo tenga en cuenta,
-              podés sumarlo:
+              ARCA no nos informa lo que facturaste antes de usar Facturama. Si querés verlo en el total de los
+              últimos 12 meses, podés sumarlo:
             </p>
             <ol>
-              <li>En el inicio, elegí tu CUIT y presioná <strong>Importar balance</strong>.</li>
+              <li>En el inicio, elegí tu CUIT y presioná <strong>Importar facturación</strong>.</li>
               <li>Descargá la planilla y agregá una fila con fecha e importe por cada monto.</li>
-              <li>Subila y presioná <strong>Importar balance</strong>.</li>
+              <li>Subila y presioná <strong>Importar facturación</strong>.</li>
             </ol>
-            <p>El balance cuenta solo los últimos 12 meses.</p>
+            <p>Se cuentan solo los últimos 12 meses.</p>
           </Item>
 
           <Item title="¿Por qué ARCA rechaza la fecha de una factura?">
