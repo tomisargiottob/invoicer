@@ -1,4 +1,5 @@
 import EditExistInvoice from './layouts/EditExistInvoice';
+import EditProfile from './layouts/EditProfile';
 import Home from './layouts/Home';
 import ImportInvoices from './layouts/ImportInvoices';
 import ImportBalance from './layouts/MasivaBalance';
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="/register" element={<Register/>}></Route>
         <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
         <Route path="/newProfile" element={<PrivateRoute><NewProfile /></PrivateRoute>} />
+        <Route path="/editProfile" element={<PrivateRoute><EditProfile /></PrivateRoute>} />
         <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
         <Route path="/newInvoice" element={<PrivateRoute><NewInvoice /></PrivateRoute>} />
         <Route path="/importInvoices" element={<PrivateRoute><ImportInvoices /></PrivateRoute>} />

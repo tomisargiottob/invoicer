@@ -115,6 +115,8 @@ const EditExistInvoice = () => {
   const isRecipientLocked = isCreditNote || isFinalConsumer;
   // Las facturas viejas no tienen la condición frente al IVA: hay que poder elegirla
   const isVatConditionMissing = !isVatConditionAllowed(invoice?.destinataryVatCondition, invoice?.invoiceType);
+  // La factura original pudo emitirse con otro punto de venta
+  const originalSalePoint = invoice?.issuer?.salePoint ?? cuit.salePoint;
   const documentName = isCreditNote ? 'nota de crédito' : 'factura';
   const total = items.reduce((sum, item) => sum + item.unitValue * item.units, 0);
 
@@ -133,6 +135,9 @@ const EditExistInvoice = () => {
         status: StatusTypes.PENDING,
         // Al rehacer una nota de crédito rechazada, la factura es la que acreditaba esa nota
         asociatedInvoice: isCredit ? invoice?.number : invoice?.asociatedInvoice,
+        ...(isCreditNote && {
+          asociatedSalePoint: isCredit ? originalSalePoint : invoice?.asociatedSalePoint ?? originalSalePoint,
+        }),
         invoiceType: invoiceType!,
         version: 'v2'
       });

@@ -301,6 +301,17 @@ const Instructions = () => {
             </ol>
           </Item>
 
+          <Item title="¿Cómo cambio el punto de venta o la dirección de un CUIT?">
+            <ol>
+              <li>En el inicio, elegí tu CUIT y presioná <strong>Editar datos</strong>.</li>
+              <li>Cambiá lo que necesites y presioná <strong>Guardar cambios</strong>.</li>
+            </ol>
+            <p>
+              Los comprobantes que ya emitiste conservan los datos anteriores. Si cambiás el punto de venta, el nuevo
+              también tiene que ser de tipo Web Services. El número de CUIT no se puede cambiar.
+            </p>
+          </Item>
+
           <Item title="¿Cómo creo muchas facturas juntas?">
             <ol>
               <li>En el inicio, elegí tu CUIT y entrá a <strong>Carga masiva</strong>.</li>

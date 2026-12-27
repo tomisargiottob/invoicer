@@ -21,6 +21,12 @@ export async function createCuit({user, cuit}: {user:User, cuit: CuitAccountInpu
     return response.data
 }
 
+// El CUIT no se puede cambiar: el servidor lo ignora
+export async function updateCuit({user, id, cuit}: {user:User, id: string, cuit: CuitAccountInput}) {
+    const response = await api.put<CuitAccount>(`/organizations/${user.organization}/cuits/${id}`, cuit, {headers: {Authorization: user.token}});
+    return response.data
+}
+
 export async function removeCuit({user, id}: {user:User, id: string}) {
     const response = await api.delete(`/organizations/${user.organization}/cuits/${id}`, {headers: {Authorization: user.token}});
     return response.data

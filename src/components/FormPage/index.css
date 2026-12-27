@@ -15,6 +15,12 @@
   gap: 16px;
 }
 
+.form-page-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .form-page button,
 .form-page .input {
   font-family: inherit;

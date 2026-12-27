@@ -72,7 +72,7 @@ const ViewInvoice = () => {
         <header className="form-page-header">
           <div>
             <h1>{invoiceTypeLabel(invoice.invoiceType)} N° {String(invoice.number).padStart(8, '0')}</h1>
-            <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
+            <p>{invoice.issuer?.fullname ?? cuit.fullname} · CUIT {cuit.cuit}</p>
           </div>
           <StatusLabel status={invoice.status} />
         </header>
@@ -121,7 +121,7 @@ const ViewInvoice = () => {
             <DataList
               data={[
                 ['Fecha', formatDate(invoice.date)],
-                ['Punto de venta', cuit.salePoint],
+                ['Punto de venta', invoice.issuer?.salePoint ?? cuit.salePoint],
                 ['Período facturado desde', formatDate(invoiceV2?.startDate)],
                 ['Período facturado hasta', formatDate(invoiceV2?.endDate)],
                 ['CAE', invoice.cae],

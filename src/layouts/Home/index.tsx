@@ -230,9 +230,14 @@ const Home = () => {
               <h1>{selectedProfile.fullname}</h1>
               <p>CUIT {selectedProfile.cuit}</p>
             </div>
-            <span className={`home-connection ${isConnected ? 'home-connection-ok' : ''}`}>
-              {isConnected ? 'Conectado a AFIP' : 'Sin conexión con AFIP'}
-            </span>
+            <div className="home-actions home-header-actions">
+              <span className={`home-connection ${isConnected ? 'home-connection-ok' : ''}`}>
+                {isConnected ? 'Conectado a AFIP' : 'Sin conexión con AFIP'}
+              </span>
+              <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/editProfile')}>
+                Editar datos
+              </Button>
+            </div>
           </header>
           {cuit.connectionError && (cuit.delegated || cuit.delegationRequestedAt
             ? <DelegationStatus cuit={cuit} error={cuit.connectionError} onRetry={retryConnection} />
