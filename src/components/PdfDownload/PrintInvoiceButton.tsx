@@ -80,12 +80,15 @@ const PrintInvoiceButton = ({ invoice, cuit, className, iconOnly }: PrintInvoice
   const user = useAppSelector((state) => state.user);
   const [printing, setPrinting] = useState(false);
 
+  // Los datos con los que se emitió, aunque después se haya editado el CUIT
+  const issuer = { ...cuit, ...invoice.issuer };
+
   const handlePrint = async () => {
     setPrinting(true);
     try {
       await (invoice.version === 'v1'
-        ? downloadInvoiceV1(invoice as InvoiceV1, cuit)
-        : downloadInvoice(invoice as Invoice, cuit, user));
+        ? downloadInvoiceV1(invoice as InvoiceV1, issuer)
+        : downloadInvoice(invoice as Invoice, issuer, user));
     } catch (err) {
       console.error(err);
       toast.error('No se pudo generar el PDF. Intentá de nuevo');

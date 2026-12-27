@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import StatusTypes from './types/StatusTypes';
 import InvoiceTypes from './types/InvoiceTypes';
-import {IInvoiceV1} from './interface/IInvoice';
+import {IInvoiceV1, InvoiceIssuer} from './interface/IInvoice';
 import ValidationException from './Exceptions/ValidationException';
 
 class InvoiceV1 {
@@ -34,6 +34,9 @@ class InvoiceV1 {
   public cae: string;
 
   public asociatedInvoice?: number
+
+  // Lo guarda el servidor
+  public issuer?: InvoiceIssuer
 
   public version: string
 

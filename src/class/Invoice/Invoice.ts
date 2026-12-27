@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import StatusTypes from './types/StatusTypes';
 import InvoiceTypes from './types/InvoiceTypes';
 import { isVatConditionAllowed } from './types/VatConditions';
-import IInvoice, { IInvoiceV2, InvoiceItem, SaleOrder } from './interface/IInvoice';
+import IInvoice, { IInvoiceV2, InvoiceIssuer, InvoiceItem, SaleOrder } from './interface/IInvoice';
 import ValidationException from './Exceptions/ValidationException';
 
 class Invoice {
@@ -40,6 +40,12 @@ class Invoice {
 
   public asociatedInvoice?: number
 
+  // Punto de venta de esa factura. Si falta, es el mismo de la nota de crédito
+  public asociatedSalePoint?: string
+
+  // Lo guarda el servidor
+  public issuer?: InvoiceIssuer
+
   public saleOrder?: SaleOrder
 
   // Último correo al que se envió y cuándo
@@ -71,6 +77,7 @@ class Invoice {
       startDate,
       endDate,
       asociatedInvoice,
+      asociatedSalePoint,
       saleOrder,
       mailTo,
       version
@@ -92,6 +99,7 @@ class Invoice {
     this.reason = reason || '';
     this.cae = cae || '';
     this.asociatedInvoice= asociatedInvoice;
+    this.asociatedSalePoint = asociatedSalePoint;
     this.saleOrder = saleOrder;
     this.mailTo = mailTo;
     this.version = version || 'v2'

@@ -1,6 +1,7 @@
 import StatusTypes from '../types/StatusTypes';
 import InvoiceTypes from '../types/InvoiceTypes';
 import { SalesChannel } from '../types/SalesChannels';
+import type { CuitAccountInput } from '../../../store/CuitSlice';
 
 export interface InvoiceItem {
   id?: number
@@ -16,6 +17,9 @@ export enum ItemProps {
   UNIDADES = 'units',
   DESCRIPCION = 'description'
 }
+
+// Los datos del CUIT al emitir el comprobante. Falta en los que se emitieron antes de editarlo por primera vez
+export type InvoiceIssuer = Partial<Pick<CuitAccountInput, 'fullname' | 'address' | 'registerType' | 'salePoint' | 'initAct' | 'vat'>>
 
 // Venta de la que sale la factura. En Mercado Libre, orderId es el carrito si la compra tiene uno.
 // En Mercado Pago es el cobro
@@ -64,6 +68,7 @@ export type IInvoiceV2 = {
   readonly reason?: string;
   readonly cae?: string;
   readonly asociatedInvoice?: number;
+  readonly asociatedSalePoint?: string;
   readonly saleOrder?: SaleOrder;
   readonly mailTo?: string;
   readonly version: 'v2'
