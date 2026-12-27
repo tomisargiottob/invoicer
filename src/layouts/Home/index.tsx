@@ -21,6 +21,7 @@ import { useDispatch } from 'react-redux';
 import { setUserCuitAccounts } from '../../store/UserSlice';
 import Spinner from "../../components/Spinner/Spinner";
 import CuitSelection from '../../components/CuitSelection';
+import MonotributoLimit from '../../components/MonotributoLimit';
 import { CuitAccount, setActiveCuitAccount, setCuitBalances, setCuitInvoices, setCurrentInvoice, unsetCuitAccount } from '../../store/CuitSlice';
 import { getInvoices } from '../../requests/invoiceRequests';
 import IBalance from '../../class/Profile/interface/IBalance';
@@ -239,7 +240,7 @@ const Home = () => {
           )}
           <section className="home-panel home-balance">
             <div>
-              <span className="home-balance-label">Balance</span>
+              <span className="home-balance-label">Facturado en los últimos 12 meses</span>
               <strong>$ {Number(balance).toLocaleString('es-AR')}</strong>
             </div>
             <div className="home-actions">
@@ -252,7 +253,7 @@ const Home = () => {
                   )
                 }
               >
-                Importar balance
+                Importar facturación
               </Button>
               <Button
                 className="home-link-button"
@@ -266,6 +267,7 @@ const Home = () => {
                 Ver detalle
               </Button>
             </div>
+            <MonotributoLimit amount={balance} />
           </section>
           <section className="home-panel">
             <div className="home-panel-header">

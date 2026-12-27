@@ -12,6 +12,7 @@ import { useDispatch } from 'react-redux';
 import { setUserCuitAccounts } from '../../store/UserSlice';
 import toast from '../../components/Toast';
 import { RegisterTypes } from '../../class/Profile/types/RegisterTypes';
+import { MonotributoCategory, monotributoCategories } from '../../class/Profile/types/MonotributoCategories';
 import { AllowedVats } from '../../class/Invoice/types/InvoiceTypes';
 import { getWhatsAppUrl } from '../../utils/whatsapp';
 
@@ -22,6 +23,7 @@ const NewProfile = () => {
   const [fullname, setFullName] = useState('');
   const [cuit, setCuit] = useState('');
   const [registerType, setRegisterType] = useState('');
+  const [monotributoCategory, setMonotributoCategory] = useState('');
   const [salePoint, setSalePoint] = useState('');
   const [initAct, setInitAct] = useState('');
   const [address, setAddress] = useState('');
@@ -68,6 +70,9 @@ const NewProfile = () => {
         fullname,
         cuit,
         registerType: RegisterTypes[registerType as RegisterTypes],
+        ...(registerType === RegisterTypes.MONOTRIBUTO && monotributoCategory && {
+          monotributoCategory: monotributoCategory as MonotributoCategory,
+        }),
         salePoint,
         address,
         initAct: initAct && new Date(initAct).toISOString(),
@@ -150,6 +155,21 @@ const NewProfile = () => {
                     <option value={RegisterTypes.RESPONSABLE_INSCRIPTO}>Responsable inscripto</option>
                   </select>
                 </label>
+                {registerType === RegisterTypes.MONOTRIBUTO && (
+                  <label className="input-container">
+                    <span className="input-label">Categoría de Monotributo (opcional)</span>
+                    <select
+                      className="input"
+                      value={monotributoCategory}
+                      onChange={(event) => setMonotributoCategory(event.target.value)}
+                    >
+                      <option value="">Sin indicar</option>
+                      {monotributoCategories.map((category) => (
+                        <option key={category} value={category}>{category}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <Input
                   label="Dirección comercial"
                   containerStyle={{ gridColumn: '1 / -1' }}

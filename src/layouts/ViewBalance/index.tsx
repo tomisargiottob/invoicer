@@ -2,6 +2,7 @@ import '../../components/FormPage/index.css';
 import './index.css';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import MonotributoLimit from '../../components/MonotributoLimit';
 import { useAppSelector } from '../../store/store';
 import { formatCurrency, getArgentineToday } from '../../utils/utils';
 import BalanceChart, { BalanceMonth } from './BalanceChart';
@@ -52,17 +53,18 @@ const ViewBalance = () => {
         </button>
         <header className="form-page-header">
           <div>
-            <h1>Balance mensual</h1>
+            <h1>Facturación mensual</h1>
             <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
           </div>
         </header>
 
         <section className="form-page-panel form-page-footer">
           <div>
-            <span>Total de los últimos 12 meses</span>
+            <span>Facturado en los últimos 12 meses</span>
             <strong>{formatCurrency(total)}</strong>
           </div>
-          <Link className="form-page-secondary" to="/importBalance">Importar balance</Link>
+          <Link className="form-page-secondary" to="/importBalance">Importar facturación</Link>
+          <MonotributoLimit amount={total} />
         </section>
 
         <section className="form-page-panel">
@@ -102,8 +104,7 @@ const ViewBalance = () => {
           )}
           {!cuit.balances.length && (
             <p className="view-balance-empty">
-              Todavía no hay importes en los últimos 12 meses. El balance se completa con cada factura que
-              emitas. Si ya venías facturando por otro medio, importá esos importes.
+              Todavía no hay importes en los últimos 12 meses. Se van a sumar con cada factura que emitas. Si ya venías facturando por otro medio, importá esos importes.
             </p>
           )}
         </section>
