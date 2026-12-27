@@ -21,6 +21,8 @@ export interface SalesAccount {
     channel: SalesChannel
     accountId: string
     name: string
+    // Solo en Mercado Pago
+    includeTransfers?: boolean
 }
 
 export interface Integration {
@@ -37,6 +39,7 @@ interface SaleDetail {
     total?: number
     missing?: string[]
     invoiceData?: Omit<InvoiceDraft, 'saleOrder'>
+    paymentIds?: string[]
 }
 
 export type SaleDraft = SaleKey & SaleDetail & { error?: string }
@@ -50,6 +53,8 @@ export interface Sale extends SaleKey, SaleDetail {
     currency: string
     status: SaleStatus
     refunded: boolean
+    // Por qué hay que confirmar que es una venta. No se elige junto con las demás
+    review?: string
     invoice?: Invoice
     // Por qué no se pudieron obtener los datos de la factura
     error?: string
@@ -84,6 +89,10 @@ export async function getAuthorizationUrl(request: ChannelRequest): Promise<stri
 
 export async function connectAccount({ code, state, ...request }: ChannelRequest & { code: string, state?: string }) {
     await api.post(`${getChannelUrl(request)}/accounts`, { code, state }, getConfig(request))
+}
+
+export async function updateAccount({ accountId, includeTransfers, ...request }: ChannelRequest & { accountId: string, includeTransfers: boolean }) {
+    await api.patch(`${getChannelUrl(request)}/accounts/${accountId}`, { includeTransfers }, getConfig(request))
 }
 
 export async function disconnectAccount({ accountId, ...request }: ChannelRequest & { accountId: string }) {

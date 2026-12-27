@@ -204,6 +204,39 @@ const Instructions = () => {
             <p>La cuenta tiene que ser de Mercado Libre Argentina.</p>
           </Item>
 
+          <Item title="Conectar Mercado Pago">
+            <ol>
+              <li>En tu navegador, ingresá a Mercado Pago con la cuenta en la que cobrás.</li>
+              <li>En el inicio de Facturama, elegí tu CUIT y entrá a <strong>Integraciones</strong>.</li>
+              <li>Presioná <strong>Conectar Mercado Pago</strong> y aceptá los permisos.</li>
+              <li>Volvés a Facturama, a la pantalla <strong>Ventas</strong>, con tu cuenta conectada.</li>
+            </ol>
+            <h3>Qué cobros aparecen</h3>
+            <ul>
+              <li>Los que hacés con QR, Point y links de pago.</li>
+              <li>
+                Las transferencias que recibís, solo si activás <strong>Incluir transferencias recibidas</strong> en
+                Integraciones. Como no todas son ventas, las marcás una por una.
+              </li>
+              <li>
+                Las ventas de Mercado Libre no aparecen acá: conectá Mercado Libre para facturarlas con sus productos.
+              </li>
+            </ul>
+            <h3>Qué incluye cada factura</h3>
+            <ul>
+              <li>Se factura el importe del cobro. Los cargos de Mercado Pago no se descuentan: esos te los factura Mercado Pago a vos.</li>
+              <li>
+                Si Mercado Pago no nos informa quién pagó, la factura va a <strong>Consumidor Final</strong>. Desde
+                $10.000.000, ARCA pide identificar al comprador.
+              </li>
+            </ul>
+            <p className="instructions-note">
+              Si también vendés por Tiendanube, conectá tu tienda con el mismo CUIT. Así una venta que te pagaron con
+              Mercado Pago aparece una sola vez.
+            </p>
+            <p>La cuenta tiene que ser de Mercado Pago Argentina.</p>
+          </Item>
+
           <Item title="Facturar las ventas">
             <ol>
               <li>En el inicio, elegí tu CUIT y entrá a <strong>Ventas</strong>. Vas a ver las ventas pagadas.</li>

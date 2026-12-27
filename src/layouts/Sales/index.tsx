@@ -15,7 +15,7 @@ import { getErrorMessage } from '../../requests/userRequest';
 import { setActiveCuitAccount, setCuitBalances, setCuitInvoices, setCurrentInvoice, unsetCuitAccount } from '../../store/CuitSlice';
 import { isActiveCuit, useAppSelector } from '../../store/store';
 import { convertDateToDDMMAAAASeparated, formatCurrency, getArgentineToday } from '../../utils/utils';
-import SaleRow, { canBeInvoiced, getSaleKey, isComplete, needsDraft } from './SaleRow';
+import SaleRow, { getSaleKey, isReady, needsDraft } from './SaleRow';
 
 const VISIBLE_SALES = 50;
 // De a pocas, para que se vayan completando a la vista
@@ -131,7 +131,7 @@ const Sales = () => {
   const channels = Array.from(new Set(accounts.map((account) => account.channel)));
   const filteredSales = sales.filter((sale) => (status === 'ALL' || sale.status === status) && (channel === 'ALL' || sale.channel === channel));
   const visibleSales = filteredSales.slice(0, visible);
-  const selectableSales = filteredSales.filter((sale) => canBeInvoiced(sale) && isComplete(sale));
+  const selectableSales = filteredSales.filter(isReady);
   const selectedSales = sales.filter((sale) => selected.includes(getSaleKey(sale)));
   const selectedTotal = selectedSales.reduce((total, sale) => total + sale.total, 0);
   const allSelected = selectableSales.length > 0 && selectableSales.every((sale) => selected.includes(getSaleKey(sale)));
@@ -180,8 +180,13 @@ const Sales = () => {
     await loadSales();
   };
 
-  const openInvoiceForm = ({ invoiceData, missing, channel, accountId, orderId, number }: Sale) => {
-    navigate('/newInvoice', { state: { draft: { ...invoiceData, saleOrder: { channel, accountId, orderId, number } }, missing } });
+  const openInvoiceForm = ({ invoiceData, missing = [], review, channel, accountId, orderId, number, paymentIds }: Sale) => {
+    navigate('/newInvoice', {
+      state: {
+        draft: { ...invoiceData, saleOrder: { channel, accountId, orderId, number, paymentIds } },
+        missing: review ? [review, ...missing] : missing,
+      },
+    });
   };
 
   const viewInvoice = ({ invoice }: Sale) => {
@@ -210,7 +215,11 @@ const Sales = () => {
     setSelected((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
   };
 
-  const toggleAll = () => setSelected(allSelected ? [] : selectableSales.map(getSaleKey));
+  // Las que hay que confirmar se marcan de a una: elegir todas no las suma ni las quita
+  const toggleAll = () => {
+    const keys = selectableSales.map(getSaleKey);
+    setSelected((current) => [...current.filter((key) => !keys.includes(key)), ...(allSelected ? [] : keys)]);
+  };
 
   // No quedan elegidas ventas que ya no se ven
   const resetList = () => {
@@ -262,8 +271,8 @@ const Sales = () => {
             <section className="form-page-panel sales-empty">
               <h2>Conectá el lugar donde vendés</h2>
               <p>
-                Conectá Tiendanube o Mercado Libre para ver acá tus ventas pagadas y elegir cuáles facturar con este
-                CUIT. No se emite ninguna factura sin que la confirmes.
+                Conectá Tiendanube, Mercado Libre o Mercado Pago para ver acá tus ventas pagadas y elegir cuáles facturar
+                con este CUIT. No se emite ninguna factura sin que la confirmes.
               </p>
               <Button className="form-page-submit" onClick={() => navigate('/integrations')}>Ir a Integraciones</Button>
             </section>

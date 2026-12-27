@@ -17,12 +17,15 @@ export enum ItemProps {
   DESCRIPCION = 'description'
 }
 
-// Venta de la que sale la factura. En Mercado Libre, orderId es el carrito si la compra tiene uno
+// Venta de la que sale la factura. En Mercado Libre, orderId es el carrito si la compra tiene uno.
+// En Mercado Pago es el cobro
 export interface SaleOrder {
   channel: SalesChannel
   accountId: string
   orderId: string
   number: number
+  // Cobros de Mercado Pago de la venta. Se envían al facturar, para no facturar el mismo cobro desde dos canales
+  paymentIds?: string[]
 }
 
 export type IInvoiceV1 = {

@@ -7,7 +7,7 @@ import Button from '../../components/Button';
 import Navbar from '../../components/Navbar';
 import Spinner from '../../components/Spinner/Spinner';
 import { SalesChannel, salesChannelNames } from '../../class/Invoice/types/SalesChannels';
-import { disconnectAccount, getAuthorizationUrl, getIntegrations, Integration, SalesAccount } from '../../requests/salesRequests';
+import { disconnectAccount, getAuthorizationUrl, getIntegrations, Integration, SalesAccount, updateAccount } from '../../requests/salesRequests';
 import { getErrorMessage } from '../../requests/userRequest';
 import { setActiveCuitAccount, unsetCuitAccount } from '../../store/CuitSlice';
 import { isActiveCuit, useAppSelector } from '../../store/store';
@@ -20,6 +20,11 @@ const channelTexts: Record<SalesChannel, { description: string, warning?: string
   mercadolibre: {
     description: 'Facturá tus ventas de Mercado Libre. Las compras con carrito van en una sola factura.',
     warning: 'Si usás el Facturador de Mercado Libre, desactivá la emisión automática antes de facturar desde acá. Si no, una venta puede quedar facturada dos veces.',
+    connectAnother: 'Conectar otra cuenta',
+  },
+  mercadopago: {
+    description: 'Facturá lo que cobrás con QR, Point y links de pago.',
+    warning: 'Si ya facturás estos cobros con otro sistema, no los factures también desde acá. Si vendés por Tiendanube, conectá también tu tienda con este CUIT: así cada venta aparece una sola vez.',
     connectAnother: 'Conectar otra cuenta',
   },
 };
@@ -35,6 +40,7 @@ const Integrations = () => {
   const [opening, setOpening] = useState<SalesChannel | null>(null);
   const [accountToDisconnect, setAccountToDisconnect] = useState<SalesAccount | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
+  const [updating, setUpdating] = useState('');
   const disconnectDialog = useRef<HTMLDialogElement>(null);
 
   const loadIntegrations = async () => {
@@ -73,6 +79,18 @@ const Integrations = () => {
       setOpening(null);
       setError(getErrorMessage(err, `No se pudo abrir ${salesChannelNames[channel]}. Volvé a intentarlo.`));
     }
+  };
+
+  const changeTransfers = async ({ channel, accountId }: SalesAccount, includeTransfers: boolean) => {
+    setUpdating(accountId);
+    setError('');
+    try {
+      await updateAccount({ user, cuit: cuit.id, channel, accountId, includeTransfers });
+      await loadIntegrations();
+    } catch (err) {
+      setError(getErrorMessage(err, 'No se pudo guardar el cambio. Volvé a intentarlo.'));
+    }
+    setUpdating('');
   };
 
   const disconnect = async () => {
@@ -148,6 +166,23 @@ const Integrations = () => {
                         >
                           Desconectar
                         </button>
+                        {account.includeTransfers !== undefined && (
+                          <label className="integrations-option">
+                            <input
+                              type="checkbox"
+                              checked={account.includeTransfers}
+                              disabled={Boolean(updating)}
+                              onChange={(event) => changeTransfers(account, event.target.checked)}
+                            />
+                            <span>
+                              Incluir transferencias recibidas
+                              <small>
+                                No todas son ventas: también aparece la plata que te pasás vos o que te manda un
+                                familiar. En Ventas las vas a tener que marcar una por una.
+                              </small>
+                            </span>
+                          </label>
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -15,13 +15,15 @@ const statusLabels: Record<SaleStatus, { label: string, color: string }> = {
 export const getSaleKey = ({ channel, accountId, orderId }: Pick<Sale, 'channel' | 'accountId' | 'orderId'>) => `${channel}:${accountId}:${orderId}`;
 export const canBeInvoiced = ({ status }: Sale) => status === 'NOT_INVOICED' || status === 'REJECTED';
 export const needsDraft = (sale: Sale) => canBeInvoiced(sale) && !sale.invoiceData;
+// Lista para facturar sin que el usuario la mire antes
+export const isReady = (sale: Sale) => canBeInvoiced(sale) && isComplete(sale) && !sale.review;
 export const isComplete = ({ invoiceData, missing }: Sale) => Boolean(invoiceData && !missing?.length);
 
 const getNote = (sale: Sale) => {
-  const { status, refunded, missing = [], invoice, error } = sale;
+  const { status, refunded, review, missing = [], invoice, error } = sale;
   if (refunded) return 'La venta fue devuelta o cancelada. Revisá si falta emitir la nota de crédito.';
   if (status === 'PENDING') return 'Se cortó la conexión con AFIP y no sabemos si la factura se emitió.';
-  const notes = canBeInvoiced(sale) ? [...missing] : [];
+  const notes = canBeInvoiced(sale) ? [...(review ? [review] : []), ...missing] : [];
   if (status === 'REJECTED') notes.unshift(`AFIP rechazó la factura: ${invoice?.reason || 'no indicó el motivo'}`);
   if (needsDraft(sale)) notes.push(error || 'Buscando datos…');
   return notes.join('. ');

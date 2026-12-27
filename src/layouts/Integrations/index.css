@@ -30,6 +30,25 @@
   overflow-wrap: anywhere;
 }
 
+.integrations-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.integrations-option input {
+  margin-top: 5px;
+}
+
+.integrations-option small {
+  display: block;
+  font-size: 14px;
+  color: #667085;
+}
+
 .integrations-disconnect {
   padding: 4px 0;
   border: 0;
