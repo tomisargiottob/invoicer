@@ -87,11 +87,11 @@ const ImportBalance = () => {
       await importBalances(balances, cuit.id, user);
       // El inicio vuelve a pedir el balance al montarse
       navigate('/');
-      toast.success('El balance se importó correctamente');
+      toast.success('La facturación se importó correctamente');
     } catch (error: any) {
       console.error(error);
       setSaving(false);
-      setErrors([error.response?.data?.message || 'No se pudo importar el balance. Volvé a intentarlo.']);
+      setErrors([error.response?.data?.message || 'No se pudo importar la facturación. Volvé a intentarlo.']);
     }
   };
 
@@ -105,7 +105,7 @@ const ImportBalance = () => {
         </button>
         <header className="form-page-header">
           <div>
-            <h1>Importar balance</h1>
+            <h1>Importar facturación</h1>
             <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
           </div>
         </header>
@@ -113,10 +113,10 @@ const ImportBalance = () => {
         <section className="form-page-panel import-balance-template">
           <h2>1. Completá la planilla</h2>
           <p>
-            Agregá una fila con fecha e importe por cada monto que facturaste por otro medio. El balance
-            cuenta solo los últimos 12 meses.
+            Agregá una fila con fecha e importe por cada monto que facturaste por otro medio. Se
+            cuentan solo los últimos 12 meses.
           </p>
-          <a className="form-page-secondary" href="/plantilla_balance.xlsx" download>
+          <a className="form-page-secondary" href="/plantilla_balance.xlsx" download="plantilla_facturacion.xlsx">
             Descargar planilla
           </a>
         </section>
@@ -149,7 +149,7 @@ const ImportBalance = () => {
             <p className="import-balance-note">Se suma a lo que ya tenés cargado.</p>
           </div>
           <Button className="form-page-submit" onClick={createBalances} disabled={saving}>
-            {saving ? 'Importando…' : 'Importar balance'}
+            {saving ? 'Importando…' : 'Importar facturación'}
           </Button>
         </footer>
       </div>

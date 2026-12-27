@@ -43,8 +43,8 @@ const CertificateStatus = ({ cuit, error, onRetry }: { cuit: CuitAccount, error:
       <p role="status">Motivo: {getReason(error)}</p>
       <p>
         Puede ser una falla momentánea de ARCA: volvé a comprobar en unos minutos. Si venció tu certificado, no hace
-        falta renovarlo: podés autorizar a Facturama en ARCA y seguir con el mismo CUIT. Tus facturas, tu balance y tus
-        integraciones se conservan.
+        falta renovarlo: podés autorizar a Facturama en ARCA y seguir con el mismo CUIT. Tus facturas, los importes que
+        cargaste y tus integraciones se conservan.
       </p>
       {requestError && <div className="form-page-errors" role="alert">{requestError}</div>}
       <div className="home-actions">
