@@ -17,6 +17,8 @@ import { setCuitBalances, setCuitInvoices, updateInvoiceStatus } from '../../sto
 import {v4 as uuid} from 'uuid'
 import { RegisterTypes, registerTypeInvoices } from '../../class/Profile/types/RegisterTypes';
 import { formatCurrency, getArgentineToday } from '../../utils/utils';
+import createSampleSpreadsheet from '../../demo/sampleSpreadsheet';
+import { demoProfile } from '../../demo/session';
 import parseInvoiceRows, { InvoiceRow, ParsedInvoice } from './parseInvoiceRows';
 
 const MAX_VISIBLE_ERRORS = 10;
@@ -214,6 +216,15 @@ const ImportInvoices = () => {
         <section className="form-page-panel">
           <h2>2. Subí la planilla completa</h2>
           <FileField label="Archivo de Excel" fileName={fileName} accept=".xlsx,.xls" onFile={onFile} />
+          {demoProfile && (
+            <button
+              type="button"
+              className="form-page-secondary import-invoices-sample"
+              onClick={() => onFile(createSampleSpreadsheet(cuit.registerType))}
+            >
+              Usar una planilla de ejemplo
+            </button>
+          )}
         </section>
 
         {visibleErrors.length > 0 && (

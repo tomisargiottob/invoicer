@@ -9,6 +9,7 @@ import InvoiceV1 from '../../class/Invoice/InvoiceV1';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import { getInvoicePdf } from '../../requests/invoiceRequests';
+import { demoProfile } from '../../demo/session';
 import { CuitAccount } from '../../store/CuitSlice';
 import { useAppSelector } from '../../store/store';
 import { User } from '../../store/UserSlice';
@@ -63,7 +64,8 @@ const downloadInvoice = async (invoice: Invoice, cuit: CuitAccount, user: User) 
   const url = URL.createObjectURL(await getInvoicePdf({ user, cuit: cuit.id, invoiceId: invoice._id! }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = getFileName(invoice, cuit);
+  // En la cuenta de ejemplo el PDF es siempre el mismo, no el de esta factura
+  link.download = demoProfile ? 'Factura de ejemplo.pdf' : getFileName(invoice, cuit);
   link.click();
   // Después de un momento: algunos navegadores leen el archivo más tarde
   setTimeout(() => URL.revokeObjectURL(url), 60000);

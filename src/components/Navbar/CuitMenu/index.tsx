@@ -4,6 +4,7 @@ import { faCheck, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useNavigate } from 'react-router-dom';
 import { filterCuitAccounts } from '../../CuitSelection/filterCuitAccounts';
+import { accountLabel, demoProfile, goToAccount } from '../../../demo/session';
 import { CuitAccount } from '../../../store/CuitSlice';
 import { useAppSelector } from '../../../store/store';
 
@@ -68,9 +69,9 @@ const CuitMenu = ({
         </p>
       )}
       <div className="cuit-menu-footer">
-        <button type="button" className="navbar-menu-item cuit-menu-add" onClick={() => navigate('/newProfile')}>
+        <button type="button" className="navbar-menu-item cuit-menu-add" onClick={demoProfile ? goToAccount : () => navigate('/newProfile')}>
           <span className="cuit-menu-check"><FontAwesomeIcon icon={faPlus} /></span>
-          Agregar CUIT
+          {demoProfile ? `${accountLabel} para agregar tu CUIT` : 'Agregar CUIT'}
         </button>
       </div>
     </div>
