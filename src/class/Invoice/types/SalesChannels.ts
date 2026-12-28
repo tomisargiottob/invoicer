@@ -5,3 +5,7 @@ export const salesChannelNames: Record<SalesChannel, string> = {
   mercadolibre: 'Mercado Libre',
   mercadopago: 'Mercado Pago',
 };
+
+export const salesChannels = Object.keys(salesChannelNames) as SalesChannel[];
+
+export const getSalesChannelLogo = (channel: SalesChannel) => `/channels/${channel}.svg`;

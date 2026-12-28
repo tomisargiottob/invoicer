@@ -38,7 +38,7 @@ const CuitForm = ({ initialData, submitLabel, submittingLabel, onSubmit, seconda
   const [fullname, setFullname] = useState(initialData?.fullname ?? '');
   const [cuit, setCuit] = useState(initialData?.cuit ?? '');
   const [registerType, setRegisterType] = useState<RegisterTypes | ''>(initialData?.registerType ?? '');
-  const [monotributoCategory, setMonotributoCategory] = useState('');
+  const [monotributoCategory, setMonotributoCategory] = useState<MonotributoCategory | ''>(initialData?.monotributoCategory ?? '');
   const [salePoint, setSalePoint] = useState(initialData?.salePoint ?? '');
   const [initAct, setInitAct] = useState(initialData?.initAct.substring(0, 10) ?? '');
   const [address, setAddress] = useState(initialData?.address ?? '');
@@ -62,9 +62,8 @@ const CuitForm = ({ initialData, submitLabel, submittingLabel, onSubmit, seconda
       fullname: fullname.trim(),
       cuit,
       registerType: registerType as RegisterTypes,
-      ...(registerType === RegisterTypes.MONOTRIBUTO && monotributoCategory && {
-        monotributoCategory: monotributoCategory as MonotributoCategory,
-      }),
+      // Con null se borra la que tenía
+      ...(registerType === RegisterTypes.MONOTRIBUTO && { monotributoCategory: monotributoCategory || null }),
       salePoint: salePoint.trim(),
       address: address.trim(),
       initAct: initAct && new Date(initAct).toISOString(),
@@ -113,14 +112,13 @@ const CuitForm = ({ initialData, submitLabel, submittingLabel, onSubmit, seconda
               <option value={RegisterTypes.RESPONSABLE_INSCRIPTO}>Responsable inscripto</option>
             </select>
           </label>
-          {/* La de un CUIT ya agregado se cambia desde el inicio */}
-          {!isEditing && registerType === RegisterTypes.MONOTRIBUTO && (
+          {registerType === RegisterTypes.MONOTRIBUTO && (
             <label className="input-container">
               <span className="input-label">Categoría de Monotributo (opcional)</span>
               <select
                 className="input"
                 value={monotributoCategory}
-                onChange={(event) => setMonotributoCategory(event.target.value)}
+                onChange={(event) => setMonotributoCategory(event.target.value as MonotributoCategory | '')}
               >
                 <option value="">Sin indicar</option>
                 {monotributoCategories.map((category) => (

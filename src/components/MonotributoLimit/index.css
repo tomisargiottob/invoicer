@@ -13,38 +13,6 @@
   margin: 0;
 }
 
-.monotributo-limit-category {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-  font-weight: 600;
-}
-
-.monotributo-limit-category select {
-  height: 40px;
-  padding: 0 12px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: #172033;
-  background: #fff;
-  border: 1px solid #e4e9f0;
-  border-radius: 8px;
-}
-
-.monotributo-limit-category select:focus-visible {
-  border-color: #0d658b;
-  outline: 0;
-  box-shadow: 0 0 0 3px rgba(13, 101, 139, 0.15);
-}
-
-.monotributo-limit-category select:disabled {
-  color: #667085;
-  background: #f4f7fa;
-}
-
 .monotributo-limit-bar {
   height: 12px;
   overflow: hidden;

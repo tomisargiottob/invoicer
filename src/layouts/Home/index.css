@@ -139,6 +139,25 @@
   border-color: #0d658b;
 }
 
+.home .home-integrations-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-integrations-logos {
+  display: flex;
+  gap: 4px;
+}
+
+/* El margen compensa el alto: el botón mide lo mismo que los demás */
+.home-integrations-logos img {
+  width: 24px;
+  height: 24px;
+  margin: -4px 0;
+}
+
 .home-delegation p {
   margin: 8px 0 20px;
   line-height: 1.5;

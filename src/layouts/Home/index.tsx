@@ -26,6 +26,8 @@ import { CuitAccount, setActiveCuitAccount, setCuitBalances, setCuitInvoices, se
 import { getInvoices } from '../../requests/invoiceRequests';
 import IBalance from '../../class/Profile/interface/IBalance';
 import { getBalances } from '../../requests/balanceRequests';
+import { getIntegrations } from '../../requests/salesRequests';
+import { getSalesChannelLogo, salesChannels } from '../../class/Invoice/types/SalesChannels';
 import { format } from 'date-fns';
 import useWindowDimensions from '../../utils/useWindowDimensions';
 import { headers } from './utils';
@@ -44,6 +46,7 @@ const Home = () => {
   const [loadingInvoices, setLoadingInvoices] = useState(false)
   const [balanceFetched, setBalanceFetched] = useState(false)
   const [userAuthenticated, setUserAuthenticated] = useState(false)
+  const [hasSalesAccounts, setHasSalesAccounts] = useState(false)
   const [tableTitles, setTableTitles] = useState(headers)
   const { height, width } = useWindowDimensions();
 
@@ -176,6 +179,19 @@ const Home = () => {
   }, [selectedProfile]);
 
   useEffect(() => {
+    setHasSalesAccounts(false)
+    if(!cuit.id) return
+    const loadSalesAccounts = async () => {
+      // Si no se pueden consultar, "Ventas" queda a la vista: esa pantalla muestra qué falta
+      const hasAccounts = await getIntegrations({user, cuit: cuit.id})
+        .then((integrations) => integrations.some(({accounts}) => accounts.length > 0))
+        .catch(() => true)
+      if(isActiveCuit(cuit.id)) setHasSalesAccounts(hasAccounts)
+    }
+    loadSalesAccounts()
+  }, [cuit.id]);
+
+  useEffect(() => {
     if(user.id && !user.cuitAccounts.length) {
       loadProfiles();
     }
@@ -234,6 +250,14 @@ const Home = () => {
               <span className={`home-connection ${isConnected ? 'home-connection-ok' : ''}`}>
                 {isConnected ? 'Conectado a AFIP' : 'Sin conexión con AFIP'}
               </span>
+              {isConnected && (
+                <Button className="home-link-button home-integrations-button" onClick={() => navigate('/integrations')}>
+                  Integraciones
+                  <span className="home-integrations-logos">
+                    {salesChannels.map((channel) => <img key={channel} src={getSalesChannelLogo(channel)} alt="" />)}
+                  </span>
+                </Button>
+              )}
               <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/editProfile')}>
                 Editar datos
               </Button>
@@ -282,12 +306,11 @@ const Home = () => {
                   Diseño de factura
                 </Button>
                 {isConnected && <>
-                  <Button className="home-link-button" onClick={() => navigate('/integrations')}>
-                    Integraciones
-                  </Button>
-                  <Button className="home-link-button" onClick={() => navigate('/sales')}>
-                    Ventas
-                  </Button>
+                  {hasSalesAccounts && (
+                    <Button className="home-link-button" onClick={() => navigate('/sales')}>
+                      Ventas
+                    </Button>
+                  )}
                   <Button
                     className="masive-invoice-button"
                     onClick={() =>
