@@ -5,7 +5,7 @@ import Table from '../../components/Table';
 import StatusLabel from '../../components/StatusLabel';
 import toast from '../../components/Toast';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   faAddressCard,
   faEye,
@@ -30,6 +30,7 @@ import { getIntegrations } from '../../requests/salesRequests';
 import { getSalesChannelLogo, salesChannels } from '../../class/Invoice/types/SalesChannels';
 import { format } from 'date-fns';
 import useWindowDimensions from '../../utils/useWindowDimensions';
+import { demoProfile } from '../../demo/session';
 import { headers } from './utils';
 import RemoveCuit from './RemoveCuit';
 import CertificateStatus from './CertificateStatus';
@@ -73,6 +74,8 @@ const Home = () => {
       const userCuits = await getUserCuits({user})
       if(userCuits && userCuits.length) {
         dispatch(setUserCuitAccounts({cuitAccounts: userCuits}))
+        // La cuenta de ejemplo muestra las facturas de entrada
+        if(demoProfile && userCuits.length === 1) setSelectedProfile(userCuits[0])
       }
       setLoading(false)
     } catch (err: any) {
@@ -392,7 +395,7 @@ const Home = () => {
               }
             />
           </section>
-          <RemoveCuit cuit={selectedProfile} />
+          {!demoProfile && <RemoveCuit cuit={selectedProfile} />}
         </main> :
         <main className="home-empty">
           <section className="home-panel home-empty-panel">
@@ -407,6 +410,7 @@ const Home = () => {
             <div className="home-empty-actions">
               <Button className="home-primary-button" onClick={() => navigate('/newProfile')}>Agregar CUIT</Button>
               <Button className="home-link-button" onClick={() => navigate('/instructions')}>Ver instrucciones</Button>
+              <Link className="home-demo-link" to="/demo">Ver una cuenta de ejemplo</Link>
             </div>
           </section>
         </main>

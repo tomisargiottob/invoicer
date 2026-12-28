@@ -22,3 +22,8 @@
   font-size: 13px;
   color: #667085;
 }
+
+.import-invoices-sample {
+  margin-top: 16px;
+  cursor: pointer;
+}

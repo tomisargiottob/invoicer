@@ -1,6 +1,7 @@
 import './index.css';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { accountLabel, demoProfile, goToAccount, leaveDemo } from '../../../demo/session';
 import { unsetCuitAccount } from '../../../store/CuitSlice';
 import { useAppSelector } from '../../../store/store';
 import { unsetUser } from '../../../store/UserSlice';
@@ -28,9 +29,15 @@ const NavBarProfile = ({ id, onClose }: { id: string; onClose: () => void }) => 
         <span>{user.name}</span>
         <span className="navbar-profile-email">{user.email}</span>
       </div>
-      <button type="button" className="navbar-menu-item" onClick={() => goTo('/profile')}>
-        Perfil
-      </button>
+      {demoProfile ? (
+        <button type="button" className="navbar-menu-item" onClick={goToAccount}>
+          {accountLabel}
+        </button>
+      ) : (
+        <button type="button" className="navbar-menu-item" onClick={() => goTo('/profile')}>
+          Perfil
+        </button>
+      )}
       <button
         type="button"
         className="navbar-menu-item navbar-profile-instructions"
@@ -38,9 +45,15 @@ const NavBarProfile = ({ id, onClose }: { id: string; onClose: () => void }) => 
       >
         Instrucciones
       </button>
-      <button type="button" className="navbar-menu-item" onClick={onClickLogOut}>
-        Cerrar sesión
-      </button>
+      {demoProfile ? (
+        <button type="button" className="navbar-menu-item" onClick={() => leaveDemo('/demo')}>
+          Salir de la cuenta de ejemplo
+        </button>
+      ) : (
+        <button type="button" className="navbar-menu-item" onClick={onClickLogOut}>
+          Cerrar sesión
+        </button>
+      )}
     </div>
   );
 };

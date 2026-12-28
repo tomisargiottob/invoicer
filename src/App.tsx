@@ -15,6 +15,8 @@ import PrivateRoute from './components/PrivateRoute/PrivateRoute';
 import Login from './layouts/Login/Login';
 import Register from './layouts/Register/Register';
 import Instructions from './layouts/Instructions';
+import DemoBanner from './components/DemoBanner';
+import Demo from './layouts/Demo';
 import IntegrationCallback from './layouts/IntegrationCallback';
 import Integrations from './layouts/Integrations';
 import InvoiceDesign from './layouts/InvoiceDesign';
@@ -23,9 +25,11 @@ import Sales from './layouts/Sales';
 export default function App() {
   return (
     <Router>
+      <DemoBanner />
       <Routes>
         <Route path="/login" element={<Login/>}></Route>
         <Route path="/register" element={<Register/>}></Route>
+        <Route path="/demo" element={<Demo />} />
         <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
         <Route path="/newProfile" element={<PrivateRoute><NewProfile /></PrivateRoute>} />
         <Route path="/editProfile" element={<PrivateRoute><EditProfile /></PrivateRoute>} />

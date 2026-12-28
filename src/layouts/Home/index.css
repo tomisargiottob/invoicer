@@ -416,3 +416,13 @@
     display: none;
   }
 }
+
+.home-demo-link {
+  color: #0d658b;
+  font-weight: 600;
+}
+
+.home-demo-link:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
+}

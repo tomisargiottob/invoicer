@@ -1,10 +1,8 @@
-import axios from "axios";
+import { createApi } from "./api";
 import { CuitAccount, CuitAccountInput } from "../store/CuitSlice";
 import { User } from "../store/UserSlice";
 
-const api = axios.create({
-    baseURL: import.meta.env.VITE_SERVER_URL || "http://localhost:5000/api",
-});
+const api = createApi();
 
 api.interceptors.response.use((response) => {
     return response

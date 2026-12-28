@@ -22,6 +22,15 @@ Toda fecha que ve el usuario va en formato argentino: primero el día, después 
 
 Las reglas de registro están duplicadas en `src/layouts/Register/Register.tsx` y en `src/controllers/users.js` del backend (`../expenseTrackerServer`). Si cambia una, cambiar la otra.
 
+## Cuenta de ejemplo
+
+`/demo` muestra las pantallas reales con datos inventados, sin registro. En ese modo, `src/demo/server.ts` responde todos los pedidos y nada sale del navegador.
+
+- Todo cliente de la API se crea con `createApi()` (`src/requests/api.ts`), nunca con `axios.create`: si no, la demo llamaría al backend.
+- Si una pantalla usa una ruta nueva de la API, agregarla en `src/demo/server.ts`. Las que no están responden "Esto no está disponible en la cuenta de ejemplo".
+- Los perfiles (`src/demo/session.ts`) se repiten en `src/config/site.ts` de la landing (`../facturamaLanding`). Si cambia uno, cambiar el otro.
+- `public/factura_ejemplo.pdf` se genera con `npm run invoice-sample`, en la landing.
+
 ## Diseño
 
 Criterios para toda pantalla nueva o rediseñada. La referencia son Login/Registro (`src/components/AuthLayout`), el home (`src/layouts/Home`) y Nueva factura (`src/layouts/NewInvoice`).

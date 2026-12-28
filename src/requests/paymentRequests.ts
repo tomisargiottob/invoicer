@@ -1,9 +1,7 @@
-import axios from "axios";
+import { createApi } from "./api";
 import { User } from "../store/UserSlice";
 
-const api = axios.create({
-    baseURL: import.meta.env.VITE_SERVER_URL || "http://localhost:5000/api",
-});
+const api = createApi();
 
 export async function createSuscription(cuitAmount: number, user: User, payerEmail?: string) {
     const response = await api.post(`/organizations/${user.organization}/suscription`,{ cuitAmount, payerEmail }, {headers: {Authorization: user.token}});

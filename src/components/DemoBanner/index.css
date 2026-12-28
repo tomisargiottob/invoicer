@@ -1,0 +1,75 @@
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 8px 32px;
+  color: #fff;
+  background: #172033;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.demo-banner p {
+  margin: 0;
+}
+
+.demo-banner-suggestion-mobile {
+  display: none;
+}
+
+.demo-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.demo-banner button {
+  min-height: 40px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-banner-change {
+  padding: 0;
+  border: 0;
+  color: #fff;
+  background: none;
+  text-decoration: underline;
+}
+
+.demo-banner-account {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  color: #0d658b;
+  background: #fff;
+}
+
+.demo-banner button:focus-visible {
+  outline: 3px solid #7ff5e8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .demo-banner {
+    padding: 12px;
+  }
+
+  .demo-banner-suggestion {
+    display: none;
+  }
+
+  .demo-banner-suggestion-mobile {
+    display: inline;
+  }
+
+  .demo-banner-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

@@ -3,13 +3,14 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { demoProfile, leaveDemo } from "../../demo/session";
 import { getErrorMessage, getUserData, toUser } from "../../requests/userRequest";
 import { useAppSelector } from "../../store/store";
 import { setUser } from "../../store/UserSlice";
 
 const PrivateRoute = (props: { children: React.ReactNode }): JSX.Element => {
     const { children } = props
-    const isLoggedIn: boolean = localStorage.getItem('logged_user') !== null;
+    const isLoggedIn: boolean = demoProfile !== null || localStorage.getItem('logged_user') !== null;
     const location = useLocation()
     const user = useAppSelector((state) => state.user)
     const navigate = useNavigate()
@@ -17,6 +18,8 @@ const PrivateRoute = (props: { children: React.ReactNode }): JSX.Element => {
     const [loadError, setLoadError] = useState('')
     
     const logOut = () => {
+      // La sesión real sigue guardada mientras se ve la cuenta de ejemplo
+      if(demoProfile) return leaveDemo('/demo')
       localStorage.removeItem('logged_user')
       navigate('/login')
     }
@@ -24,7 +27,7 @@ const PrivateRoute = (props: { children: React.ReactNode }): JSX.Element => {
     const getUserInformation = async () => {
       try {
         setLoadError('')
-        const response = await getUserData(localStorage.getItem('logged_user')!)
+        const response = await getUserData(demoProfile ? '' : localStorage.getItem('logged_user')!)
         dispatch(setUser({user: toUser(response)}))
       } catch (err) {
         // Una falla del servidor o de la conexión no es una sesión vencida

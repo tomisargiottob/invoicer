@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Button from '../../components/Button';
 import { CuitAccount } from '../../store/CuitSlice';
 import { useAppSelector } from '../../store/store';
@@ -30,6 +30,11 @@ const DelegationStatus = ({ cuit, error, onRetry }: { cuit: CuitAccount, error: 
           ? 'Autorizá a Facturama en ARCA, como explica el paso 2 de las instrucciones, y envianos la constancia F3283/E por WhatsApp. Cuando te confirmemos, volvé a comprobar.'
           : error}
       </p>
+      {!isSwitching && (
+        <p>
+          Mientras esperás, podés probar Facturama en <Link className="home-demo-link" to="/demo">una cuenta de ejemplo</Link>.
+        </p>
+      )}
       <div className="home-actions">
         <Button className="home-link-button" onClick={() => navigate('/instructions')}>Ver instrucciones</Button>
         <a
