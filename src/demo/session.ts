@@ -60,12 +60,16 @@ export const startDemo = (profile: DemoProfile, { replace = false } = {}) => {
   window.location[replace ? 'replace' : 'assign']('/');
 };
 
-export const leaveDemo = (path: string) => {
+export const leaveDemo = (url: string) => {
   sessionStorage.removeItem(STORAGE_KEY);
-  window.location.assign(path);
+  window.location.assign(url);
 };
 
 // Quien ya tiene cuenta vuelve a la suya. La sesión real no se toca durante la demo
-const hasAccount = localStorage.getItem('logged_user') !== null;
+export const hasAccount = localStorage.getItem('logged_user') !== null;
 export const accountLabel = hasAccount ? 'Volver a mi cuenta' : 'Crear mi cuenta';
 export const goToAccount = () => leaveDemo(hasAccount ? '/' : '/register');
+
+// Sin cuenta, salir lleva a la landing
+const LANDING_URL = 'https://facturama.com.ar/';
+export const exitDemo = () => leaveDemo(hasAccount ? '/' : LANDING_URL);
