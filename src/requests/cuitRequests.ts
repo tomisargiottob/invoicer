@@ -1,7 +1,6 @@
 import axios from "axios";
 import { CuitAccount, CuitAccountInput } from "../store/CuitSlice";
 import { User } from "../store/UserSlice";
-import { MonotributoCategory } from "../class/Profile/types/MonotributoCategories";
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_SERVER_URL || "http://localhost:5000/api",
@@ -39,12 +38,6 @@ export async function getUserCuits({user}: {user:User}) {
 
 export async function getUserCuit({user, id}: {user:User, id: string}) {
     const response = await api.get(`/organizations/${user.organization}/cuits/${id}`,{headers: {Authorization: user.token}});
-    return response.data
-}
-
-// Con null se borra la categoría
-export async function updateMonotributoCategory({user, id, category}: {user:User, id: string, category: MonotributoCategory | null}) {
-    const response = await api.put<CuitAccount>(`/organizations/${user.organization}/cuits/${id}/monotributoCategory`, {monotributoCategory: category}, {headers: {Authorization: user.token}});
     return response.data
 }
 
