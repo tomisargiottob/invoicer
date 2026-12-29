@@ -262,6 +262,12 @@ const Home = () => {
                   </span>
                 </Button>
               )}
+              <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/customers')}>
+                Clientes
+              </Button>
+              <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/products')}>
+                Productos
+              </Button>
               <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/editProfile')}>
                 Editar datos
               </Button>

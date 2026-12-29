@@ -1,12 +1,23 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { InvoiceItem } from "../../class/Invoice/interface/IInvoice"
+import Autocomplete from "../../components/Autocomplete"
 import Input from "../../components/Input"
+import { ivaLabel, ivaRates } from "../../class/Invoice/types/IvaRates"
+import { Product } from "../../requests/catalogRequests"
 import { faTrash } from "@fortawesome/free-solid-svg-icons"
 import { Dispatch, SetStateAction, useEffect } from "react"
 import { useAppSelector } from "../../store/store"
+import { formatCurrency } from "../../utils/utils"
 import "./ItemCreation.css"
 
-const ItemCreation = ({items, setItems}: {items: InvoiceItem[], setItems: Dispatch<SetStateAction<any>>}) => {
+interface ItemCreationProps {
+  items: InvoiceItem[]
+  setItems: Dispatch<SetStateAction<any>>
+  // Para elegir de una lista. Sin ella, la descripción solo se escribe
+  products?: Product[]
+}
+
+const ItemCreation = ({items, setItems, products}: ItemCreationProps) => {
     const cuit = useAppSelector((state) => state.cuit)
     useEffect(() => {
         if(items.length === 0) {
@@ -24,7 +35,7 @@ const ItemCreation = ({items, setItems}: {items: InvoiceItem[], setItems: Dispat
         setItems([...items, {
           id: items.length,
           description: '',
-          iva: 0,
+          iva: cuit.vat ?? 0,
           unitValue: 0,
           units: 0,
         }])
@@ -43,9 +54,14 @@ const ItemCreation = ({items, setItems}: {items: InvoiceItem[], setItems: Dispat
         setItems(itemsCopy)
       }
     
-    const formatAmount = (value: number) => `$ ${(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`
+      const handleSelectProduct = (id: number, productId: string) => {
+        const {name, unitValue, iva} = products!.find((product) => product.id === productId)!
+        setItems(items.map((item, idx) => idx === id
+          ? { ...item, description: name, unitValue, iva, units: item.units || 1 }
+          : item))
+      }
 
-    const ivaRates = ['27', '21', '10.5', '5', '2.5', '0']
+    const formatAmount = (value: number) => `$ ${(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`
 
     return (
         <div className="invoice-items">
@@ -55,14 +71,26 @@ const ItemCreation = ({items, setItems}: {items: InvoiceItem[], setItems: Dispat
           // El precio unitario incluye IVA, igual que en el cálculo que el servidor envía a AFIP
           const ivaAmount = total * Number(iva) / (100 + Number(iva))
           return (<div className="invoice-items-row" key={idx}>
-            <Input
-              label="Descripción"
-              containerStyle={{ gridColumn: '1 / -1' }}
-              onChange={(e) => {
-                handleItemChange(idx, 'description', e.target.value)
-              }}
-              value={item.description}
-            />
+            {products ? (
+              <Autocomplete
+                label="Descripción"
+                containerStyle={{ gridColumn: '1 / -1' }}
+                placeholder={products.length ? 'Elegí un producto o escribí uno nuevo' : undefined}
+                options={products.map(({ id, name, unitValue }) => ({ id, label: name, detail: formatCurrency(unitValue) }))}
+                value={item.description || ''}
+                onChange={(value) => handleItemChange(idx, 'description', value)}
+                onSelect={(productId) => handleSelectProduct(idx, productId)}
+              />
+            ) : (
+              <Input
+                label="Descripción"
+                containerStyle={{ gridColumn: '1 / -1' }}
+                onChange={(e) => {
+                  handleItemChange(idx, 'description', e.target.value)
+                }}
+                value={item.description}
+              />
+            )}
             <Input
               label="Unidades"
               type="number"
@@ -89,7 +117,7 @@ const ItemCreation = ({items, setItems}: {items: InvoiceItem[], setItems: Dispat
                 onChange={(e) => handleItemChange(idx, 'iva', e.target.value)}
               >
                 {ivaRates.map((rate) => (
-                  <option key={rate} value={rate}>{rate.replace('.', ',')}%</option>
+                  <option key={rate} value={rate}>{ivaLabel(rate)}</option>
                 ))}
                 {/* La importación desde Excel puede traer "Exento" o "No gravado" */}
                 {!ivaRates.includes(iva) && <option value={iva}>{iva}</option>}

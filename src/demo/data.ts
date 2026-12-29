@@ -1,3 +1,4 @@
+import { v4 as uuid } from 'uuid';
 import type Invoice from '../class/Invoice/Invoice';
 import InvoiceTypes from '../class/Invoice/types/InvoiceTypes';
 import type { SalesChannel } from '../class/Invoice/types/SalesChannels';
@@ -6,9 +7,11 @@ import { CUIT_DOCUMENT_TYPE, DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE, FI
 import { FINAL_CONSUMER } from '../class/Invoice/types/VatConditions';
 import { MonotributoCategory, monotributoLimits } from '../class/Profile/types/MonotributoCategories';
 import { RegisterTypes } from '../class/Profile/types/RegisterTypes';
+import type { Customer, Product } from '../requests/catalogRequests';
 import type { InvoiceDesign } from '../requests/cuitRequests';
 import type { Sale, SalesAccount } from '../requests/salesRequests';
 import type { CuitAccountInput } from '../store/CuitSlice';
+import { normalizeText } from '../utils/text';
 import { getArgentineToday } from '../utils/utils';
 import type { DemoProfile } from './session';
 
@@ -30,6 +33,8 @@ export interface DemoCuit {
   salesAccounts: SalesAccount[];
   sales: DemoSale[];
   design: Partial<InvoiceDesign>;
+  customers: Customer[];
+  products: Product[];
 }
 
 export const DEMO_CAE = '00000000000000';
@@ -72,6 +77,36 @@ const createInvoices = (cuitId: string, samples: InvoiceSample[]): Omit<DemoInvo
       version: 'v2',
     };
   });
+
+type DemoCatalog = Pick<DemoCuit, 'customers' | 'products'>;
+
+export const isSameCustomer = (customer: Omit<Customer, 'id'>, other: Omit<Customer, 'id'>) => customer.document === other.document;
+export const isSameProduct = (product: Omit<Product, 'id'>, other: Omit<Product, 'id'>) =>
+  normalizeText(product.name) === normalizeText(other.name);
+
+// Agrega lo que falta, igual que el backend: lo que ya está no cambia
+export const saveToCatalog = ({ customers, products }: DemoCatalog, invoice: DemoInvoice | Omit<DemoInvoice, 'number'>, mailTo = '') => {
+  const customer = {
+    id: uuid(),
+    name: invoice.destinatary,
+    documentType: invoice.destinataryDocumentType,
+    document: invoice.destinataryDocument,
+    vatCondition: invoice.destinataryVatCondition!,
+    email: mailTo,
+  };
+  const isIdentified = customer.documentType !== FINAL_CONSUMER_DOCUMENT_TYPE;
+  if (isIdentified && !customers.some((item) => isSameCustomer(item, customer))) customers.push(customer);
+  invoice.items.forEach(({ description, unitValue, iva }) => {
+    const product = { id: uuid(), name: description!, unitValue: Number(unitValue), iva: String(iva) };
+    if (!products.some((item) => isSameProduct(item, product))) products.push(product);
+  });
+};
+
+const createCatalog = (invoices: Omit<DemoInvoice, 'number'>[]) => {
+  const catalog: DemoCatalog = { customers: [], products: [] };
+  invoices.forEach((invoice) => saveToCatalog(catalog, invoice));
+  return catalog;
+};
 
 const LAST_NUMBER = 150;
 
@@ -174,7 +209,8 @@ const createCuit = ({ id, fullname, category, history, invoices: samples, hasSal
     cae: DEMO_CAE,
     version: 'v2',
   }));
-  const invoices = numberInvoices([...invoicedSales, ...createInvoices(cuitId, samples)]);
+  const ownInvoices = createInvoices(cuitId, samples);
+  const invoices = numberInvoices([...invoicedSales, ...ownInvoices]);
   return {
     account: {
       id: cuitId,
@@ -197,6 +233,7 @@ const createCuit = ({ id, fullname, category, history, invoices: samples, hasSal
     salesAccounts: hasSales ? storeAccounts : [],
     sales,
     design,
+    ...createCatalog(ownInvoices),
   };
 };
 

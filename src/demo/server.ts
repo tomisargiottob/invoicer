@@ -2,7 +2,10 @@ import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { v4 as uuid } from 'uuid';
 import StatusTypes from '../class/Invoice/types/StatusTypes';
 import { salesChannels } from '../class/Invoice/types/SalesChannels';
-import { createDemoCuits, createSaleInvoice, DEMO_CAE, DemoCuit, DemoInvoice, DemoSale, getTotal } from './data';
+import {
+  createDemoCuits, createSaleInvoice, DEMO_CAE, DemoCuit, DemoInvoice, DemoSale, getTotal, isSameCustomer, isSameProduct, saveToCatalog,
+} from './data';
+import type { Customer, Product } from '../requests/catalogRequests';
 import { demoProfile } from './session';
 
 // Responde lo mismo que el backend, con datos en memoria: al recargar la página vuelven a ser los iniciales.
@@ -62,6 +65,36 @@ const getSales = (cuit: DemoCuit, days: number) => cuit.sales
 
 const toDay = (date: Date) => new Date(date.toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' })).toISOString();
 
+const sortByName = <T extends { name: string }>(items: T[]) => [...items].sort((previous, next) => previous.name.localeCompare(next.name, 'es'));
+
+// Las rutas de los clientes o de los productos
+const createCatalogRoutes = <T extends { id: string; name: string }>(
+  type: string, getItems: (cuit: DemoCuit) => T[], isSame: (item: T, other: T) => boolean, duplicated: string,
+): Route[] => {
+  const checkDuplicated = (items: T[], item: T) => {
+    if (items.some((other) => other.id !== item.id && isSame(other, item))) throw new DemoError(duplicated);
+  };
+  return [
+    ['get', new RegExp(`^/${type}$`), ({ cuit }) => sortByName(getItems(cuit))],
+    ['post', new RegExp(`^/${type}$`), ({ cuit, body }) => {
+      const item = { ...body, id: uuid() };
+      checkDuplicated(getItems(cuit), item);
+      getItems(cuit).push(item);
+      return item;
+    }],
+    ['put', new RegExp(`^/${type}/([^/]+)$`), ({ cuit, path: [id], body }) => {
+      const item = { ...body, id };
+      checkDuplicated(getItems(cuit), item);
+      return Object.assign(getItems(cuit).find((other) => other.id === id)!, item);
+    }],
+    ['delete', new RegExp(`^/${type}/([^/]+)$`), ({ cuit, path: [id] }) => {
+      const items = getItems(cuit);
+      items.splice(items.findIndex((item) => item.id === id), 1);
+      return {};
+    }],
+  ];
+};
+
 type Route = [method: string, path: RegExp, answer: (request: DemoRequest) => unknown];
 
 // Las rutas de un CUIT, sin /organizations/:organization/cuits/:id
@@ -75,8 +108,9 @@ const routes: Route[] = [
     const skip = Number(query.skip) || 0;
     return { invoices: found.slice(skip, skip + PAGE_SIZE), count: found.length };
   }],
-  ['post', /^\/invoices$/, ({ cuit, body: { invoiceData } }) => {
+  ['post', /^\/invoices$/, ({ cuit, body: { invoiceData, saveToCatalog: isCatalogSaved } }) => {
     addInvoice(cuit, invoiceData);
+    if (isCatalogSaved) saveToCatalog(cuit, invoiceData, invoiceData.mailTo);
     return {
       message: 'Factura creada con éxito',
       mailError: invoiceData.mailTo ? 'La factura se agregó, pero en la cuenta de ejemplo no se envían correos.' : undefined,
@@ -106,6 +140,8 @@ const routes: Route[] = [
   }],
   ['get', /^\/invoiceDesign$/, ({ cuit }) => cuit.design],
   ['put', /^\/invoiceDesign$/, ({ cuit, body }) => { cuit.design = body; return body; }],
+  ...createCatalogRoutes<Customer>('customers', ({ customers }) => customers, isSameCustomer, 'Ya tenés un cliente con ese documento'),
+  ...createCatalogRoutes<Product>('products', ({ products }) => products, isSameProduct, 'Ya tenés un producto con ese nombre'),
 ];
 
 const session = {

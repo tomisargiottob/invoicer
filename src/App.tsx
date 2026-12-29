@@ -21,6 +21,8 @@ import IntegrationCallback from './layouts/IntegrationCallback';
 import Integrations from './layouts/Integrations';
 import InvoiceDesign from './layouts/InvoiceDesign';
 import Sales from './layouts/Sales';
+import Customers from './layouts/Customers';
+import Products from './layouts/Products';
 
 export default function App() {
   return (
@@ -43,6 +45,8 @@ export default function App() {
         <Route path="/integrations" element={<PrivateRoute><Integrations /></PrivateRoute>} />
         <Route path="/invoiceDesign" element={<PrivateRoute><InvoiceDesign /></PrivateRoute>} />
         <Route path="/sales" element={<PrivateRoute><Sales /></PrivateRoute>} />
+        <Route path="/customers" element={<PrivateRoute><Customers /></PrivateRoute>} />
+        <Route path="/products" element={<PrivateRoute><Products /></PrivateRoute>} />
         <Route path="/tiendanube/callback" element={<PrivateRoute><IntegrationCallback channel="tiendanube" /></PrivateRoute>} />
         <Route path="/mercadolibre/callback" element={<PrivateRoute><IntegrationCallback channel="mercadolibre" /></PrivateRoute>} />
         <Route path="/mercadopago/callback" element={<PrivateRoute><IntegrationCallback channel="mercadopago" /></PrivateRoute>} />

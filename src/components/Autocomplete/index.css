@@ -1,0 +1,25 @@
+/* antd pone su propia tipografía en cada elemento */
+.ant-select.autocomplete,
+.ant-select.autocomplete *,
+.ant-select-dropdown.autocomplete-options,
+.ant-select-dropdown.autocomplete-options * {
+  font-family: inherit;
+}
+
+.autocomplete-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #172033;
+  font-weight: 500;
+}
+
+.autocomplete-option > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.autocomplete-detail {
+  flex: none;
+  color: #667085;
+}

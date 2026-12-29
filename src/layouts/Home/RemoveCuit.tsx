@@ -44,8 +44,8 @@ const RemoveCuit = ({ cuit }: { cuit: CuitAccount }) => {
       <dialog ref={dialog} className="form-page-dialog" aria-labelledby="home-remove-cuit-title">
         <h2 id="home-remove-cuit-title">¿Eliminar {cuit.fullname}?</h2>
         <p>
-          Se van a borrar el CUIT {cuit.cuit} y todas sus facturas, importes cargados e integraciones. Esta
-          acción no se puede deshacer.
+          Se van a borrar el CUIT {cuit.cuit} y todas sus facturas, clientes, productos, importes cargados e
+          integraciones. Esta acción no se puede deshacer.
         </p>
         {error && <div className="form-page-errors" role="alert">{error}</div>}
         <div className="form-page-actions">

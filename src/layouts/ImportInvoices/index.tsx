@@ -30,6 +30,7 @@ const ImportInvoices = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const [parsedInvoices, setParsedInvoices] = useState<ParsedInvoice[]>([]);
   const [fileName, setFileName] = useState('');
+  const [saveToCatalog, setSaveToCatalog] = useState(false);
   const dispatch = useDispatch()
 
   const user = useAppSelector((state) => state.user)
@@ -69,7 +70,7 @@ const ImportInvoices = () => {
       if(errors[invoice.invoiceType]) {
         invoice.number-=errors[invoice.invoiceType]
       }
-      await createInvoice({user, cuit: cuit.id, invoice})
+      await createInvoice({user, cuit: cuit.id, invoice, saveToCatalog})
       dispatch(updateInvoiceStatus({id: invoice._id!, status: StatusTypes.PROCESSED}))
     } catch (err) {
       if(!errors[invoice.invoiceType]) {
@@ -225,6 +226,13 @@ const ImportInvoices = () => {
               Usar una planilla de ejemplo
             </button>
           )}
+          <label className="form-page-checkbox import-invoices-save">
+            <input type="checkbox" checked={saveToCatalog} onChange={(event) => setSaveToCatalog(event.target.checked)} />
+            Guardar los clientes y productos de esta planilla
+          </label>
+          <p className="form-page-hint">
+            Los vas a poder elegir al crear una factura. No conviene si son compradores de una sola vez.
+          </p>
         </section>
 
         {visibleErrors.length > 0 && (

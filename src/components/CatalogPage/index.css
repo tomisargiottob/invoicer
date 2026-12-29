@@ -1,0 +1,79 @@
+.catalog-hint {
+  color: #667085;
+  line-height: 1.5;
+}
+
+.form-page .catalog-not-found {
+  margin-top: 16px;
+}
+
+.catalog-load-error .form-page-secondary {
+  margin-top: 16px;
+  cursor: pointer;
+}
+
+.catalog-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid #e4e9f0;
+}
+
+.catalog-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.catalog-item-info span {
+  font-size: 14px;
+  color: #667085;
+}
+
+.catalog-action {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0d658b;
+  cursor: pointer;
+}
+
+.catalog-action:hover {
+  background: #f4f7fa;
+}
+
+.catalog-remove {
+  color: #b42318;
+}
+
+.catalog-more {
+  display: block;
+  margin: 16px auto 0;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .catalog-item {
+    flex-wrap: wrap;
+  }
+  .catalog-item-info {
+    flex-basis: 100%;
+  }
+  .catalog-action {
+    padding-left: 0;
+    margin-right: 16px;
+  }
+}
