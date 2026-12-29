@@ -26,7 +26,7 @@ export type DemoInvoice = Pick<Invoice, 'number' | 'invoiceType' | 'destinatary'
 export type DemoSale = Omit<Sale, 'status' | 'invoice'>;
 
 export interface DemoCuit {
-  account: CuitAccountInput & { id: string; delegated: boolean };
+  account: CuitAccountInput & { id: string; delegated: boolean; monotributoAlerts: number[] };
   /** De la más nueva a la más vieja */
   invoices: DemoInvoice[];
   balances: { date: string; amount: number }[];
@@ -219,6 +219,7 @@ const createCuit = ({ id, fullname, category, history, invoices: samples, hasSal
       address: 'Calle Ejemplo 123, Córdoba',
       registerType: category ? RegisterTypes.MONOTRIBUTO : RegisterTypes.RESPONSABLE_INSCRIPTO,
       monotributoCategory: category,
+      monotributoAlerts: [80, 100],
       salePoint: '00003',
       initAct: '2020-01-01T00:00:00.000Z',
       vat: VAT,

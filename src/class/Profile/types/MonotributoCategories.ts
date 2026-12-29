@@ -1,6 +1,6 @@
 // Ingresos brutos máximos de los últimos 12 meses, en pesos. Son los mismos para servicios y para venta de cosas muebles.
 // ARCA los actualiza en febrero y en agosto: https://www.afip.gob.ar/monotributo/categorias.asp
-// Las letras se repiten en el backend (constants/AFIP.js).
+// Se repiten en el backend, que los usa para las alertas por correo (constants/AFIP.js). Si cambian, cambiar los dos.
 export const monotributoLimits = {
     A: 12009410.45,
     B: 17595182.74,

@@ -1,20 +1,31 @@
 import './index.css';
+import { Link } from 'react-router-dom';
 import { LAST_MONOTRIBUTO_CATEGORY, MONOTRIBUTO_LIMITS_SINCE, monotributoLimits } from '../../class/Profile/types/MonotributoCategories';
 import { RegisterTypes } from '../../class/Profile/types/RegisterTypes';
 import { useAppSelector } from '../../store/store';
 import { formatCurrency } from '../../utils/utils';
 
 // Compara lo facturado en los últimos 12 meses con el tope de la categoría del CUIT elegido.
-// La categoría es opcional y se indica en los datos del CUIT: sin ella no se muestra nada
+// La categoría es opcional y se indica en los datos del CUIT: sin ella no hay tope ni alertas
 const MonotributoLimit = ({ amount }: { amount: number }) => {
-  const { registerType, monotributoCategory: category } = useAppSelector((state) => state.cuit);
+  const { id, registerType, monotributoCategory: category, monotributoAlerts: alerts = [] } = useAppSelector((state) => state.cuit);
 
-  if (registerType !== RegisterTypes.MONOTRIBUTO || !category) return null;
+  if (!id || registerType !== RegisterTypes.MONOTRIBUTO) return null;
+
+  if (!category) {
+    return (
+      <p className="monotributo-limit">
+        <Link to="/editProfile">Indicá tu categoría de Monotributo</Link> para ver cuánto te falta para el tope y recibir alertas.
+      </p>
+    );
+  }
 
   const limit = monotributoLimits[category];
   const isOver = amount > limit;
   // Las notas de crédito pueden dejar el total en negativo
   const percent = Math.min(Math.max((amount / limit) * 100, 0), 100);
+  const reachedPercent = (amount / limit) * 100;
+  const isAlerted = !isOver && alerts.some((alert) => alert <= reachedPercent);
   const summary = `${formatCurrency(amount)} de ${formatCurrency(limit)}`;
 
   return (
@@ -41,6 +52,12 @@ const MonotributoLimit = ({ amount }: { amount: number }) => {
             : 'Recategorizar próximo período'}
         </p>
       )}
+      {isAlerted && (
+        <p className="monotributo-limit-alert">
+          Ya facturaste el {Math.floor(reachedPercent)}% del tope de tu categoría.
+        </p>
+      )}
+      <Link className="monotributo-limit-settings" to="/monotributoAlerts">Configurar alertas</Link>
     </div>
   );
 };

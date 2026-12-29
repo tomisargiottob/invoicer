@@ -20,6 +20,8 @@ export interface CuitAccountInput {
 
 export interface CuitAccount extends CuitAccountInput {
     id: string;
+    // Porcentajes del tope de la categoría en los que se avisa, de menor a mayor. Sin ninguno, no se avisa
+    monotributoAlerts?: number[];
     // Factura con el certificado de Facturama. Los que no, tienen uno propio
     delegated?: boolean;
     // Tiene certificado propio y pidió pasarse a la delegación. Lo sigue usando hasta que la aprobemos
@@ -80,6 +82,7 @@ export const CuitSlice = createSlice({
             state.address = action.payload.cuit.address
             state.registerType = action.payload.cuit.registerType
             state.monotributoCategory = action.payload.cuit.monotributoCategory
+            state.monotributoAlerts = action.payload.cuit.monotributoAlerts
             state.cuit = action.payload.cuit.cuit
             state.initAct = action.payload.cuit.initAct
             state.salePoint = action.payload.cuit.salePoint
@@ -131,6 +134,7 @@ export const CuitSlice = createSlice({
             state.address = initialState.address
             state.registerType = initialState.registerType
             state.monotributoCategory = initialState.monotributoCategory
+            state.monotributoAlerts = initialState.monotributoAlerts
             state.cuit = initialState.cuit
             state.initAct = initialState.initAct
             state.invoices = initialState.invoices

@@ -39,6 +39,12 @@ export async function getUserCuit({user, id}: {user:User, id: string}) {
     return response.data
 }
 
+// Porcentajes del tope de la categoría en los que se avisa. Con una lista vacía se desactivan
+export async function updateMonotributoAlerts({user, id, alerts}: {user:User, id: string, alerts: number[]}) {
+    const response = await api.put<CuitAccount>(`/organizations/${user.organization}/cuits/${id}/monotributoAlerts`, {monotributoAlerts: alerts}, {headers: {Authorization: user.token}});
+    return response.data
+}
+
 // Pide pasar un CUIT con certificado propio a la delegación. Lo sigue usando hasta que la aprobemos
 export async function requestDelegation({user, id}: {user:User, id: string}) {
     const response = await api.post<CuitAccount>(`/organizations/${user.organization}/cuits/${id}/delegation`, {}, {headers: {Authorization: user.token}});

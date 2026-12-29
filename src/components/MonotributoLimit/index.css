@@ -13,6 +13,35 @@
   margin: 0;
 }
 
+/* Sin categoría, el panel es el propio párrafo */
+p.monotributo-limit {
+  margin: 0;
+}
+
+.monotributo-limit a {
+  color: #0d658b;
+  font-weight: 600;
+}
+
+.monotributo-limit a:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
+}
+
+.monotributo-limit .monotributo-limit-settings {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.monotributo-limit .monotributo-limit-alert {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: #93370d;
+  background: #fef0c7;
+}
+
 .monotributo-limit-bar {
   height: 12px;
   overflow: hidden;

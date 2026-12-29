@@ -1,0 +1,45 @@
+.monotributo-alerts-text {
+  color: #667085;
+  line-height: 1.5;
+}
+
+.monotributo-alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.monotributo-alerts-list li {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.monotributo-alerts-list .input-container {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+
+.monotributo-alerts-remove {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b42318;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.form-page .monotributo-alerts-empty {
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.monotributo-alerts .form-page-secondary {
+  cursor: pointer;
+}

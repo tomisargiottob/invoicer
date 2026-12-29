@@ -101,6 +101,10 @@ type Route = [method: string, path: RegExp, answer: (request: DemoRequest) => un
 const routes: Route[] = [
   ['get', /^$/, ({ cuit }) => cuit.account],
   ['put', /^$/, ({ cuit, body }) => Object.assign(cuit.account, body, { id: cuit.account.id, cuit: cuit.account.cuit })],
+  ['put', /^\/monotributoAlerts$/, ({ cuit, body }) => {
+    const alerts: number[] = [...new Set<number>(body.monotributoAlerts)].sort((previous, next) => previous - next);
+    return Object.assign(cuit.account, { monotributoAlerts: alerts });
+  }],
   ['get', /^\/login$/, () => ({ expirationTime: new Date(Date.now() + DAY).toISOString() })],
   ['get', /^\/invoiceNumber$/, ({ cuit, query }) => ({ nextInvoiceNumber: getNextNumber(cuit, String(query.invoiceType)) })],
   ['get', /^\/invoices$/, ({ cuit, query }) => {
