@@ -1,6 +1,7 @@
-/* Seis columnas: necesita más ancho que los formularios */
+/* Seis o siete columnas: necesita más ancho que los formularios */
 .form-page-content.overview-content {
   max-width: 1280px;
+  gap: 24px;
 }
 
 .overview-empty {
@@ -11,26 +12,120 @@
   line-height: 1.5;
 }
 
-.overview-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-  margin: 0;
+.overview-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  border-bottom: 1px solid #e4e9f0;
 }
 
-.overview-cards dt {
-  font-size: 13px;
+.overview-tabs a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 4px;
+  border-bottom: 3px solid transparent;
   font-weight: 600;
+  text-decoration: none;
   color: #667085;
 }
 
-.overview-cards dd {
-  margin: 4px 0 0;
+.overview-tabs a:hover {
+  color: #0d658b;
+}
+
+.overview-tabs a[aria-current='page'] {
+  border-bottom-color: #0d658b;
+  color: #0d658b;
+}
+
+.overview-tabs span {
+  font-size: 14px;
   color: #667085;
 }
 
-.overview-cards strong {
+.form-page .overview-heading h1 {
+  margin-bottom: 8px;
   font-size: 32px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.overview-lights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 20px;
+  border-radius: 28px;
+  background: #172033;
+}
+
+.overview-light {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.overview-light:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.overview-light[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.overview-light:disabled {
+  cursor: default;
+}
+
+.overview-light-count {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.overview-light-title,
+.overview-light-description {
+  display: block;
+}
+
+.overview-light-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.overview-light-description {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #c5cedb;
+}
+
+/* Los colores del semáforo, también en la tabla */
+.overview-light-danger {
+  background: #d92d20;
+  color: #fff;
+}
+
+.overview-light-warning {
+  background: #f6b31b;
+  color: #172033;
+}
+
+.overview-light-ok {
+  background: #45b982;
   color: #172033;
 }
 
@@ -41,54 +136,76 @@
 
 .overview-table th,
 .overview-table td {
-  padding: 12px 8px;
+  padding: 16px 8px;
   border-bottom: 1px solid #e4e9f0;
   font-weight: 500;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .overview-table thead th {
+  padding-top: 0;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  vertical-align: bottom;
   color: #667085;
 }
 
-.overview-table thead th:nth-child(3),
-.overview-table thead th:nth-child(6),
 .overview-table .overview-amount {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.overview-table .overview-amount {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.overview-table tbody .overview-amount {
   white-space: nowrap;
 }
 
-.overview-table .overview-group th {
-  padding-top: 24px;
-  font-size: 15px;
-  font-weight: 700;
+/* La acción es un botón: no puede quedar pegada al importe de al lado */
+.overview-table th:last-child,
+.overview-table td:last-child {
+  padding-left: 24px;
 }
 
-.overview-table tbody:last-child tr:last-child > * {
+.overview-table tbody tr:last-child > * {
   border-bottom: 0;
 }
 
 .overview-table .overview-not-applicable {
+  text-align: right;
   color: #667085;
 }
 
-.overview-table .overview-not-applicable:last-child {
-  text-align: right;
+.overview-table tbody th[scope='row'] {
+  min-width: 160px;
 }
 
-.overview-table tbody th[scope='row'] {
-  min-width: 180px;
+.overview-table strong {
+  font-weight: 600;
+}
+
+.overview-table .overview-danger {
+  color: #b42318;
+}
+
+.overview-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.overview-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+/* Sin categoría no hay color */
+.overview-dot:not([class*='overview-light-']) {
+  border: 2px solid #98a2b3;
 }
 
 .overview-cuit {
@@ -109,7 +226,7 @@
 }
 
 .overview-category {
-  display: block;
+  font-size: 20px;
   font-weight: 600;
 }
 
@@ -117,6 +234,7 @@
   display: block;
   margin-top: 4px;
   font-size: 13px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: #667085;
 }
@@ -125,10 +243,134 @@
   margin-top: 0;
 }
 
+.overview-of {
+  font-size: 13px;
+  color: #667085;
+}
+
+.overview-billed {
+  min-width: 240px;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-billed-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.overview-bar {
+  position: relative;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: #e4e9f0;
+}
+
+.overview-bar > div {
+  height: 100%;
+  border-radius: 4px;
+}
+
+/* El tope de la categoría */
+.overview-bar > span {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 16px;
+  background: #172033;
+}
+
+.overview-link {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: #0d658b;
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Va en su propio renglón, debajo del importe */
+.overview-amount .overview-link {
+  display: block;
+  margin-left: auto;
+  padding: 4px 0;
+}
+
+.overview-link:hover {
+  color: #0a5270;
+  text-decoration: underline;
+}
+
+.overview-contact {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #0d658b;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  color: #0d658b;
+  background: #fff;
+}
+
+.overview-contact:hover {
+  background: #f4f7fa;
+}
+
+.overview-contacts {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-contacts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid #e4e9f0;
+}
+
+.overview-contacts strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.overview-purchases {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* El espacio entre las partes ya lo pone el formulario */
+.overview-purchases h2,
+.overview-purchases .form-page-errors,
+.overview-purchases .form-page-actions {
+  margin: 0 !important;
+}
+
+.overview-purchases .overview-purchases-summary {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  background: #f4f7fa;
+}
+
 .overview-problems {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  margin-top: 8px;
 }
 
 .overview-label {
@@ -172,8 +414,22 @@ button.overview-label:hover {
   color: #667085;
 }
 
-/* Las seis columnas ya no entran: cada CUIT pasa a ser un bloque con sus datos uno debajo del otro */
-@media (max-width: 1200px) {
+@media (max-width: 900px) {
+  .overview-lights {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 12px;
+  }
+
+  .overview-light-count {
+    width: 56px;
+    height: 56px;
+    font-size: 24px;
+  }
+}
+
+/* Las columnas ya no entran: cada CUIT pasa a ser un bloque con sus datos uno debajo del otro */
+@media (max-width: 1100px) {
   .overview-table thead,
   .overview-table .overview-not-applicable {
     display: none;
@@ -181,25 +437,35 @@ button.overview-label:hover {
 
   .overview-table,
   .overview-table tbody,
-  .overview-table tr,
   .overview-table th {
     display: block;
   }
 
   .overview-table tbody tr {
-    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 0;
     border-bottom: 1px solid #e4e9f0;
   }
 
-  .overview-table tbody:last-child tr:last-child {
+  .overview-table tbody tr:first-child {
+    padding-top: 0;
+  }
+
+  .overview-table tbody tr:last-child {
     border-bottom: 0;
   }
 
   .overview-table tbody th,
-  .overview-table .overview-group th,
-  .overview-table td {
+  .overview-table tbody td,
+  .overview-table td:last-child {
     padding: 4px 0;
     border-bottom: 0;
+  }
+
+  /* El nombre encabeza el bloque */
+  .overview-table tbody th {
+    order: -1;
   }
 
   .overview-table td {
@@ -211,17 +477,43 @@ button.overview-label:hover {
 
   .overview-table td::before {
     content: attr(data-label);
-    font-weight: 500;
     text-align: left;
-    white-space: normal;
     color: #667085;
   }
 
-  .overview-problems {
-    justify-content: flex-end;
+  .overview-table td.overview-action::before {
+    content: none;
+  }
+
+  .overview-billed {
+    flex: 1;
+    min-width: 0;
+    max-width: 480px;
   }
 
   .overview-label {
     white-space: normal;
+  }
+}
+
+@media (max-width: 768px) {
+  .form-page .overview-heading h1 {
+    font-size: 24px;
+  }
+
+  .overview-contact-all,
+  .overview-action .overview-contact {
+    width: 100%;
+  }
+
+  /* La barra ocupa todo el ancho, debajo de su título */
+  .overview-table td:has(.overview-billed) {
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+  }
+
+  .overview-billed {
+    max-width: none;
   }
 }

@@ -46,4 +46,9 @@ export function formatCurrency(amount: number) {
   return amount.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
 }
 
+// Sin centavos, para comparar importes grandes
+export function formatRoundedCurrency(amount: number) {
+  return amount.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
 export default {};

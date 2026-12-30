@@ -17,6 +17,8 @@ export interface CuitAccountInput {
     initAct: string,
     vat: number,
     staticVat: boolean,
+    // WhatsApp del cliente, opcional. Con null se borra
+    phone?: string | null,
 }
 
 export interface CuitAccount extends CuitAccountInput {
@@ -85,6 +87,7 @@ export const CuitSlice = createSlice({
             state.id = action.payload.cuit.id!;
             state.fullname = action.payload.cuit.fullname
             state.address = action.payload.cuit.address
+            state.phone = action.payload.cuit.phone
             state.registerType = action.payload.cuit.registerType
             state.monotributoCategory = action.payload.cuit.monotributoCategory
             state.monotributoAlerts = action.payload.cuit.monotributoAlerts
@@ -147,6 +150,7 @@ export const CuitSlice = createSlice({
             state.id = initialState.id!;
             state.fullname = initialState.fullname
             state.address = initialState.address
+            state.phone = initialState.phone
             state.registerType = initialState.registerType
             state.monotributoCategory = initialState.monotributoCategory
             state.monotributoAlerts = initialState.monotributoAlerts

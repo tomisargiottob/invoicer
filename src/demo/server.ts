@@ -8,10 +8,10 @@ import {
 } from './data';
 import type { InvoiceBatch } from '../requests/batchRequests';
 import type { Customer, Product } from '../requests/catalogRequests';
+import type { VatReturn } from '../requests/cuitRequests';
 import { getFirstDate, getNextDate, Schedule } from '../layouts/RecurringInvoices/schedule';
 import { RegisterTypes } from '../class/Profile/types/RegisterTypes';
 import { getArgentineToday } from '../utils/utils';
-import { getProductIva } from '../utils/invoiceVat';
 import { demoProfile } from './session';
 
 // Responde lo mismo que el backend, con datos en memoria: al recargar la página vuelven a ser los iniciales.
@@ -77,14 +77,14 @@ const addInvoice = (cuit: DemoCuit, data: Partial<DemoInvoice>, origin: InvoiceO
   addBalance(cuit, invoice);
 };
 
-const isThisMonth = ({ date }: DemoInvoice) => date.slice(0, 7) === getArgentineToday().toISOString().slice(0, 7);
-
-const getMonthVat = ({ invoices }: DemoCuit) => invoices
-  .filter((invoice) => invoice.status === StatusTypes.PROCESSED && isThisMonth(invoice))
-  .reduce((total, invoice) => {
-    const vat = invoice.items.reduce((sum, item) => sum + getProductIva(item), 0);
-    return total + (isCredit(invoice) ? -vat : vat);
-  }, 0);
+// El mes anterior al primer vencimiento. Sale de lo facturado: no todas esas ventas tienen su factura de ejemplo
+const getVatReturn = ({ account, balances, vatDueDate, purchaseVat }: DemoCuit): VatReturn => {
+  const month = new Date(cuits.map((cuit) => cuit.vatDueDate).sort()[0]);
+  month.setUTCDate(0);
+  const period = month.toISOString().slice(0, 7);
+  const billed = balances.filter(({ date }) => date.slice(0, 7) === period).reduce((total, { amount }) => total + amount, 0);
+  return { period, dueDate: vatDueDate, sales: billed - billed / (1 + account.vat / 100), purchases: purchaseVat };
+};
 
 // Con los datos que tienen hoy los productos elegidos
 const withCurrentItems = <T extends Pick<DemoRecurring, 'items'>>({ products }: DemoCuit, data: T): T => ({
@@ -149,7 +149,7 @@ const skipPastDates = ({ schedule, nextDate }: DemoRecurring) => {
 const getOverview = () => cuits.map((cuit) => ({
   ...cuit.account,
   billed: cuit.balances.reduce((total, { amount }) => total + amount, 0),
-  monthVat: cuit.account.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO ? getMonthVat(cuit) : null,
+  vatReturn: cuit.account.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO ? getVatReturn(cuit) : null,
   pendingInvoices: cuit.invoices.filter(({ status }) => status === StatusTypes.PENDING).length,
   rejectedInvoices: 0,
   invoicesToApprove: getRuns(cuit).length,
@@ -292,6 +292,10 @@ const routes: Route[] = [
   ['put', /^\/monotributoAlerts$/, ({ cuit, body }) => {
     const alerts: number[] = [...new Set<number>(body.monotributoAlerts)].sort((previous, next) => previous - next);
     return Object.assign(cuit.account, { monotributoAlerts: alerts });
+  }],
+  ['put', /^\/purchaseVat\/[^/]+$/, ({ cuit, body }) => {
+    cuit.purchaseVat = { ...body, updatedAt: new Date().toISOString(), complete: true };
+    return cuit.purchaseVat;
   }],
   ['get', /^\/login$/, () => ({ expirationTime: new Date(Date.now() + DAY).toISOString() })],
   ['get', /^\/invoiceNumber$/, ({ cuit, query }) => ({ nextInvoiceNumber: getNextNumber(cuit, String(query.invoiceType)) })],

@@ -8,7 +8,7 @@ import { FINAL_CONSUMER } from '../class/Invoice/types/VatConditions';
 import { MonotributoCategory, monotributoLimits } from '../class/Profile/types/MonotributoCategories';
 import { RegisterTypes } from '../class/Profile/types/RegisterTypes';
 import type { Customer, Product } from '../requests/catalogRequests';
-import type { InvoiceDesign } from '../requests/cuitRequests';
+import type { InvoiceDesign, PurchaseVat } from '../requests/cuitRequests';
 import type { RecurringInvoice, RecurringInvoiceRun } from '../requests/recurringRequests';
 import type { Sale, SalesAccount } from '../requests/salesRequests';
 import type { CuitAccountInput } from '../store/CuitSlice';
@@ -35,6 +35,9 @@ export interface DemoCuit {
   /** De la más nueva a la más vieja */
   invoices: DemoInvoice[];
   balances: { date: string; amount: number }[];
+  /** El vencimiento del IVA y las compras de ese mes. Solo se usa en los responsables inscriptos */
+  vatDueDate: string;
+  purchaseVat: PurchaseVat | null;
   salesAccounts: SalesAccount[];
   sales: DemoSale[];
   design: Partial<InvoiceDesign>;
@@ -243,9 +246,13 @@ interface CuitSample {
   /** La última factura quedó sin respuesta de ARCA */
   hasPending?: boolean;
   design?: Partial<InvoiceDesign>;
+  /** Días hasta el vencimiento del IVA */
+  vatDueIn?: number;
+  /** El IVA de las compras del mes que vence, si ya se cargó */
+  purchaseVat?: number;
 }
 
-const createCuit = ({ id, fullname, category, history, invoices: samples, recurring = [], hasSales, hasPending, design = {} }: CuitSample): DemoCuit => {
+const createCuit = ({ id, fullname, category, history, invoices: samples, recurring = [], hasSales, hasPending, design = {}, vatDueIn = 8, purchaseVat }: CuitSample): DemoCuit => {
   const cuitId = `demo-${id}`;
   const sales = hasSales ? createSales(category ? InvoiceTypes.C : InvoiceTypes.B) : [];
   const invoicedSales = sales.slice(sales.length - INVOICED_SALES).map((sale, index): Omit<DemoInvoice, 'number'> => ({
@@ -280,6 +287,8 @@ const createCuit = ({ id, fullname, category, history, invoices: samples, recurr
       ...createHistory(category ? monotributoLimits[category] * history : history),
       ...invoices.filter(({ status }) => status === StatusTypes.PROCESSED).map((invoice) => ({ date: invoice.date, amount: getTotal(invoice) })),
     ],
+    vatDueDate: daysAgo(-vatDueIn),
+    purchaseVat: purchaseVat === undefined ? null : { amount: purchaseVat, source: 'ARCA', updatedAt: daysAgo(0), complete: true },
     salesAccounts: hasSales ? storeAccounts : [],
     sales,
     design,
@@ -310,7 +319,7 @@ const samples: Record<DemoProfile, CuitSample[]> = {
       ],
     },
     {
-      id: 2, fullname: 'Consultora Ejemplo S.R.L.', history: 68400000, recurring: [[0, false], [2, false]],
+      id: 2, fullname: 'Consultora Ejemplo S.R.L.', history: 68400000, vatDueIn: 3, recurring: [[0, false], [2, false]],
       invoices: [
         ['Empresa de ejemplo 1', 'Consultoría mensual', 1450000, A],
         ['Empresa de ejemplo 2', 'Capacitación', 680000, A],
@@ -319,7 +328,7 @@ const samples: Record<DemoProfile, CuitSample[]> = {
       ],
     },
     {
-      id: 3, fullname: 'Diseño Ejemplo', category: 'B', history: 0.94, recurring: [[1, true], [2, true]],
+      id: 3, fullname: 'Diseño Ejemplo', category: 'B', history: 1.01, recurring: [[1, true], [2, true]],
       invoices: [
         ['Cliente de ejemplo 6', 'Diseño de logo', 320000],
         ['Cliente de ejemplo 7', 'Abono mensual', 185000],
@@ -327,7 +336,7 @@ const samples: Record<DemoProfile, CuitSample[]> = {
       ],
     },
     {
-      id: 4, fullname: 'Estudio Ejemplo S.A.', history: 92500000,
+      id: 4, fullname: 'Estudio Ejemplo S.A.', history: 92500000, vatDueIn: 5, purchaseVat: 742000,
       invoices: [
         ['Empresa de ejemplo 4', 'Honorarios del mes', 1800000, A],
         ['Empresa de ejemplo 5', 'Asesoramiento', 950000, A],
