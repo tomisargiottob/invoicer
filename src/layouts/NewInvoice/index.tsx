@@ -35,7 +35,7 @@ const NewInvoice = () => {
   const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(draft?.invoiceType || null)
   const [date, setDate] = useState<Date>(getArgentineToday);
   const [destinatary, setDestinatary] = useState(draft?.destinatary || '');
-  const [destinataryDocumentType, setDestinataryDocumentType] = useState(draft?.destinataryDocumentType || '');
+  const [destinataryDocumentType, setDestinataryDocumentType] = useState(draft ? draft.destinataryDocumentType || '' : FINAL_CONSUMER_DOCUMENT_TYPE);
   const [destinataryDocument, setDestinataryDocument] = useState(draft?.destinataryDocument || '');
   const [destinataryVatCondition, setDestinataryVatCondition] = useState<number | undefined>(draft?.destinataryVatCondition);
   const [mailTo, setMailTo] = useState('');
@@ -103,6 +103,16 @@ const NewInvoice = () => {
     };
     loadCatalog();
   }, [cuit.id]);
+
+  const changeDestinatary = (name: string) => {
+    setDestinatary(name)
+    // Escribir un nombre es identificar al cliente: falta su documento
+    if (isFinalConsumer) {
+      setDestinataryDocumentType('')
+      setDestinataryDocument('')
+      setDestinataryVatCondition(undefined)
+    }
+  }
 
   const selectCustomer = (id: string) => {
     const customer = customers.find((item) => item.id === id)!
@@ -229,12 +239,14 @@ const NewInvoice = () => {
             <Autocomplete
               label="Nombre o razón social"
               containerStyle={{ gridColumn: '1 / -1' }}
-              placeholder={customers.length ? 'Elegí un cliente o escribí uno nuevo' : undefined}
+              placeholder={isFinalConsumer
+                ? `${FINAL_CONSUMER_RECIPIENT.destinatary} (${customers.length ? 'o elegí un cliente' : 'o escribí un nombre'})`
+                : customers.length ? 'Elegí un cliente o escribí uno nuevo' : undefined}
               options={customers.map(({ id, name, document }) => ({ id, label: name, detail: document }))}
-              onChange={setDestinatary}
+              onChange={changeDestinatary}
               onSelect={selectCustomer}
-              value={recipient.destinatary}
-              disabled={isFinalConsumer}
+              // Vacío y habilitado: así se puede elegir un cliente sin cambiar antes el tipo de documento
+              value={isFinalConsumer ? '' : destinatary}
             />
             <label className="input-container">
               <span className="input-label">Tipo de documento</span>
