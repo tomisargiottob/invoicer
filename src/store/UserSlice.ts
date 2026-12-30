@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { CuitAccount } from "./CuitSlice";
+import { Pricing } from "../utils/pricing";
 
 export interface User {
     id: string;
@@ -15,7 +16,8 @@ export interface User {
     hasSubscription: boolean,
     // Correo de Mercado Pago con el que se suscribió, si ya lo hizo
     payerEmail: string,
-    cuitPrice: number
+    // Falta en la cuenta de ejemplo
+    pricing?: Pricing
 }
 
 export interface UserCuitAccount {
@@ -36,7 +38,7 @@ const initialState: User = {
     paymentRequired: false,
     hasSubscription: false,
     payerEmail: '',
-    cuitPrice: 0,
+    pricing: undefined,
 }
 
 export const UserSlice = createSlice({
@@ -54,7 +56,7 @@ export const UserSlice = createSlice({
             state.paymentRequired = action.payload.user.paymentRequired
             state.hasSubscription = action.payload.user.hasSubscription
             state.payerEmail = action.payload.user.payerEmail
-            state.cuitPrice = action.payload.user.cuitPrice
+            state.pricing = action.payload.user.pricing
         },
         // El backend rechazó una factura por falta de pago: PrivateRoute lleva al perfil
         setPaymentRequired: (state) => {
@@ -75,7 +77,7 @@ export const UserSlice = createSlice({
             state.paymentRequired = initialState.paymentRequired
             state.hasSubscription = initialState.hasSubscription
             state.payerEmail = initialState.payerEmail
-            state.cuitPrice = initialState.cuitPrice
+            state.pricing = initialState.pricing
             state.cuitAccounts = initialState.cuitAccounts
         }
     }

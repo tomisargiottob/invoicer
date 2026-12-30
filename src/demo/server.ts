@@ -155,7 +155,6 @@ const session = {
   hasSubscription: false,
   payerEmail: '',
   maxCuits: cuits.length,
-  cuitPrice: 0,
 };
 
 const getAnswer = async ({ method = 'get', url = '', params = {}, data }: InternalAxiosRequestConfig) => {

@@ -12,9 +12,8 @@ import { getErrorMessage, getUserData, toUser } from '../../requests/userRequest
 import { setActiveCuitAccount, unsetCuitAccount } from '../../store/CuitSlice';
 import { useAppSelector } from '../../store/store';
 import { setUser, setUserCuitAccounts } from '../../store/UserSlice';
+import { getQuote } from '../../utils/pricing';
 import { formatCurrency } from '../../utils/utils';
-
-const MAX_CUITS = 99;
 
 const Profile = () => {
   const dispatch = useDispatch();
@@ -23,7 +22,7 @@ const Profile = () => {
   const cuit = useAppSelector((state) => state.cuit);
 
   const [cuitsStatus, setCuitsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  // Hasta que se edite, el campo muestra la cantidad del plan actual
+  // Hasta que se edite, el campo muestra la cantidad del plan actual o, sin suscripción, los CUIT registrados
   const [cuitAmount, setCuitAmount] = useState<string | null>(null);
   // Hasta que se edite, el campo muestra el último correo usado o el de la cuenta
   const [payerEmail, setPayerEmail] = useState<string | null>(null);
@@ -57,15 +56,23 @@ const Profile = () => {
 
   const usedCuits = user.cuitAccounts.length;
   const availableCuits = Math.max(user.maxCuits - usedCuits, 0);
-  const amountValue = cuitAmount ?? String(user.maxCuits);
+  const amountValue = cuitAmount ?? String(user.hasSubscription ? user.maxCuits : Math.max(usedCuits, 1));
   const payerEmailValue = payerEmail ?? (user.payerEmail || user.email);
 
-  const isValidAmount = (amount: number) => Number.isInteger(amount) && amount >= 1 && amount <= MAX_CUITS;
-  const showTotal = isValidAmount(Number(amountValue)) && user.cuitPrice > 0;
+  const { pricing } = user;
+  const isValidAmount = (amount: number) => (
+    Number.isInteger(amount) && amount >= 1 && (!pricing || amount <= pricing.maxCuits)
+  );
+  const quote = pricing && isValidAmount(Number(amountValue)) ? getQuote(Number(amountValue), pricing) : null;
+  const planOptions = pricing
+    ? [{ cuits: 1, price: pricing.cuitPrice }, ...pricing.plans.map(({ cuits, price }) => ({ cuits, price }))]
+    : [];
 
   const getAmountError = (amount: number) => {
     if (!isValidAmount(amount)) {
-      return `Ingresá una cantidad de CUIT entre 1 y ${MAX_CUITS}.`;
+      return pricing
+        ? `Ingresá una cantidad de CUIT entre 1 y ${pricing.maxCuits}.`
+        : 'Ingresá una cantidad de CUIT válida.';
     }
     if (cuitsStatus === 'ready' && amount < usedCuits) {
       return `Tenés ${usedCuits} CUIT registrados. Elegí ${usedCuits} o más, o eliminá los que no uses.`;
@@ -202,9 +209,33 @@ const Profile = () => {
               <div>
                 <h2>{user.hasSubscription ? 'Cambiar suscripción' : 'Activar suscripción'}</h2>
                 <p className="profile-hint">
-                  Pagás por mes según la cantidad de CUIT. Al continuar, te llevamos a Mercado Pago.
+                  Elegí un plan o escribí la cantidad de CUIT que necesitás. Al continuar, te llevamos a Mercado Pago.
                 </p>
               </div>
+              {pricing && (
+                <>
+                  <div className="profile-plans" role="group" aria-label="Planes">
+                    {planOptions.map(({ cuits, price }) => (
+                      <button
+                        key={cuits}
+                        type="button"
+                        className="profile-plan"
+                        aria-pressed={quote?.cuits === cuits}
+                        onClick={() => setCuitAmount(String(cuits))}
+                      >
+                        <span>{cuits} CUIT</span>
+                        <strong>{formatCurrency(price)}</strong>
+                        <span>por mes</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="profile-hint">
+                    Con menos de {pricing.plans[0].from} CUIT pagás {formatCurrency(pricing.cuitPrice)} por cada uno.
+                    Desde el plan de {pricing.plans[0].cuits}, cada CUIT extra
+                    suma {formatCurrency(pricing.extraCuitPrice)} por mes.
+                  </p>
+                </>
+              )}
               <div className="form-page-fields">
                 <label className="input-container">
                   <span className="input-label">Cantidad de CUIT</span>
@@ -213,7 +244,7 @@ const Profile = () => {
                     type="number"
                     inputMode="numeric"
                     min={1}
-                    max={MAX_CUITS}
+                    max={pricing?.maxCuits}
                     value={amountValue}
                     onChange={(event) => setCuitAmount(event.target.value)}
                   />
@@ -241,9 +272,17 @@ const Profile = () => {
               <div className="form-page-footer">
                 <div aria-live="polite">
                   <span>Total por mes</span>
-                  <strong>{showTotal ? formatCurrency(Number(amountValue) * user.cuitPrice) : '—'}</strong>
-                  {showTotal && (
-                    <p className="profile-hint">{Number(amountValue)} CUIT × {formatCurrency(user.cuitPrice)}</p>
+                  <strong>{quote ? formatCurrency(quote.price) : '—'}</strong>
+                  {pricing && quote && (
+                    <p className="profile-hint">
+                      {quote.plan ? `Plan de ${quote.plan.cuits} CUIT` : `${quote.cuits} CUIT × ${formatCurrency(pricing.cuitPrice)}`}
+                      {quote.extraCuits > 0 && ` + ${quote.extraCuits} extra × ${formatCurrency(pricing.extraCuitPrice)}`}
+                    </p>
+                  )}
+                  {quote?.plan && quote.cuits > Number(amountValue) && (
+                    <p className="profile-hint">
+                      De {quote.plan.from} a {quote.cuits} CUIT se paga el plan de {quote.cuits}: podés usar hasta {quote.cuits}.
+                    </p>
                   )}
                 </div>
                 <button type="submit" className="button form-page-submit" disabled={subscribing}>
