@@ -3,15 +3,14 @@ import './index.css';
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
-import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import { getCategoryFor, MONOTRIBUTO_LIMITS_SINCE } from '../../class/Profile/types/MonotributoCategories';
 import Navbar from '../../components/Navbar';
 import { CuitOverview, getOverview } from '../../requests/cuitRequests';
-import { CuitAccount, setActiveCuitAccount, setInvoicesStatus, unsetCuitAccount } from '../../store/CuitSlice';
+import { CuitAccount, setActiveCuitAccount, setInvoicesFilters, unsetCuitAccount } from '../../store/CuitSlice';
 import { useAppSelector } from '../../store/store';
 import { setUserCuitAccounts } from '../../store/UserSlice';
 import { formatCurrency, getArgentineToday } from '../../utils/utils';
-import { getLimitStatus, getProblems, isMonotributista, WARNING_PERCENT } from './status';
+import { getLimitStatus, getProblems, isMonotributista, Problem, WARNING_PERCENT } from './status';
 
 const COLUMNS = 6;
 
@@ -76,14 +75,14 @@ const Overview = () => {
   }, [user.id]);
 
   // Con un estado, el inicio muestra solo esas facturas
-  const openCuit = (cuit: CuitAccount, invoicesStatus?: StatusTypes) => {
+  const openCuit = (cuit: CuitAccount, { invoicesStatus, path = '/' }: Pick<Problem, 'invoicesStatus' | 'path'> = {}) => {
     if (cuit.id !== activeCuit.id) {
       // Descarta las facturas y la sesión de AFIP del CUIT anterior
       dispatch(unsetCuitAccount());
       dispatch(setActiveCuitAccount({ cuit }));
     }
-    if (invoicesStatus) dispatch(setInvoicesStatus({ status: invoicesStatus, filter: '' }));
-    navigate('/');
+    if (invoicesStatus) dispatch(setInvoicesFilters({ status: invoicesStatus, origin: '', filter: '' }));
+    navigate(path);
     // En una lista larga, el inicio se abriría por la mitad
     window.scrollTo(0, 0);
   };
@@ -174,13 +173,13 @@ const Overview = () => {
                             </th>
                             <td data-label="Estado">
                               <div className="overview-problems">
-                                {problems.map(({ level, label, invoicesStatus }) => (invoicesStatus ? (
+                                {problems.map(({ level, label, invoicesStatus, path }) => (invoicesStatus || path ? (
                                   <button
                                     key={label}
                                     type="button"
                                     className={`overview-label overview-label-${level}`}
                                     aria-label={`${label} de ${cuit.fullname}, ver`}
-                                    onClick={() => openCuit(cuit, invoicesStatus)}
+                                    onClick={() => openCuit(cuit, { invoicesStatus, path })}
                                   >
                                     {label} →
                                   </button>

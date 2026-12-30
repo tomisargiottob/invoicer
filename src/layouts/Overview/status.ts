@@ -10,6 +10,8 @@ export interface Problem {
   label: string;
   /** Las facturas de este estado son las que hay que revisar */
   invoicesStatus?: StatusTypes;
+  /** La pantalla donde se resuelve, si no es el inicio */
+  path?: string;
 }
 
 // Porcentajes del tope de la categoría
@@ -41,7 +43,7 @@ const formatExpiration = (date: Date) => date.toLocaleDateString('es-AR', {
 });
 
 // Lo que se sabe sin consultar a ARCA: una falla de conexión se ve recién al entrar al CUIT
-export const getProblems = ({ certificateExpiresAt, delegationPending, pendingInvoices, rejectedInvoices }: CuitOverview) => {
+export const getProblems = ({ certificateExpiresAt, delegationPending, pendingInvoices, rejectedInvoices, invoicesToApprove }: CuitOverview) => {
   const problems: Problem[] = [];
   if (certificateExpiresAt) {
     const expiration = new Date(certificateExpiresAt);
@@ -50,6 +52,7 @@ export const getProblems = ({ certificateExpiresAt, delegationPending, pendingIn
     else if (timeLeft <= EXPIRATION_WARNING) problems.push({ level: 'warning', label: `Certificado vence el ${formatExpiration(expiration)}` });
   }
   if (delegationPending) problems.push({ level: 'warning', label: 'Delegación sin confirmar' });
+  if (invoicesToApprove) problems.push({ level: 'warning', label: `${invoicesToApprove} para aprobar`, path: '/recurringInvoices' });
   if (pendingInvoices) {
     problems.push({
       level: 'warning',

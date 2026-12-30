@@ -1,12 +1,14 @@
 import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { v4 as uuid } from 'uuid';
+import type { InvoiceOrigin } from '../class/Invoice/types/InvoiceOrigins';
 import StatusTypes from '../class/Invoice/types/StatusTypes';
 import { salesChannelNames, salesChannels } from '../class/Invoice/types/SalesChannels';
 import {
-  createDemoCuits, createSaleInvoice, DEMO_CAE, DemoCuit, DemoInvoice, DemoSale, getTotal, isSameCustomer, isSameProduct, saveToCatalog,
+  createDemoCuits, createSaleInvoice, DEMO_CAE, DemoCuit, DemoInvoice, DemoRecurring, DemoRecurringRun, DemoSale, getTotal, isSameCustomer, isSameProduct, saveToCatalog,
 } from './data';
 import type { InvoiceBatch } from '../requests/batchRequests';
 import type { Customer, Product } from '../requests/catalogRequests';
+import { getFirstDate, getNextDate, Schedule } from '../layouts/RecurringInvoices/schedule';
 import { RegisterTypes } from '../class/Profile/types/RegisterTypes';
 import { getArgentineToday } from '../utils/utils';
 import { getProductIva } from '../utils/invoiceVat';
@@ -61,9 +63,10 @@ const addBalance = (cuit: DemoCuit, invoice: DemoInvoice) => {
   cuit.balances.push({ date: invoice.date, amount: isCredit(invoice) ? -total : total });
 };
 
-const addInvoice = (cuit: DemoCuit, data: Partial<DemoInvoice>) => {
+const addInvoice = (cuit: DemoCuit, data: Partial<DemoInvoice>, origin: InvoiceOrigin = 'MANUAL') => {
   const invoice = {
     ...data,
+    origin: (!data.invoiceType!.startsWith('NOTA') && data.saleOrder?.channel) || origin,
     _id: uuid(),
     number: getNextNumber(cuit, data.invoiceType!),
     status: StatusTypes.PROCESSED,
@@ -83,18 +86,79 @@ const getMonthVat = ({ invoices }: DemoCuit) => invoices
     return total + (isCredit(invoice) ? -vat : vat);
   }, 0);
 
+// Con los datos que tienen hoy los productos elegidos
+const withCurrentItems = <T extends Pick<DemoRecurring, 'items'>>({ products }: DemoCuit, data: T): T => ({
+  ...data,
+  items: data.items.map(({ product, ...item }) => {
+    const current = products.find(({ id }) => id === product);
+    return current ? { ...item, product, description: current.name, unitValue: current.unitValue, iva: current.iva } : item;
+  }),
+});
+
+const getCustomer = ({ customers }: DemoCuit, { customer }: Pick<DemoRecurring, 'customer'>) => customers.find(({ id }) => id === customer)!;
+
+const withCustomerName = <T extends Pick<DemoRecurring, 'customer'>>(cuit: DemoCuit, data: T) => ({
+  ...data, customerName: getCustomer(cuit, data).name,
+});
+
+const issueRun = (cuit: DemoCuit, run: DemoRecurringRun) => {
+  const { name, documentType, document, vatCondition } = getCustomer(cuit, run);
+  addInvoice(cuit, {
+    invoiceType: run.invoiceType,
+    destinatary: name,
+    destinataryDocumentType: documentType,
+    destinataryDocument: document,
+    destinataryAddress: '',
+    destinataryVatCondition: vatCondition,
+    items: run.items.map(({ product, ...item }) => item),
+    date: getArgentineToday().toISOString(),
+    version: 'v2',
+  }, 'RECURRING');
+};
+
+// Las que esperan la aprobación. Antes hace lo de cada fecha que llegó, que en el backend pasa solo
+const getRuns = (cuit: DemoCuit) => {
+  const today = getArgentineToday();
+  cuit.recurringInvoices.filter(({ active, nextDate }) => active && new Date(nextDate) <= today).forEach((recurring) => {
+    const { id, customer, invoiceType, nextDate, automatic, mailTo, footerNote, mailMessage } = recurring;
+    const run: DemoRecurringRun = {
+      id: uuid(), recurringInvoice: id, customer, invoiceType, items: withCurrentItems(cuit, recurring).items.map(({ product, ...item }) => item),
+      scheduledFor: nextDate, status: 'TO_APPROVE', mailTo, footerNote, mailMessage,
+    };
+    if (automatic) issueRun(cuit, run);
+    else cuit.recurringRuns.push(run);
+    recurring.nextDate = getNextDate(recurring.schedule, new Date(nextDate)).toISOString();
+  });
+  return cuit.recurringRuns;
+};
+
+const discardRuns = (cuit: DemoCuit, isDiscarded: (run: DemoRecurringRun) => boolean) => {
+  cuit.recurringRuns = cuit.recurringRuns.filter((run) => !isDiscarded(run));
+};
+
+const toRecurring = ({ startDate, ...data }: any) => ({
+  ...data, nextDate: getFirstDate(data.schedule as Schedule, new Date(startDate)).toISOString(),
+});
+
+const skipPastDates = ({ schedule, nextDate }: DemoRecurring) => {
+  let date = new Date(nextDate);
+  while (date < getArgentineToday()) date = getNextDate(schedule, date);
+  return date.toISOString();
+};
+
 const getOverview = () => cuits.map((cuit) => ({
   ...cuit.account,
   billed: cuit.balances.reduce((total, { amount }) => total + amount, 0),
   monthVat: cuit.account.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO ? getMonthVat(cuit) : null,
   pendingInvoices: cuit.invoices.filter(({ status }) => status === StatusTypes.PENDING).length,
   rejectedInvoices: 0,
+  invoicesToApprove: getRuns(cuit).length,
   certificateExpiresAt: null,
   delegationPending: false,
 }));
 
-const findInvoices = (cuit: DemoCuit, filter: string, status: string) => {
-  const invoices = cuit.invoices.filter((invoice) => !status || invoice.status === status);
+const findInvoices = (cuit: DemoCuit, filter: string, status: string, origin: string) => {
+  const invoices = cuit.invoices.filter((invoice) => (!status || invoice.status === status) && (!origin || invoice.origin === origin));
   const text = filter.trim().toLowerCase();
   if (!text) return invoices;
   return invoices.filter(({ number, destinatary, destinataryDocument }) =>
@@ -130,12 +194,9 @@ const issueSale = (cuit: DemoCuit, key: Pick<DemoSale, 'channel' | 'accountId' |
   addInvoice(cuit, { ...createSaleInvoice(sale), date: toDay(new Date()), version: 'v2' });
 };
 
-const createBatch = (cuit: DemoCuit, { source, invoices = [], sales = [], saveToCatalog: isCatalogSaved }: any) => {
-  if (batches.get(cuit)?.summary.active) {
-    throw new DemoError('Ya hay una carga en curso para este CUIT. Esperá a que termine o detenela.');
-  }
+const getPendingInvoices = (cuit: DemoCuit, { source, invoices = [], sales = [], saveToCatalog: isCatalogSaved }: any): DemoBatch['pending'] => {
   const today = toDay(new Date());
-  const pending: DemoBatch['pending'] = source === 'SALES'
+  return source === 'SALES'
     ? sales.map((sale: DemoSale) => ({ label: `${salesChannelNames[sale.channel]} #${sale.number}`, issue: () => issueSale(cuit, sale) }))
     : invoices
       .map(({ row, ...invoice }: any) => ({ row, invoice: { ...invoice, date: invoice.date ?? today, version: 'v2' } }))
@@ -143,10 +204,26 @@ const createBatch = (cuit: DemoCuit, { source, invoices = [], sales = [], saveTo
       .map(({ row, invoice }: any) => ({
         label: `Fila ${row}`,
         issue: () => {
-          addInvoice(cuit, invoice);
+          addInvoice(cuit, invoice, 'SPREADSHEET');
           if (isCatalogSaved) saveToCatalog(cuit, invoice);
         },
       }));
+};
+
+// Lo que se detiene sigue para aprobar: se quita recién al emitirla
+const approveRuns = (cuit: DemoCuit, ids: string[]) => getRuns(cuit).filter(({ id }) => ids.includes(id)).map((run) => ({
+  label: getCustomer(cuit, run).name,
+  issue: () => {
+    issueRun(cuit, run);
+    discardRuns(cuit, ({ id }) => id === run.id);
+  },
+}));
+
+const createBatch = (cuit: DemoCuit, source: InvoiceBatch['source'], getPending: () => DemoBatch['pending']) => {
+  if (batches.get(cuit)?.summary.active) {
+    throw new DemoError('Ya hay una carga en curso para este CUIT. Esperá a que termine o detenela.');
+  }
+  const pending = getPending();
   const summary: InvoiceBatch = {
     id: uuid(), source, status: 'RUNNING', active: true, stopRequested: false, verifying: false,
     total: pending.length, issued: 0, failed: 0, skipped: 0, failures: [], skippedLabels: [],
@@ -196,6 +273,9 @@ const createCatalogRoutes = <T extends { id: string; name: string }>(
       return Object.assign(getItems(cuit).find((other) => other.id === id)!, item);
     }],
     ['delete', new RegExp(`^/${type}/([^/]+)$`), ({ cuit, path: [id] }) => {
+      if ([...cuit.recurringInvoices, ...cuit.recurringRuns].some(({ customer }) => customer === id)) {
+        throw new DemoError('Este cliente tiene facturas recurrentes. Eliminalas antes de eliminarlo');
+      }
       const items = getItems(cuit);
       items.splice(items.findIndex((item) => item.id === id), 1);
       return {};
@@ -216,7 +296,7 @@ const routes: Route[] = [
   ['get', /^\/login$/, () => ({ expirationTime: new Date(Date.now() + DAY).toISOString() })],
   ['get', /^\/invoiceNumber$/, ({ cuit, query }) => ({ nextInvoiceNumber: getNextNumber(cuit, String(query.invoiceType)) })],
   ['get', /^\/invoices$/, ({ cuit, query }) => {
-    const found = findInvoices(cuit, String(query.filter ?? ''), String(query.status ?? ''));
+    const found = findInvoices(cuit, String(query.filter ?? ''), String(query.status ?? ''), String(query.origin ?? ''));
     const skip = Number(query.skip) || 0;
     return { invoices: found.slice(skip, skip + PAGE_SIZE).map((invoice) => withCredits(cuit, invoice)), count: found.length };
   }],
@@ -254,7 +334,7 @@ const routes: Route[] = [
     })),
   })],
   ['get', /^\/sales$/, ({ cuit, query }) => ({ accounts: cuit.salesAccounts, sales: getSales(cuit, Number(query.days)), errors: [] })],
-  ['post', /^\/invoiceBatches$/, ({ cuit, body }) => ({ batch: createBatch(cuit, body) })],
+  ['post', /^\/invoiceBatches$/, ({ cuit, body }) => ({ batch: createBatch(cuit, body.source, () => getPendingInvoices(cuit, body)) })],
   // Avanza al consultarla, que es cuando se ve
   ['get', /^\/invoiceBatches\/current$/, ({ cuit }) => ({ batch: advanceBatch(cuit) })],
   ['post', /^\/invoiceBatches\/[^/]+\/stop$/, ({ cuit }) => {
@@ -263,6 +343,32 @@ const routes: Route[] = [
     return { batch: batch?.summary ?? null };
   }],
   ['post', /^\/invoiceBatches\/[^/]+\/dismissal$/, ({ cuit }) => { batches.delete(cuit); return {}; }],
+  ['get', /^\/recurringInvoices$/, ({ cuit }) => ({
+    runs: getRuns(cuit).map((run) => withCustomerName(cuit, run)),
+    recurringInvoices: cuit.recurringInvoices.map((recurring) => withCustomerName(cuit, withCurrentItems(cuit, recurring))),
+  })],
+  ['post', /^\/recurringInvoices$/, ({ cuit, body }) => {
+    cuit.recurringInvoices.push({ ...toRecurring(body), id: uuid(), active: true });
+    return {};
+  }],
+  ['put', /^\/recurringInvoices\/([^/]+)$/, ({ cuit, path: [id], body }) =>
+    Object.assign(cuit.recurringInvoices.find((recurring) => recurring.id === id)!, toRecurring(body))],
+  ['patch', /^\/recurringInvoices\/([^/]+)$/, ({ cuit, path: [id], body: { active } }) => {
+    const recurring = cuit.recurringInvoices.find((item) => item.id === id)!;
+    return Object.assign(recurring, { active, nextDate: active ? skipPastDates(recurring) : recurring.nextDate });
+  }],
+  ['delete', /^\/recurringInvoices\/([^/]+)$/, ({ cuit, path: [id] }) => {
+    cuit.recurringInvoices = cuit.recurringInvoices.filter((recurring) => recurring.id !== id);
+    discardRuns(cuit, ({ recurringInvoice }) => recurringInvoice === id);
+    return {};
+  }],
+  ['post', /^\/recurringInvoiceRuns\/approval$/, ({ cuit, body: { ids } }) => ({ batch: createBatch(cuit, 'RECURRING', () => approveRuns(cuit, ids)) })],
+  ['put', /^\/recurringInvoiceRuns\/([^/]+)$/, ({ cuit, path: [id], body }) =>
+    Object.assign(cuit.recurringRuns.find((run) => run.id === id)!, body)],
+  ['post', /^\/recurringInvoiceRuns\/([^/]+)\/dismissal$/, ({ cuit, path: [id] }) => {
+    discardRuns(cuit, (run) => run.id === id);
+    return {};
+  }],
   ['get', /^\/invoiceDesign$/, ({ cuit }) => cuit.design],
   ['put', /^\/invoiceDesign$/, ({ cuit, body }) => { cuit.design = body; return body; }],
   ...createCatalogRoutes<Customer>('customers', ({ customers }) => customers, isSameCustomer, 'Ya tenés un cliente con ese documento'),

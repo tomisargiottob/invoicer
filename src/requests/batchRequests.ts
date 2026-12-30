@@ -10,7 +10,7 @@ watchPaymentRequired(api)
 // Muchas facturas que el backend emite de a una, aunque se cierre la página
 export interface InvoiceBatch {
     id: string
-    source: 'SPREADSHEET' | 'SALES'
+    source: 'SPREADSHEET' | 'SALES' | 'RECURRING'
     status: 'QUEUED' | 'RUNNING' | 'FINISHED' | 'STOPPED'
     active: boolean
     stopRequested: boolean

@@ -9,6 +9,7 @@ import { MonotributoCategory, monotributoLimits } from '../class/Profile/types/M
 import { RegisterTypes } from '../class/Profile/types/RegisterTypes';
 import type { Customer, Product } from '../requests/catalogRequests';
 import type { InvoiceDesign } from '../requests/cuitRequests';
+import type { RecurringInvoice, RecurringInvoiceRun } from '../requests/recurringRequests';
 import type { Sale, SalesAccount } from '../requests/salesRequests';
 import type { CuitAccountInput } from '../store/CuitSlice';
 import { normalizeText } from '../utils/text';
@@ -18,12 +19,16 @@ import type { DemoProfile } from './session';
 // Personas, empresas, documentos y CUIT inventados: los números no pueden ser de nadie
 
 export type DemoInvoice = Pick<Invoice, 'number' | 'invoiceType' | 'destinatary' | 'destinataryDocumentType'
-  | 'destinataryDocument' | 'destinataryAddress' | 'destinataryVatCondition' | 'items' | 'status' | 'cae' | 'saleOrder' | 'version' | 'asociatedInvoice'> & {
+  | 'destinataryDocument' | 'destinataryAddress' | 'destinataryVatCondition' | 'items' | 'status' | 'cae' | 'saleOrder' | 'origin' | 'version' | 'asociatedInvoice'> & {
     _id: string;
     date: string;
   };
 
 export type DemoSale = Omit<Sale, 'status' | 'invoice'>;
+
+// El nombre sale de su cliente
+export type DemoRecurring = Omit<RecurringInvoice, 'customerName'>;
+export type DemoRecurringRun = Omit<RecurringInvoiceRun, 'customerName'>;
 
 export interface DemoCuit {
   account: CuitAccountInput & { id: string; delegated: boolean; monotributoAlerts: number[] };
@@ -35,6 +40,8 @@ export interface DemoCuit {
   design: Partial<InvoiceDesign>;
   customers: Customer[];
   products: Product[];
+  recurringInvoices: DemoRecurring[];
+  recurringRuns: DemoRecurringRun[];
 }
 
 export const DEMO_CAE = '00000000000000';
@@ -74,6 +81,7 @@ const createInvoices = (cuitId: string, samples: InvoiceSample[]): Omit<DemoInvo
       items: [{ description, units: 1, unitValue, iva: invoiceType === InvoiceTypes.C ? 0 : VAT }],
       status: StatusTypes.PROCESSED,
       cae: DEMO_CAE,
+      origin: 'MANUAL',
       version: 'v2',
     };
   });
@@ -115,6 +123,32 @@ const createCatalog = (invoices: Omit<DemoInvoice, 'number'>[]) => {
   const catalog: DemoCatalog = { customers: [], products: [] };
   invoices.forEach((invoice) => saveToCatalog(catalog, invoice));
   return catalog;
+};
+
+// Las que se facturan solas salen dentro de unos días. De las otras, la de hoy espera la aprobación
+const DAYS_TO_NEXT = 5;
+
+// [posición de la factura que se repite todos los meses, si se factura sola]
+type RecurringSample = [number, boolean];
+
+const createRecurring = (
+  cuitId: string, samples: RecurringSample[], invoices: Omit<DemoInvoice, 'number'>[], { customers, products }: DemoCatalog,
+): Pick<DemoCuit, 'recurringInvoices' | 'recurringRuns'> => {
+  const recurringInvoices = samples.map(([index, automatic]): DemoRecurring => {
+    const { invoiceType, destinataryDocument, items } = invoices[index];
+    const date = daysAgo(automatic ? -DAYS_TO_NEXT : 0);
+    return {
+      id: `${cuitId}-recurring-${index}`,
+      customer: customers.find(({ document }) => document === destinataryDocument)!.id,
+      invoiceType,
+      items: items.map((item) => ({ ...item, product: products.find(({ name }) => name === item.description)!.id })),
+      schedule: { unit: 'MONTH', interval: 1, monthDay: new Date(date).getUTCDate() },
+      nextDate: date,
+      automatic,
+      active: true,
+    };
+  });
+  return { recurringInvoices, recurringRuns: [] };
 };
 
 const LAST_NUMBER = 150;
@@ -193,6 +227,7 @@ export const createSaleInvoice = ({ channel, accountId, orderId, number, invoice
   ...invoiceData!,
   destinataryAddress: '',
   saleOrder: { channel, accountId, orderId, number },
+  origin: channel,
 });
 
 interface CuitSample {
@@ -203,13 +238,14 @@ interface CuitSample {
   /** Lo facturado en los meses anteriores: la parte del tope de su categoría o, sin ella, el importe */
   history: number;
   invoices: InvoiceSample[];
+  recurring?: RecurringSample[];
   hasSales?: boolean;
   /** La última factura quedó sin respuesta de ARCA */
   hasPending?: boolean;
   design?: Partial<InvoiceDesign>;
 }
 
-const createCuit = ({ id, fullname, category, history, invoices: samples, hasSales, hasPending, design = {} }: CuitSample): DemoCuit => {
+const createCuit = ({ id, fullname, category, history, invoices: samples, recurring = [], hasSales, hasPending, design = {} }: CuitSample): DemoCuit => {
   const cuitId = `demo-${id}`;
   const sales = hasSales ? createSales(category ? InvoiceTypes.C : InvoiceTypes.B) : [];
   const invoicedSales = sales.slice(sales.length - INVOICED_SALES).map((sale, index): Omit<DemoInvoice, 'number'> => ({
@@ -222,6 +258,7 @@ const createCuit = ({ id, fullname, category, history, invoices: samples, hasSal
   }));
   const ownInvoices = createInvoices(cuitId, samples);
   if (hasPending) Object.assign(ownInvoices[0], { status: StatusTypes.PENDING, cae: undefined });
+  const catalog = createCatalog(ownInvoices);
   const invoices = numberInvoices([...invoicedSales, ...ownInvoices]);
   return {
     account: {
@@ -246,7 +283,8 @@ const createCuit = ({ id, fullname, category, history, invoices: samples, hasSal
     salesAccounts: hasSales ? storeAccounts : [],
     sales,
     design,
-    ...createCatalog(ownInvoices),
+    ...catalog,
+    ...createRecurring(cuitId, recurring, ownInvoices, catalog),
   };
 };
 
@@ -272,7 +310,7 @@ const samples: Record<DemoProfile, CuitSample[]> = {
       ],
     },
     {
-      id: 2, fullname: 'Consultora Ejemplo S.R.L.', history: 68400000,
+      id: 2, fullname: 'Consultora Ejemplo S.R.L.', history: 68400000, recurring: [[0, false], [2, false]],
       invoices: [
         ['Empresa de ejemplo 1', 'Consultoría mensual', 1450000, A],
         ['Empresa de ejemplo 2', 'Capacitación', 680000, A],
@@ -281,7 +319,7 @@ const samples: Record<DemoProfile, CuitSample[]> = {
       ],
     },
     {
-      id: 3, fullname: 'Diseño Ejemplo', category: 'B', history: 0.94,
+      id: 3, fullname: 'Diseño Ejemplo', category: 'B', history: 0.94, recurring: [[1, true], [2, true]],
       invoices: [
         ['Cliente de ejemplo 6', 'Diseño de logo', 320000],
         ['Cliente de ejemplo 7', 'Abono mensual', 185000],
@@ -316,7 +354,7 @@ const samples: Record<DemoProfile, CuitSample[]> = {
   ],
   business: [
     {
-      id: 6, fullname: 'Tienda Ejemplo S.R.L.', history: 54300000, hasSales: true, design: storeDesign,
+      id: 6, fullname: 'Tienda Ejemplo S.R.L.', history: 54300000, recurring: [[0, false]], hasSales: true, design: storeDesign,
       invoices: [
         ['Empresa de ejemplo 1', 'Compra mayorista', 845000, A],
         ['Cliente de ejemplo 1', 'Remera lisa', 24500, B],
@@ -328,7 +366,7 @@ const samples: Record<DemoProfile, CuitSample[]> = {
   ],
   monotributo: [
     {
-      id: 3, fullname: 'Persona de Ejemplo', category: 'B', history: 0.82,
+      id: 3, fullname: 'Persona de Ejemplo', category: 'B', history: 0.82, recurring: [[0, false], [1, true]],
       invoices: [
         ['Cliente de ejemplo 1', 'Abono mensual', 185000],
         ['Cliente de ejemplo 2', 'Abono mensual', 185000],

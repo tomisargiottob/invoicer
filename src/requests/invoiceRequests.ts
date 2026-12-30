@@ -1,5 +1,6 @@
 import { createApi } from "./api";
 import Invoice from "../class/Invoice/Invoice";
+import { InvoiceOrigin } from "../class/Invoice/types/InvoiceOrigins";
 import StatusTypes from "../class/Invoice/types/StatusTypes";
 import { User } from "../store/UserSlice";
 import { watchPaymentRequired } from "./paymentRequired";
@@ -37,8 +38,8 @@ export async function verifyInvoice({user, cuit, invoiceId}: {user:User, cuit: s
     return response.data
 }
 
-export async function getInvoices({user, cuit, skip, filter, status}: {user:User, cuit: string, skip?: number, filter?: string, status?: StatusTypes | ''}) {
-    const response = await api.get(`/organizations/${user.organization}/cuits/${cuit}/invoices`, {headers: {Authorization: user.token}, params: {skip, filter, status: status || undefined}})
+export async function getInvoices({user, cuit, skip, filter, status, origin}: {user:User, cuit: string, skip?: number, filter?: string, status?: StatusTypes | '', origin?: InvoiceOrigin | ''}) {
+    const response = await api.get(`/organizations/${user.organization}/cuits/${cuit}/invoices`, {headers: {Authorization: user.token}, params: {skip, filter, status: status || undefined, origin: origin || undefined}})
     return response.data
 }
 

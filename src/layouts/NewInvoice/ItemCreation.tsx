@@ -15,9 +15,11 @@ interface ItemCreationProps {
   setItems: Dispatch<SetStateAction<any>>
   // Para elegir de una lista. Sin ella, la descripción solo se escribe
   products?: Product[]
+  // El ítem recuerda el producto elegido, para usar su precio en cada fecha. Ver layouts/RecurringInvoices
+  tracksProducts?: boolean
 }
 
-const ItemCreation = ({items, setItems, products}: ItemCreationProps) => {
+const ItemCreation = ({items, setItems, products, tracksProducts}: ItemCreationProps) => {
     const cuit = useAppSelector((state) => state.cuit)
     useEffect(() => {
         if(items.length === 0) {
@@ -51,13 +53,15 @@ const ItemCreation = ({items, setItems, products}: ItemCreationProps) => {
         const itemsCopy = [...items]
         const itemCopy = itemsCopy[id]
         itemCopy[property] = value
+        // Con otro nombre, precio o IVA ya no es ese producto
+        if(property !== 'units') delete itemCopy.product
         setItems(itemsCopy)
       }
     
       const handleSelectProduct = (id: number, productId: string) => {
         const {name, unitValue, iva} = products!.find((product) => product.id === productId)!
         setItems(items.map((item, idx) => idx === id
-          ? { ...item, description: name, unitValue, iva, units: item.units || 1 }
+          ? { ...item, description: name, unitValue, iva, units: item.units || 1, ...(tracksProducts && { product: productId }) }
           : item))
       }
 
@@ -134,6 +138,13 @@ const ItemCreation = ({items, setItems, products}: ItemCreationProps) => {
             <button type="button" className="invoice-items-remove" aria-label={`Eliminar ítem ${idx + 1}`} onClick={()=>handleRemoveItem(idx)}>
               <FontAwesomeIcon icon={faTrash}/>
             </button>
+            {tracksProducts && Boolean(item.unitValue) && (
+              <p className="invoice-items-price">
+                {item.product
+                  ? 'Sigue el precio de Productos: si lo cambiás ahí, las próximas facturas salen con el nuevo.'
+                  : 'Precio fijo. Para que siga el de Productos, elegí el producto de la lista.'}
+              </p>
+            )}
           </div>)
         })}
           <button type="button" className="invoice-items-add" onClick={handleAddItem}>

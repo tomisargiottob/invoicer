@@ -93,6 +93,14 @@ const InvoiceBatchStatus = ({ batch, onStop, onDismiss }: {
         </p>
       )}
 
+      {!active && source === 'RECURRING' && issued < total && (
+        <p>
+          {batch.error
+            ? 'Las que se facturan directamente las volvemos a intentar solas durante un día. Las demás quedan para aprobar en Facturas recurrentes.'
+            : 'Las que no se emitieron quedan para aprobar en Facturas recurrentes.'}
+        </p>
+      )}
+
       <dialog ref={dialog} className="form-page-dialog" aria-labelledby="invoice-batch-stop-title">
         <h2 id="invoice-batch-stop-title">¿Dejar de emitir las facturas que faltan?</h2>
         <p>Las que ya se emitieron siguen siendo válidas: solo se anulan con una nota de crédito.</p>

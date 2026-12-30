@@ -24,17 +24,19 @@ import Spinner from "../../components/Spinner/Spinner";
 import CuitSelection from '../../components/CuitSelection';
 import MonotributoLimit from '../../components/MonotributoLimit';
 import InvoiceBatchStatus from '../../components/InvoiceBatchStatus';
-import { CuitAccount, setActiveCuitAccount, setCuitBalances, setCuitInvoices, setCurrentInvoice, setInvoicesStatus, unsetCuitAccount } from '../../store/CuitSlice';
+import { CuitAccount, setActiveCuitAccount, setCuitBalances, setCuitInvoices, setCurrentInvoice, setInvoicesFilters, unsetCuitAccount } from '../../store/CuitSlice';
 import { getInvoices } from '../../requests/invoiceRequests';
 import IBalance from '../../class/Profile/interface/IBalance';
 import { getBalances } from '../../requests/balanceRequests';
 import { getIntegrations } from '../../requests/salesRequests';
+import { getRecurringInvoices } from '../../requests/recurringRequests';
 import { getSalesChannelLogo, salesChannels } from '../../class/Invoice/types/SalesChannels';
 import { format } from 'date-fns';
 import useWindowDimensions from '../../utils/useWindowDimensions';
 import useInvoiceBatch from '../../utils/useInvoiceBatch';
 import { demoProfile } from '../../demo/session';
-import { headers, statusFilters } from './utils';
+import { headers, originFilters, statusFilters } from './utils';
+import { InvoiceOrigin, invoiceOriginNames } from '../../class/Invoice/types/InvoiceOrigins';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import RemoveCuit from './RemoveCuit';
 import CertificateStatus from './CertificateStatus';
@@ -56,6 +58,7 @@ const Home = () => {
   const [balanceFetched, setBalanceFetched] = useState(false)
   const [userAuthenticated, setUserAuthenticated] = useState(false)
   const [hasSalesAccounts, setHasSalesAccounts] = useState(false)
+  const [invoicesToApprove, setInvoicesToApprove] = useState(0)
   const [tableTitles, setTableTitles] = useState(headers)
   const { height, width } = useWindowDimensions();
   const { batch, stop, dismiss } = useInvoiceBatch();
@@ -71,7 +74,7 @@ const Home = () => {
 
   useEffect(() => {
     if(width < 800) {
-      const mobileTitles = headers.filter((header) => !['description','invoiceType','status'].includes(header.accessor))
+      const mobileTitles = headers.filter((header) => !['description','invoiceType','originName','status'].includes(header.accessor))
       setTableTitles(mobileTitles)
     } else {
       setTableTitles(headers)
@@ -110,19 +113,19 @@ const Home = () => {
   const fetchInvoices = async ({page = 1, filter}: {page?: number, filter?: string}) => {
     const cuitId = selectedProfile?.id ?? cuit.id
     // Del store y no del render: puede haber cambiado mientras AFIP respondía
-    const status = store.getState().cuit.invoicesStatus
+    const { invoicesStatus: status, invoicesOrigin: origin } = store.getState().cuit
     const request = lastRequest.current + 1
     lastRequest.current = request
     setLoadingInvoices(true)
     try {
-      const response = await getInvoices({ user, cuit: cuitId, skip: (page - 1) * visiblesInvoices, filter, status })
+      const response = await getInvoices({ user, cuit: cuitId, skip: (page - 1) * visiblesInvoices, filter, status, origin })
       if(!isActiveCuit(cuitId) || request !== lastRequest.current) return
       // La última página pudo quedar vacía, por ejemplo al verificar la única pendiente que tenía
       if(!response.invoices.length && response.count && page > 1) {
         await fetchInvoices({page: page - 1, filter})
         return
       }
-      dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count, page, filter, status}))
+      dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count, page, filter, status, origin}))
     } catch (err) {
       if(!isActiveCuit(cuitId) || request !== lastRequest.current) return
       toast.error('No se pudieron cargar las facturas. Volvé a intentarlo.')
@@ -132,11 +135,11 @@ const Home = () => {
 
   useEffect(() => {
     // Mientras se veía una factura pudo dejar de estar pendiente. También llega así desde la visión global
-    if(cuit.id && cuit.invoicesStatus) fetchInvoices({page: cuit.invoicesPage, filter: cuit.invoicesFilter})
+    if(cuit.id && (cuit.invoicesStatus || cuit.invoicesOrigin)) fetchInvoices({page: cuit.invoicesPage, filter: cuit.invoicesFilter})
   }, []);
 
-  const onStatusChange = (status: StatusTypes | '') => {
-    dispatch(setInvoicesStatus({status, filter: finder}))
+  const onFiltersChange = (changes: {status?: StatusTypes | '', origin?: InvoiceOrigin | ''}) => {
+    dispatch(setInvoicesFilters({status: cuit.invoicesStatus, origin: cuit.invoicesOrigin, filter: finder, ...changes}))
     fetchInvoices({filter: finder})
   }
 
@@ -228,6 +231,16 @@ const Home = () => {
     }
   }, [user.id, user.cuitAccounts]);
 
+  useEffect(() => {
+    setInvoicesToApprove(0)
+    if(!cuit.id) return
+    getRecurringInvoices({user, cuit: cuit.id})
+      .then(({runs}) => {
+        if(isActiveCuit(cuit.id)) setInvoicesToApprove(runs.filter(({status}) => status === 'TO_APPROVE').length)
+      })
+      .catch(console.error)
+  }, [cuit.id]);
+
   const roundUp = (num: number, precision: number) => {
     const precisionV = 10 ** precision;
     return Math.ceil(num * precisionV) / precisionV;
@@ -251,6 +264,7 @@ const Home = () => {
         ).toString(),
         status: <StatusLabel status={invoice.status} annulled={invoice.annulled} />,
         invoiceType: invoiceTypeLabel(invoice.invoiceType),
+        originName: invoice.origin ? invoiceOriginNames[invoice.origin] : '—',
       };
     });
   return (
@@ -313,6 +327,14 @@ const Home = () => {
             ? <DelegationStatus cuit={cuit} error={cuit.connectionError} onRetry={retryConnection} />
             : <CertificateStatus cuit={cuit} error={cuit.connectionError} onRetry={retryConnection} />
           )}
+          {invoicesToApprove > 0 && (
+            <section className="home-panel home-balance">
+              <strong className="home-approval">
+                {invoicesToApprove === 1 ? 'Tenés 1 factura para aprobar' : `Tenés ${invoicesToApprove} facturas para aprobar`}
+              </strong>
+              <Button className="home-primary-button" onClick={() => navigate('/recurringInvoices')}>Revisar</Button>
+            </section>
+          )}
           {batch && <InvoiceBatchStatus key={batch.id} batch={batch} onStop={stop} onDismiss={dismiss} />}
           <section className="home-panel home-balance">
             <div>
@@ -351,6 +373,9 @@ const Home = () => {
               <div className="home-actions">
                 <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/invoiceDesign')}>
                   Diseño de factura
+                </Button>
+                <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/recurringInvoices')}>
+                  Facturas recurrentes
                 </Button>
                 {isConnected && <>
                   {hasSalesAccounts && (
@@ -392,9 +417,18 @@ const Home = () => {
                 aria-label="Estado de las facturas"
                 value={cuit.invoicesStatus}
                 disabled={!cuit.id}
-                onChange={(event) => onStatusChange(event.target.value as StatusTypes | '')}
+                onChange={(event) => onFiltersChange({status: event.target.value as StatusTypes | ''})}
               >
                 {statusFilters.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              <select
+                className="input"
+                aria-label="Origen de las facturas"
+                value={cuit.invoicesOrigin}
+                disabled={!cuit.id}
+                onChange={(event) => onFiltersChange({origin: event.target.value as InvoiceOrigin | ''})}
+              >
+                {originFilters.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
               </select>
             </div>
             <Table

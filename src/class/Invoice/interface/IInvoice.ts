@@ -9,6 +9,8 @@ export interface InvoiceItem {
   units?: number,
   iva?: number | string,
   unitValue?: number
+  // Solo en las facturas recurrentes: el producto del que se toma el precio en cada fecha
+  product?: string
 }
 
 export enum ItemProps {

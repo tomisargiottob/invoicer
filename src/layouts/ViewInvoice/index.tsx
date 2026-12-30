@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import Invoice from '../../class/Invoice/Invoice';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
+import { invoiceOriginNames } from '../../class/Invoice/types/InvoiceOrigins';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import { DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE } from '../../class/Invoice/types/DocumentTypes';
@@ -125,6 +126,7 @@ const ViewInvoice = () => {
             <DataList
               data={[
                 ['Fecha', formatDate(invoice.date)],
+                ['Origen', invoiceV2?.origin && invoiceOriginNames[invoiceV2.origin]],
                 ['Punto de venta', invoice.issuer?.salePoint ?? cuit.salePoint],
                 ['Período facturado desde', formatDate(invoiceV2?.startDate)],
                 ['Período facturado hasta', formatDate(invoiceV2?.endDate)],

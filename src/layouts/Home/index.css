@@ -121,7 +121,7 @@
   font-weight: 600;
 }
 
-.home-balance strong {
+.home-balance strong:not(.home-approval) {
   font-size: 32px;
 }
 
@@ -223,7 +223,7 @@
 
 .home-search {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: minmax(0, 1fr) 200px 200px;
   gap: 12px;
   margin-top: 20px;
 }

@@ -15,8 +15,8 @@ const MAX_DELAY = 30000;
 const isTemporary = (error: unknown) => !axios.isAxiosError(error) || !error.response || error.response.status >= 500;
 
 const getListed = () => {
-  const { invoicesPage: page, invoicesFilter: filter, invoicesStatus: status } = store.getState().cuit;
-  return { page, filter, status };
+  const { invoicesPage: page, invoicesFilter: filter, invoicesStatus: status, invoicesOrigin: origin } = store.getState().cuit;
+  return { page, filter, status, origin };
 };
 
 // Las facturas del CUIT activo que se están emitiendo en el backend. Mientras haya, consulta el avance
@@ -33,10 +33,11 @@ const useInvoiceBatch = () => {
   const refreshInvoices = async () => {
     const listed = getListed();
     const { invoices, count } = await getInvoices({
-      user, cuit: cuitId, skip: (listed.page - 1) * PAGE_SIZE, filter: listed.filter, status: listed.status,
+      user, cuit: cuitId, skip: (listed.page - 1) * PAGE_SIZE, filter: listed.filter, status: listed.status, origin: listed.origin,
     });
     const current = getListed();
-    const hasChanged = current.page !== listed.page || current.filter !== listed.filter || current.status !== listed.status;
+    const hasChanged = current.page !== listed.page || current.filter !== listed.filter || current.status !== listed.status
+      || current.origin !== listed.origin;
     if (isActiveCuit(cuitId) && !hasChanged) dispatch(setCuitInvoices({ invoices, totalInvoices: count, ...listed }));
   };
 
@@ -50,9 +51,9 @@ const useInvoiceBatch = () => {
     if (progress === lastProgress.current) return;
     lastProgress.current = progress;
     if (!issued && !failed) return;
-    const { page, filter, status } = getListed();
+    const { page, filter, status, origin } = getListed();
     // Con las facturas nuevas se correrían las que el usuario está mirando
-    if (!active || (page === 1 && !filter && !status)) refreshInvoices().catch(console.error);
+    if (!active || (page === 1 && !filter && !status && !origin)) refreshInvoices().catch(console.error);
     if (!active) refreshBalances().catch(console.error);
   };
 

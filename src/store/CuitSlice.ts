@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import Invoice from "../class/Invoice/Invoice";
+import { InvoiceOrigin } from "../class/Invoice/types/InvoiceOrigins";
 import StatusTypes from "../class/Invoice/types/StatusTypes";
 import { RegisterTypes } from "../class/Profile/types/RegisterTypes";
 import { MonotributoCategory } from "../class/Profile/types/MonotributoCategories";
@@ -38,6 +39,8 @@ export interface CuitAccount extends CuitAccountInput {
     invoicesFilter: string;
     // Vacío, las de cualquier estado
     invoicesStatus: StatusTypes | '';
+    // Vacío, las de cualquier origen
+    invoicesOrigin: InvoiceOrigin | '';
     currentInvoice?: string;
     vat: number,
     staticVat: boolean,
@@ -67,6 +70,7 @@ const initialState: CuitAccount = {
     invoicesPage: 1,
     invoicesFilter: '',
     invoicesStatus: '',
+    invoicesOrigin: '',
     currentInvoice: undefined,
     staticVat: false,
     vat: 0,
@@ -92,21 +96,23 @@ export const CuitSlice = createSlice({
             state.delegated = action.payload.cuit.delegated
             state.delegationRequestedAt = action.payload.cuit.delegationRequestedAt
         },
-        // Sin página, búsqueda ni estado, las facturas son la primera página completa
-        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string, status?: StatusTypes | ''})>) => {
+        // Sin página ni filtros, las facturas son la primera página completa
+        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string, status?: StatusTypes | '', origin?: InvoiceOrigin | ''})>) => {
             state.invoices = action.payload.invoices
             state.totalInvoices = action.payload.totalInvoices
             state.invoicesPage = action.payload.page ?? initialState.invoicesPage
             state.invoicesFilter = action.payload.filter ?? initialState.invoicesFilter
             state.invoicesStatus = action.payload.status ?? initialState.invoicesStatus
+            state.invoicesOrigin = action.payload.origin ?? initialState.invoicesOrigin
         },
         // Descarta las facturas que ya no corresponden: hay que volver a pedirlas
-        setInvoicesStatus: (state, action: PayloadAction<({status: StatusTypes | '', filter: string})>) => {
+        setInvoicesFilters: (state, action: PayloadAction<({status: StatusTypes | '', origin: InvoiceOrigin | '', filter: string})>) => {
             state.invoices = initialState.invoices
             state.totalInvoices = initialState.totalInvoices
             state.invoicesPage = initialState.invoicesPage
             state.invoicesFilter = action.payload.filter
             state.invoicesStatus = action.payload.status
+            state.invoicesOrigin = action.payload.origin
         },
         addPendingInvoices: (state,action: PayloadAction<({invoices: Invoice[]})>) => {
             state.invoices = state.invoices.concat(action.payload.invoices)
@@ -150,6 +156,7 @@ export const CuitSlice = createSlice({
             state.invoicesPage = initialState.invoicesPage
             state.invoicesFilter = initialState.invoicesFilter
             state.invoicesStatus = initialState.invoicesStatus
+            state.invoicesOrigin = initialState.invoicesOrigin
             state.token = initialState.token
             state.sign = initialState.sign
             state.tokenExpires = initialState.tokenExpires
@@ -168,4 +175,4 @@ export const CuitSlice = createSlice({
 })
 
 export default CuitSlice.reducer
-export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, setInvoicesStatus, setInvoiceVerification, unsetCuitAccount, setCuitBalances, addPendingInvoices, setInvoiceDelivery, setCurrentInvoice  }= CuitSlice.actions
+export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, setInvoicesFilters, setInvoiceVerification, unsetCuitAccount, setCuitBalances, addPendingInvoices, setInvoiceDelivery, setCurrentInvoice  }= CuitSlice.actions

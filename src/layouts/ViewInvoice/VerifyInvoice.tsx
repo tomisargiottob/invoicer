@@ -19,16 +19,16 @@ const VerifyInvoice = ({ invoiceId, cuit }: { invoiceId: string; cuit: CuitAccou
 
   // Se conservan la página y los filtros de la lista
   const refresh = async () => {
-    const { invoicesPage: page, invoicesFilter: filter, invoicesStatus: listStatus } = cuit;
+    const { invoicesPage: page, invoicesFilter: filter, invoicesStatus: listStatus, invoicesOrigin: origin } = cuit;
     const [{ invoices, count }, balances] = await Promise.all([
-      getInvoices({ user, cuit: cuit.id, skip: (page - 1) * PAGE_SIZE, filter, status: listStatus }),
+      getInvoices({ user, cuit: cuit.id, skip: (page - 1) * PAGE_SIZE, filter, status: listStatus, origin }),
       getBalances({ user, cuit: cuit.id }),
     ]);
     if (!isActiveCuit(cuit.id)) return;
     dispatch(setCuitBalances({ balances }));
     // Si ya no está en la lista, por ejemplo porque se ven solo las pendientes, esta pantalla se quedaría sin la factura que está mostrando
     if (invoices.some(({ _id }: { _id: string }) => _id === invoiceId)) {
-      dispatch(setCuitInvoices({ invoices, totalInvoices: count, page, filter, status: listStatus }));
+      dispatch(setCuitInvoices({ invoices, totalInvoices: count, page, filter, status: listStatus, origin }));
     }
   };
 

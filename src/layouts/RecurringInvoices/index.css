@@ -1,0 +1,111 @@
+.recurring .form-page-secondary {
+  cursor: pointer;
+}
+
+.recurring .form-page-secondary:disabled {
+  border-color: #e4e9f0;
+  color: #98a2b3;
+  cursor: not-allowed;
+}
+
+.recurring .recurring-hint {
+  font-size: 14px;
+  color: #667085;
+  line-height: 1.5;
+}
+
+.recurring-run {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+label.recurring-run {
+  cursor: pointer;
+}
+
+.recurring-run input,
+.recurring-options input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #0d658b;
+}
+
+.recurring-run input:focus-visible,
+.recurring-options input:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
+}
+
+.catalog-item-info .recurring-reason {
+  color: #b42318;
+}
+
+.recurring-amount {
+  white-space: nowrap;
+}
+
+.recurring-select-all {
+  font-weight: 600;
+}
+
+.recurring-approval {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e4e9f0;
+}
+
+.recurring-options {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.recurring-options legend {
+  padding: 0;
+  margin-bottom: 16px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.recurring-options label {
+  display: flex;
+  gap: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.recurring-options strong,
+.recurring-options span span {
+  display: block;
+}
+
+.recurring-options span span {
+  font-size: 14px;
+  color: #667085;
+}
+
+@media (max-width: 768px) {
+  .recurring .catalog-item > .recurring-run,
+  .recurring-amount {
+    flex-basis: 100%;
+  }
+}
+
+.form-page .input.recurring-message {
+  height: 112px;
+  padding: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}

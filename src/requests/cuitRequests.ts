@@ -49,6 +49,8 @@ export interface CuitOverview extends CuitAccount {
     pendingInvoices: number,
     // Del mes en curso
     rejectedInvoices: number,
+    // Facturas recurrentes que esperan la aprobación del usuario
+    invoicesToApprove: number,
     // Solo para los que tienen certificado propio
     certificateExpiresAt: string | null,
     delegationPending: boolean,

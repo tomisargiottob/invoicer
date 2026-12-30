@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import StatusTypes from './types/StatusTypes';
+import { InvoiceOrigin } from './types/InvoiceOrigins';
 import InvoiceTypes from './types/InvoiceTypes';
 import { isVatConditionAllowed } from './types/VatConditions';
 import IInvoice, { IInvoiceV2, InvoiceIssuer, InvoiceItem, SaleOrder } from './interface/IInvoice';
@@ -52,6 +53,9 @@ class Invoice {
   public annulled?: boolean
 
   public saleOrder?: SaleOrder
+
+  // Lo pone el servidor. Falta en las facturas anteriores a este dato que no salieron de una venta
+  public origin?: InvoiceOrigin
 
   // Último correo al que se envió y cuándo
   public mailTo?: string

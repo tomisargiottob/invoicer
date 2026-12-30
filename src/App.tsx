@@ -22,6 +22,8 @@ import Integrations from './layouts/Integrations';
 import InvoiceDesign from './layouts/InvoiceDesign';
 import MonotributoAlerts from './layouts/MonotributoAlerts';
 import Overview from './layouts/Overview';
+import RecurringInvoices from './layouts/RecurringInvoices';
+import RecurringForm from './layouts/RecurringInvoices/RecurringForm';
 import Sales from './layouts/Sales';
 import Customers from './layouts/Customers';
 import Products from './layouts/Products';
@@ -48,6 +50,8 @@ export default function App() {
         <Route path="/invoiceDesign" element={<PrivateRoute><InvoiceDesign /></PrivateRoute>} />
         <Route path="/monotributoAlerts" element={<PrivateRoute><MonotributoAlerts /></PrivateRoute>} />
         <Route path="/overview" element={<PrivateRoute><Overview /></PrivateRoute>} />
+        <Route path="/recurringInvoices" element={<PrivateRoute><RecurringInvoices /></PrivateRoute>} />
+        <Route path="/recurringInvoices/edit" element={<PrivateRoute><RecurringForm /></PrivateRoute>} />
         <Route path="/sales" element={<PrivateRoute><Sales /></PrivateRoute>} />
         <Route path="/customers" element={<PrivateRoute><Customers /></PrivateRoute>} />
         <Route path="/products" element={<PrivateRoute><Products /></PrivateRoute>} />
