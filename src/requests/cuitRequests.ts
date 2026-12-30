@@ -39,6 +39,26 @@ export async function getUserCuit({user, id}: {user:User, id: string}) {
     return response.data
 }
 
+// El estado de un CUIT en la visión global
+export interface CuitOverview extends CuitAccount {
+    // Lo facturado en los últimos 12 meses
+    billed: number,
+    // Débito fiscal del mes en curso. Los monotributistas no tienen
+    monthVat: number | null,
+    // De cualquier fecha
+    pendingInvoices: number,
+    // Del mes en curso
+    rejectedInvoices: number,
+    // Solo para los que tienen certificado propio
+    certificateExpiresAt: string | null,
+    delegationPending: boolean,
+}
+
+export async function getOverview({user}: {user:User}) {
+    const response = await api.get<CuitOverview[]>(`/organizations/${user.organization}/overview`,{headers: {Authorization: user.token}});
+    return response.data
+}
+
 // Porcentajes del tope de la categoría en los que se avisa. Con una lista vacía se desactivan
 export async function updateMonotributoAlerts({user, id, alerts}: {user:User, id: string, alerts: number[]}) {
     const response = await api.put<CuitAccount>(`/organizations/${user.organization}/cuits/${id}/monotributoAlerts`, {monotributoAlerts: alerts}, {headers: {Authorization: user.token}});

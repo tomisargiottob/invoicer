@@ -5,16 +5,19 @@ import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/Button';
+import InvoiceBatchStatus from '../../components/InvoiceBatchStatus';
 import Navbar from '../../components/Navbar';
 import Spinner from '../../components/Spinner/Spinner';
 import { getBalances } from '../../requests/balanceRequests';
-import { getInvoices } from '../../requests/invoiceRequests';
-import { getDrafts, getSales, invoiceSale, Sale, SaleDraft, SalesResponse, verifyInvoice } from '../../requests/salesRequests';
+import { createSalesBatch } from '../../requests/batchRequests';
+import { getInvoices, verifyInvoice } from '../../requests/invoiceRequests';
+import { getDrafts, getSales, Sale, SaleDraft, SalesResponse } from '../../requests/salesRequests';
 import { SalesChannel, salesChannelNames } from '../../class/Invoice/types/SalesChannels';
 import { getErrorMessage } from '../../requests/userRequest';
 import { setActiveCuitAccount, setCuitBalances, setCuitInvoices, setCurrentInvoice, unsetCuitAccount } from '../../store/CuitSlice';
 import { isActiveCuit, useAppSelector } from '../../store/store';
 import { convertDateToDDMMAAAASeparated, formatCurrency, getArgentineToday } from '../../utils/utils';
+import useInvoiceBatch from '../../utils/useInvoiceBatch';
 import SaleRow, { getSaleKey, isReady, needsDraft } from './SaleRow';
 
 const VISIBLE_SALES = 50;
@@ -43,13 +46,14 @@ const Sales = () => {
   const [channel, setChannel] = useState<SalesChannel | 'ALL'>('ALL');
   const [visible, setVisible] = useState(VISIBLE_SALES);
   const [selected, setSelected] = useState<string[]>([]);
-  const [progress, setProgress] = useState<{ done: number, total: number } | null>(null);
-  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState('');
   const confirmDialog = useRef<HTMLDialogElement>(null);
   const lastRequest = useRef(0);
   const requestedDrafts = useRef(new Set<string>());
   const mounted = useRef(true);
+  const { batch, track, stop, dismiss } = useInvoiceBatch();
+  const wasInvoicing = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -111,7 +115,7 @@ const Sales = () => {
 
   useEffect(() => {
     setData(null);
-    setMessage('');
+    wasInvoicing.current = false;
     setChannel('ALL');
   }, [cuit.id]);
 
@@ -126,6 +130,12 @@ const Sales = () => {
     loadSales();
   }, [cuit.id, days]);
 
+  useEffect(() => {
+    // Al terminar, las ventas ya tienen su factura
+    if (wasInvoicing.current && batch && !batch.active) loadSales();
+    wasInvoicing.current = Boolean(batch?.active);
+  }, [batch?.active]);
+
   const sales = data?.sales || [];
   const accounts = data?.accounts || [];
   const channels = Array.from(new Set(accounts.map((account) => account.channel)));
@@ -135,7 +145,7 @@ const Sales = () => {
   const selectedSales = sales.filter((sale) => selected.includes(getSaleKey(sale)));
   const selectedTotal = selectedSales.reduce((total, sale) => total + sale.total, 0);
   const allSelected = selectableSales.length > 0 && selectableSales.every((sale) => selected.includes(getSaleKey(sale)));
-  const busy = Boolean(progress);
+  const busy = sending || Boolean(batch?.active);
 
   useEffect(() => {
     if (loading) return;
@@ -151,33 +161,24 @@ const Sales = () => {
     dispatch(setCuitBalances({ balances }));
   };
 
+  // Las emite el backend de a una. El avance y los errores se ven en InvoiceBatchStatus
   const invoiceSelected = async () => {
     confirmDialog.current?.close();
     const cuitId = cuit.id;
-    const failures: string[] = [];
-    let done = 0;
     setErrors([]);
-    setMessage('');
-    // De a una: AFIP exige números consecutivos
-    for (const sale of selectedSales) {
-      // Al salir de la pantalla o cambiar de CUIT no se emiten las que faltan
-      if (!mounted.current || !isActiveCuit(cuitId)) break;
-      setProgress({ done, total: selectedSales.length });
-      try {
-        await invoiceSale({ user, cuit: cuitId, sale });
-      } catch (err) {
-        failures.push(`${salesChannelNames[sale.channel]} #${sale.number}: ${getErrorMessage(err, 'No se pudo facturar.')}`);
+    setSending(true);
+    try {
+      const created = await createSalesBatch({ user, cuit: cuitId, sales: selectedSales });
+      if (isActiveCuit(cuitId)) {
+        setSelected([]);
+        track(created);
+        // El avance está arriba, y el botón para emitir, abajo
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
-      done += 1;
+    } catch (err) {
+      if (isActiveCuit(cuitId)) setErrors([getErrorMessage(err, 'No se pudieron facturar las ventas. Volvé a intentarlo.')]);
     }
-    setProgress(null);
-    refreshCuit(cuitId).catch(console.error);
-    if (!mounted.current || !isActiveCuit(cuitId)) return;
-    const invoiced = done - failures.length;
-    setSelected([]);
-    if (invoiced) setMessage(invoiced === 1 ? 'Se emitió 1 factura.' : `Se emitieron ${invoiced} facturas.`);
-    setErrors(failures);
-    await loadSales();
+    setSending(false);
   };
 
   const openInvoiceForm = ({ invoiceData, missing = [], review, channel, accountId, orderId, number, paymentIds }: Sale) => {
@@ -198,7 +199,6 @@ const Sales = () => {
 
   const verify = async (sale: Sale) => {
     setErrors([]);
-    setMessage('');
     setVerifying(getSaleKey(sale));
     try {
       await verifyInvoice({ user, cuit: cuit.id, invoiceId: sale.invoice!._id! });
@@ -255,7 +255,7 @@ const Sales = () => {
             )}
           </header>
 
-          {message && <p className="sales-message" role="status">{message}</p>}
+          {batch && <InvoiceBatchStatus key={batch.id} batch={batch} onStop={stop} onDismiss={dismiss} />}
           {errors.length > 0 && (
             <div className="form-page-errors" role="alert">
               <ul>{Array.from(new Set(errors)).map((error) => <li key={error}>{error}</li>)}</ul>
@@ -352,12 +352,11 @@ const Sales = () => {
                 )}
               </section>
 
-              {(selectedSales.length > 0 || busy) && (
+              {selectedSales.length > 0 && (
                 <footer className="form-page-panel form-page-footer sales-footer">
                   <div aria-live="polite">
-                    <span>{progress ? `Facturando ${progress.done + 1} de ${progress.total}` : 'Total a facturar'}</span>
+                    <span>Total a facturar</span>
                     <strong>{formatCurrency(selectedTotal)}</strong>
-                    {progress && <p className="sales-hint">Si salís de esta pantalla, no se emiten las que faltan.</p>}
                   </div>
                   <Button className="form-page-submit" disabled={busy} onClick={() => confirmDialog.current?.showModal()}>
                     {busy ? 'Facturando…' : `Facturar seleccionadas (${selectedSales.length})`}

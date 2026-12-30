@@ -222,7 +222,18 @@
 }
 
 .home-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 12px;
   margin-top: 20px;
+}
+
+.home-search select {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: inherit;
+  color: #172033;
+  background: #fff;
 }
 
 .home .input {
@@ -423,6 +434,9 @@
   }
   .home {
     padding: 20px 12px 96px;
+  }
+  .home-search {
+    grid-template-columns: minmax(0, 1fr);
   }
   .home h1 {
     font-size: 22px;

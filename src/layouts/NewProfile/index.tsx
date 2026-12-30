@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import CuitForm from '../../components/CuitForm';
 import toast from '../../components/Toast';
 import { createCuit, getUserCuits } from '../../requests/cuitRequests';
-import { CuitAccountInput } from '../../store/CuitSlice';
+import { CuitAccount, CuitAccountInput } from '../../store/CuitSlice';
 import { useAppSelector } from '../../store/store';
 import { setUserCuitAccounts } from '../../store/UserSlice';
 import { getWhatsAppUrl } from '../../utils/whatsapp';
@@ -18,10 +18,13 @@ const NewProfile = () => {
 
   const createProfile = async (cuit: CuitAccountInput) => {
     await createCuit({ user, cuit });
-    const cuits = await getUserCuits({ user });
+    const cuits: CuitAccount[] = await getUserCuits({ user });
     dispatch(setUserCuitAccounts({ cuitAccounts: cuits }));
     navigate('/');
-    toast.success('El CUIT se agregó. Elegilo para ver cómo sigue la conexión con ARCA.');
+    // Con un solo CUIT, el inicio entra directo
+    toast.success(cuits.length === 1
+      ? 'El CUIT se agregó'
+      : 'El CUIT se agregó. Elegilo para ver cómo sigue la conexión con ARCA.');
   };
 
   return (

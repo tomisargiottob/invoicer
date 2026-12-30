@@ -7,12 +7,48 @@
   font-weight: 500;
 }
 
+.view-invoice-verification {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.view-invoice-verification > div:first-child {
+  flex: 1 1 320px;
+  line-height: 1.5;
+}
+
+.form-page .view-invoice-verification h2 {
+  margin-bottom: 4px;
+}
+
+.view-invoice-verification p {
+  color: #667085;
+}
+
+.view-invoice-verification .form-page-errors {
+  flex-basis: 100%;
+}
+
 .view-invoice-secondary {
   cursor: pointer;
 }
 
 .view-invoice-secondary:hover {
   background: #f4f7fa;
+}
+
+.view-invoice-annul {
+  padding: 12px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  color: #b42318;
+  cursor: pointer;
 }
 
 .view-invoice-summary {

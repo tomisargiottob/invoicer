@@ -5,18 +5,21 @@ import { useDispatch } from 'react-redux';
 import Button from '../../components/Button';
 import DateField from '../../components/DateField';
 import Input from '../../components/Input';
+import toast from '../../components/Toast';
 import ValidationException from '../../class/Invoice/Exceptions/ValidationException';
 import Invoice from '../../class/Invoice/Invoice';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import InvoiceTypes, { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import { CUIT_DOCUMENT_TYPE, DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE, FINAL_CONSUMER_RECIPIENT } from '../../class/Invoice/types/DocumentTypes';
-import { allowsFinalConsumer, getDefaultVatCondition, getVatConditions, isVatConditionAllowed } from '../../class/Invoice/types/VatConditions';
+import { allowsFinalConsumer, getDefaultVatCondition, getVatConditions, isVatConditionAllowed, vatConditionLabel } from '../../class/Invoice/types/VatConditions';
 import { useAppSelector } from '../../store/store';
 import { createInvoice, getInvoices, getNextInvoiceNumber } from '../../requests/invoiceRequests';
 import { setCuitBalances, setCuitInvoices } from '../../store/CuitSlice';
 import { getBalances } from '../../requests/balanceRequests';
 import ItemCreation from '../NewInvoice/ItemCreation';
-import { formatCurrency, getArgentineToday } from '../../utils/utils';
+import InvoiceItems, { getInvoiceTotal } from '../ViewInvoice/InvoiceItems';
+import { DataList, getDocumentLabel } from '../ViewInvoice';
+import { convertDateToDDMMAAAASeparated, formatCurrency, getArgentineToday } from '../../utils/utils';
 
 const documentTypes = [DNI_DOCUMENT_TYPE, CUIT_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE];
 
@@ -39,6 +42,7 @@ const EditExistInvoice = () => {
   }])
   const [errors, setErrors] = useState<Array<string> | null>(null);
   const [disabled, setDisabled] = useState(false);
+  const [isPartial, setIsPartial] = useState(false);
   const isFinalConsumer = destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE
   // Lo que se muestra es lo que se envía. Lo escrito a mano se conserva por si cambia de opción
   const recipient = isFinalConsumer ? FINAL_CONSUMER_RECIPIENT : { destinatary, destinataryDocument }
@@ -115,9 +119,12 @@ const EditExistInvoice = () => {
   const isRecipientLocked = isCreditNote || isFinalConsumer;
   // Las facturas viejas no tienen la condición frente al IVA: hay que poder elegirla
   const isVatConditionMissing = !isVatConditionAllowed(invoice?.destinataryVatCondition, invoice?.invoiceType);
+  const isVatConditionToChoose = isVatConditionMissing && !isFinalConsumer;
   // La factura original pudo emitirse con otro punto de venta
   const originalSalePoint = invoice?.issuer?.salePoint ?? cuit.salePoint;
   const documentName = isCreditNote ? 'nota de crédito' : 'factura';
+  // Anular es acreditar la factura entera: no hay nada que completar. Con una parte ya acreditada, hay que elegir el resto
+  const isAnnulment = isCredit && !isPartial && !invoice?.creditedAmount;
   const total = items.reduce((sum, item) => sum + item.unitValue * item.units, 0);
 
   const createNewInvoice = async () => {
@@ -129,7 +136,9 @@ const EditExistInvoice = () => {
         date: date,
         ...recipient,
         destinataryDocumentType,
-        destinataryAddress: '',
+        // La nota de crédito repite los datos de la factura
+        destinataryAddress: isCreditNote ? invoice?.destinataryAddress ?? '' : '',
+        ...(isCreditNote && { startDate: invoice?.startDate, endDate: invoice?.endDate }),
         destinataryVatCondition,
         items,
         status: StatusTypes.PENDING,
@@ -142,6 +151,7 @@ const EditExistInvoice = () => {
         version: 'v2'
       });
       await createInvoice({ user, cuit: cuit.id, invoice: newInvoice })
+      if (isAnnulment) toast.success(`Anulamos la ${invoiceTypeLabel(invoice!.invoiceType)} N° ${invoice!.number}`);
       navigate('/');
       const response = await getInvoices({ user, cuit: cuit.id })
       dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count}))
@@ -160,6 +170,23 @@ const EditExistInvoice = () => {
 
   if (!invoice) return null;
 
+  const vatConditionField = (
+    <label className="input-container" style={{ gridColumn: '1 / -1' }}>
+      <span className="input-label">Condición frente al IVA</span>
+      <select
+        className="input"
+        value={destinataryVatCondition || ''}
+        disabled={isFinalConsumer || (isCreditNote && !isVatConditionMissing)}
+        onChange={(event) => setDestinataryVatCondition(Number(event.target.value))}
+      >
+        <option value="" disabled>Elegí una condición</option>
+        {getVatConditions(invoiceType).map(({ code, label }) => (
+          <option key={code} value={code}>{label}</option>
+        ))}
+      </select>
+    </label>
+  );
+
   return (
     <main className="form-page">
       <div className="form-page-content">
@@ -172,10 +199,10 @@ const EditExistInvoice = () => {
         </button>
         <header className="form-page-header">
           <div>
-            <h1>Nueva {documentName}</h1>
+            <h1>{isAnnulment ? 'Anular factura' : `Nueva ${documentName}`}</h1>
             <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
             <p>
-              {isCredit ? 'Sobre la' : 'A partir de la'} {invoiceTypeLabel(invoice.invoiceType)} N°{' '}
+              {!isAnnulment && (isCredit ? 'Sobre la ' : 'A partir de la ')}{invoiceTypeLabel(invoice.invoiceType)} N°{' '}
               {String(invoice.number).padStart(8, '0')}
             </p>
           </div>
@@ -185,80 +212,112 @@ const EditExistInvoice = () => {
           </p>
         </header>
 
-        <section className="form-page-panel">
-          <h2>Comprobante</h2>
-          <div className="form-page-fields">
-            <Input label="Tipo" value={invoiceType ? invoiceTypeLabel(invoiceType) : ''} readOnly />
-            <DateField
-              label="Fecha"
-              value={date.toISOString().substring(0, 10)}
-              onChange={(value) => setDate(new Date(value))}
-            />
-          </div>
-        </section>
+        {isAnnulment ? (
+          <>
+            <section className="form-page-panel">
+              <h2>Ya completamos todo por vos</h2>
+              <p>
+                AFIP no permite borrar una factura aprobada. Para anularla se emite una nota de crédito por el mismo importe,
+                con fecha de hoy. Revisá los datos y confirmá: no se puede deshacer.
+              </p>
+            </section>
+            <section className="form-page-panel">
+              <h2>Nota de crédito</h2>
+              <DataList
+                data={[
+                  ['Tipo', invoiceType ? invoiceTypeLabel(invoiceType) : ''],
+                  ['Fecha', convertDateToDDMMAAAASeparated(date)],
+                  ['Destinatario', invoice.destinatary],
+                  ['Documento', getDocumentLabel(invoice)],
+                  ['Condición frente al IVA', isVatConditionToChoose ? undefined : vatConditionLabel(destinataryVatCondition)],
+                  ['Domicilio', invoice.destinataryAddress],
+                  ['Período facturado desde', invoice.startDate && convertDateToDDMMAAAASeparated(invoice.startDate)],
+                  ['Período facturado hasta', invoice.endDate && convertDateToDDMMAAAASeparated(invoice.endDate)],
+                ]}
+              />
+              {isVatConditionToChoose && (
+                <>
+                  <p className="form-page-hint">Solo falta un dato que esta factura no tenía. Elegí la condición de tu cliente:</p>
+                  {vatConditionField}
+                </>
+              )}
+            </section>
+            <section className="form-page-panel">
+              <h2>Ítems</h2>
+              <InvoiceItems invoice={invoice} />
+            </section>
+          </>
+        ) : (
+          <>
+            <section className="form-page-panel">
+              <h2>Comprobante</h2>
+              <div className="form-page-fields">
+                <Input label="Tipo" value={invoiceType ? invoiceTypeLabel(invoiceType) : ''} readOnly />
+                <DateField
+                  label="Fecha"
+                  value={date.toISOString().substring(0, 10)}
+                  onChange={(value) => setDate(new Date(value))}
+                />
+              </div>
+            </section>
 
-        <section className="form-page-panel">
-          <h2>Destinatario</h2>
-          <div className="form-page-fields">
-            <Input
-              label="Nombre o razón social"
-              containerStyle={{ gridColumn: '1 / -1' }}
-              onChange={(event) => setDestinatary(event.target.value)}
-              value={recipient.destinatary}
-              disabled={isRecipientLocked}
-            />
-            <label className="input-container">
-              <span className="input-label">Tipo de documento</span>
-              <select
-                className="input"
-                value={destinataryDocumentType}
-                disabled={isCreditNote}
-                onChange={(event) => {
-                  setDestinataryDocumentType(event.target.value);
-                  // Al pasar de DNI a CUIT no puede quedar "Consumidor Final" sin que lo elijan
-                  setDestinataryVatCondition(getDefaultVatCondition(event.target.value, invoiceType));
-                }}
-              >
-                <option value={DNI_DOCUMENT_TYPE}>DNI</option>
-                <option value={CUIT_DOCUMENT_TYPE}>CUIT</option>
-                {allowsFinalConsumer(invoiceType) && (
-                  <option value={FINAL_CONSUMER_DOCUMENT_TYPE}>Consumidor Final</option>
-                )}
-              </select>
-            </label>
-            <Input
-              label="Número de documento"
-              onChange={(event) => setDestinataryDocument(event.target.value)}
-              value={recipient.destinataryDocument}
-              disabled={isRecipientLocked}
-            />
-            <label className="input-container" style={{ gridColumn: '1 / -1' }}>
-              <span className="input-label">Condición frente al IVA</span>
-              <select
-                className="input"
-                value={destinataryVatCondition || ''}
-                disabled={isFinalConsumer || (isCreditNote && !isVatConditionMissing)}
-                onChange={(event) => setDestinataryVatCondition(Number(event.target.value))}
-              >
-                <option value="" disabled>Elegí una condición</option>
-                {getVatConditions(invoiceType).map(({ code, label }) => (
-                  <option key={code} value={code}>{label}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {isCreditNote && (
-            <p className="form-page-hint">
-              Es el mismo de la factura original y no se puede cambiar.
-              {isVatConditionMissing && !isFinalConsumer && ' Revisá la condición frente al IVA, que esa factura no tenía.'}
-            </p>
-          )}
-        </section>
+            <section className="form-page-panel">
+              <h2>Destinatario</h2>
+              <div className="form-page-fields">
+                <Input
+                  label="Nombre o razón social"
+                  containerStyle={{ gridColumn: '1 / -1' }}
+                  onChange={(event) => setDestinatary(event.target.value)}
+                  value={recipient.destinatary}
+                  disabled={isRecipientLocked}
+                />
+                <label className="input-container">
+                  <span className="input-label">Tipo de documento</span>
+                  <select
+                    className="input"
+                    value={destinataryDocumentType}
+                    disabled={isCreditNote}
+                    onChange={(event) => {
+                      setDestinataryDocumentType(event.target.value);
+                      // Al pasar de DNI a CUIT no puede quedar "Consumidor Final" sin que lo elijan
+                      setDestinataryVatCondition(getDefaultVatCondition(event.target.value, invoiceType));
+                    }}
+                  >
+                    <option value={DNI_DOCUMENT_TYPE}>DNI</option>
+                    <option value={CUIT_DOCUMENT_TYPE}>CUIT</option>
+                    {allowsFinalConsumer(invoiceType) && (
+                      <option value={FINAL_CONSUMER_DOCUMENT_TYPE}>Consumidor Final</option>
+                    )}
+                  </select>
+                </label>
+                <Input
+                  label="Número de documento"
+                  onChange={(event) => setDestinataryDocument(event.target.value)}
+                  value={recipient.destinataryDocument}
+                  disabled={isRecipientLocked}
+                />
+                {vatConditionField}
+              </div>
+              {isCreditNote && (
+                <p className="form-page-hint">
+                  Es el mismo de la factura original y no se puede cambiar.
+                  {isVatConditionToChoose && ' Revisá la condición frente al IVA, que esa factura no tenía.'}
+                </p>
+              )}
+            </section>
 
-        <section className="form-page-panel">
-          <h2>Ítems</h2>
-          <ItemCreation items={items} setItems={setItems} />
-        </section>
+            <section className="form-page-panel">
+              <h2>Ítems</h2>
+              <ItemCreation items={items} setItems={setItems} />
+              {isCredit && Boolean(invoice.creditedAmount) && (
+                <p className="form-page-hint">
+                  Ya acreditaste {formatCurrency(invoice.creditedAmount!)} de esta factura. Dejá en los ítems solo lo que falta
+                  anular: {formatCurrency(getInvoiceTotal(invoice) - invoice.creditedAmount!)}.
+                </p>
+              )}
+            </section>
+          </>
+        )}
 
         {errors && (
           <div className="form-page-errors" role="alert">
@@ -275,9 +334,26 @@ const EditExistInvoice = () => {
             <span>Total de la {documentName}</span>
             <strong>{formatCurrency(total)}</strong>
           </div>
-          <Button className="form-page-submit" onClick={createNewInvoice} disabled={disabled}>
-            {disabled ? 'Creando…' : `Crear ${documentName}`}
-          </Button>
+          {isAnnulment ? (
+            <div className="form-page-actions">
+              <button
+                type="button"
+                className="form-page-secondary view-invoice-secondary"
+                disabled={disabled}
+                onClick={() => setIsPartial(true)}
+              >
+                Anular solo una parte
+              </button>
+              {/* Sin número todavía no se puede emitir */}
+              <button type="button" className="form-page-dialog-confirm" disabled={disabled || !number} onClick={createNewInvoice}>
+                {disabled ? 'Anulando…' : 'Anular factura'}
+              </button>
+            </div>
+          ) : (
+            <Button className="form-page-submit" onClick={createNewInvoice} disabled={disabled}>
+              {disabled ? 'Creando…' : `Crear ${documentName}`}
+            </Button>
+          )}
         </footer>
       </div>
     </main>

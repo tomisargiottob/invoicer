@@ -43,6 +43,13 @@ const NavBarProfile = ({ id, onClose }: { id: string; onClose: () => void }) => 
       <button
         type="button"
         className="navbar-menu-item navbar-profile-instructions"
+        onClick={() => goTo('/overview')}
+      >
+        Visión global
+      </button>
+      <button
+        type="button"
+        className="navbar-menu-item navbar-profile-instructions"
         onClick={() => goTo('/instructions')}
       >
         Instrucciones

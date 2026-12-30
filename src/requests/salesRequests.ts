@@ -3,10 +3,8 @@ import Invoice from "../class/Invoice/Invoice";
 import { IInvoiceV2, SaleOrder } from "../class/Invoice/interface/IInvoice";
 import { SalesChannel } from "../class/Invoice/types/SalesChannels";
 import { User } from "../store/UserSlice";
-import { watchPaymentRequired } from "./paymentRequired";
 
 const api = createApi();
-watchPaymentRequired(api)
 
 export type SaleStatus = 'NOT_INVOICED' | 'INVOICED' | 'REJECTED' | 'PENDING' | 'OTHER_CUIT'
 
@@ -106,12 +104,4 @@ export async function getDrafts({ sales, ...request }: CuitRequest & { sales: Sa
     const keys = sales.map(({ channel, accountId, orderId }) => ({ channel, accountId, orderId }))
     const response = await api.post(`${getUrl(request)}/sales/drafts`, { sales: keys }, getConfig(request))
     return response.data.drafts
-}
-
-export async function invoiceSale({ sale, ...request }: CuitRequest & { sale: SaleKey }) {
-    await api.post(`${getUrl(request)}/sales/${sale.channel}/${sale.accountId}/${sale.orderId}/invoice`, {}, getConfig(request))
-}
-
-export async function verifyInvoice({ invoiceId, ...request }: CuitRequest & { invoiceId: string }) {
-    await api.post(`${getUrl(request)}/invoices/${invoiceId}/verification`, {}, getConfig(request))
 }

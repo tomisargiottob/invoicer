@@ -128,7 +128,7 @@ const Instructions = () => {
                 escribí 00003.
               </li>
               <li>Si sos responsable inscripto, elegí el porcentaje de IVA que usás habitualmente.</li>
-              <li>Presioná <strong>Agregar CUIT</strong> y elegilo en el inicio.</li>
+              <li>Presioná <strong>Agregar CUIT</strong>. Si tenés más de uno, elegilo en el inicio.</li>
               <li>
                 Presioná <strong>Avisar por WhatsApp</strong> y envianos la constancia F3283/E. Con ella comprobamos que
                 el CUIT es tuyo y aceptamos la delegación.
@@ -319,7 +319,8 @@ const Instructions = () => {
               <li>Subila, revisá el total y presioná <strong>Crear facturas</strong>.</li>
             </ol>
             <p>
-              En esa pantalla te explicamos qué va en cada columna. No cierres la página hasta que terminen de emitirse.
+              En esa pantalla te explicamos qué va en cada columna. Las facturas se emiten de a una, aunque cierres la página: el
+              avance y los errores se ven en el inicio.
             </p>
           </Item>
 

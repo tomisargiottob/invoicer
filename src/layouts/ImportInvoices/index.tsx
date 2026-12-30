@@ -5,18 +5,11 @@ import * as XLSX from 'xlsx';
 import { useEffect, useState } from 'react';
 import Button from '../../components/Button';
 import FileField from '../../components/FileField';
-import StatusTypes from '../../class/Invoice/types/StatusTypes';
-import ValidationException from '../../class/Invoice/Exceptions/ValidationException';
-import React from 'react'
 import { useAppSelector } from '../../store/store';
-import { createInvoice, getInvoices, getNextInvoiceNumber } from '../../requests/invoiceRequests';
-import { getBalances } from '../../requests/balanceRequests';
-import { useDispatch } from 'react-redux';
-import Invoice from '../../class/Invoice/Invoice';
-import { setCuitBalances, setCuitInvoices, updateInvoiceStatus } from '../../store/CuitSlice';
-import {v4 as uuid} from 'uuid'
-import { RegisterTypes, registerTypeInvoices } from '../../class/Profile/types/RegisterTypes';
-import { formatCurrency, getArgentineToday } from '../../utils/utils';
+import { createSpreadsheetBatch } from '../../requests/batchRequests';
+import { getErrorMessage } from '../../requests/userRequest';
+import { RegisterTypes } from '../../class/Profile/types/RegisterTypes';
+import { formatCurrency } from '../../utils/utils';
 import createSampleSpreadsheet from '../../demo/sampleSpreadsheet';
 import { demoProfile } from '../../demo/session';
 import parseInvoiceRows, { InvoiceRow, ParsedInvoice } from './parseInvoiceRows';
@@ -25,116 +18,34 @@ const MAX_VISIBLE_ERRORS = 10;
 
 const ImportInvoices = () => {
   const navigate = useNavigate();
-  const [number, setNumber] = useState<{[k:string]: number}>({});
-  const [numberError, setNumberError] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [parsedInvoices, setParsedInvoices] = useState<ParsedInvoice[]>([]);
   const [fileName, setFileName] = useState('');
   const [saveToCatalog, setSaveToCatalog] = useState(false);
-  const dispatch = useDispatch()
+  const [sending, setSending] = useState(false);
 
   const user = useAppSelector((state) => state.user)
   const cuit = useAppSelector((state) => state.cuit)
 
   useEffect(() => {
-
-    const searchInvoiceNumber = async () => {
-      if (
-        !cuit.tokenExpires ||
-        new Date(cuit?.tokenExpires) <= new Date()
-      ) {
-        navigate('/');
-        return;
-      }
-      const invoicesNumbers: {[k:string]: number} = {}
-      try {
-        for (const invoiceType of registerTypeInvoices[cuit.registerType]) {
-          const data = await getNextInvoiceNumber({user, cuit: cuit.id, invoiceType: invoiceType})
-          invoicesNumbers[invoiceType] = data.nextInvoiceNumber
-        }
-      } catch (err: any) {
-        setNumberError(err.response?.data?.message || 'No se pudo obtener el número de factura. Volvé al inicio y entrá de nuevo.')
-        return
-      }
-      setNumber(
-        invoicesNumbers
-      );
-    };
-
-    searchInvoiceNumber();
+    if (!cuit.tokenExpires || new Date(cuit.tokenExpires) <= new Date()) navigate('/');
   }, [cuit, navigate]);
 
-  const createOneInvoice = async (invoice: Invoice, errors: {[k:string]: number}) => {
-    try {
-      dispatch(updateInvoiceStatus({id: invoice._id!, status: StatusTypes.PROCESSING}))
-      if(errors[invoice.invoiceType]) {
-        invoice.number-=errors[invoice.invoiceType]
-      }
-      await createInvoice({user, cuit: cuit.id, invoice, saveToCatalog})
-      dispatch(updateInvoiceStatus({id: invoice._id!, status: StatusTypes.PROCESSED}))
-    } catch (err) {
-      if(!errors[invoice.invoiceType]) {
-        errors[invoice.invoiceType] = 0
-      }
-      errors[invoice.invoiceType] +=1
-      dispatch(updateInvoiceStatus({id: invoice._id!, status: StatusTypes.REJECTED}))
-    }
-  }
-
+  // Las emite el backend. El avance se ve en el inicio
   const createInvoices = async () => {
     if (!parsedInvoices.length) {
       // Si la planilla tenía errores, se siguen mostrando esos
       if (!errors.length) setErrors(['Subí la planilla con las facturas que querés crear.']);
       return;
     }
+    setErrors([]);
+    setSending(true);
     try {
-      setErrors([]);
-      const rows = parsedInvoices.map((invoice) => ({ ...invoice, date: invoice.date || getArgentineToday() }))
-      rows.sort((prev, next) => prev.date.getTime() - next.date.getTime())
-      const dataFormatted = rows.reduce((invoices: {[k:string]:Array<Invoice>}, row) => {
-        if(!invoices[row.invoiceType]) {
-          invoices[row.invoiceType] = []
-        }
-        invoices[row.invoiceType].push(new Invoice({
-          ...row,
-          _id: uuid(),
-          number: +number[row.invoiceType] + invoices[row.invoiceType].length,
-          status: StatusTypes.PENDING,
-          version: 'v2'
-        }));
-        return invoices
-      },{});
-      dispatch(setCuitInvoices({ invoices: [...Object.values(dataFormatted).flat().reverse(), ...cuit.invoices], totalInvoices: cuit.totalInvoices + Object.values(dataFormatted).flat().length }))
-
+      await createSpreadsheetBatch({ user, cuit: cuit.id, invoices: parsedInvoices, saveToCatalog });
       navigate('/');
-      const allInvoices = Object.values(dataFormatted).flat()
-      allInvoices.sort((prev, next) => {
-        const prevValue = (prev.date as Date).getTime()
-        const nextValue = (next.date as Date).getTime()
-        if(prevValue === nextValue) {
-          return 0
-        }
-        if(prevValue < nextValue) {
-          return -1
-        } else {
-          return 1
-        }
-      })
-      const errors = {};
-      for (const invoice of allInvoices) {
-        await createOneInvoice(invoice, errors)
-      }
-      const response = await getInvoices({ user, cuit: cuit.id })
-      dispatch(setCuitInvoices({ invoices: response.invoices, totalInvoices: response.count as number }))
-      const balances = await getBalances({user, cuit: cuit.id})
-      dispatch(setCuitBalances({balances}))
     } catch (error) {
-      if (error instanceof ValidationException) {
-        setErrors(Array.from(new Set(error.getDetailedErrors())));
-      } else {
-        console.error(error);
-        setErrors(['No se pudieron crear las facturas. Volvé a intentarlo.']);
-      }
+      setErrors([getErrorMessage(error, 'No se pudieron crear las facturas. Volvé a intentarlo.')]);
+      setSending(false);
     }
   };
 
@@ -165,8 +76,6 @@ const ImportInvoices = () => {
 
   const isResponsableInscripto = cuit.registerType === RegisterTypes.RESPONSABLE_INSCRIPTO;
   const templateUrl = `/plantilla_facturador_web${isResponsableInscripto ? '_responsable_inscripto' : ''}.xlsx`;
-  const numbersReady = registerTypeInvoices[cuit.registerType].every((invoiceType) => number[invoiceType]);
-  const visibleErrors = numberError ? [numberError, ...errors] : errors;
   const total = parsedInvoices
     .flatMap(({ items }) => items)
     .reduce((sum, item) => sum + item.units! * item.unitValue!, 0);
@@ -235,14 +144,14 @@ const ImportInvoices = () => {
           </p>
         </section>
 
-        {visibleErrors.length > 0 && (
+        {errors.length > 0 && (
           <div className="form-page-errors" role="alert">
             <ul>
-              {visibleErrors.slice(0, MAX_VISIBLE_ERRORS).map((errorItem) => (
+              {errors.slice(0, MAX_VISIBLE_ERRORS).map((errorItem) => (
                 <li key={errorItem}>{errorItem}</li>
               ))}
-              {visibleErrors.length > MAX_VISIBLE_ERRORS && (
-                <li>Hay más errores para corregir ({visibleErrors.length - MAX_VISIBLE_ERRORS}).</li>
+              {errors.length > MAX_VISIBLE_ERRORS && (
+                <li>Hay más errores para corregir ({errors.length - MAX_VISIBLE_ERRORS}).</li>
               )}
             </ul>
           </div>
@@ -256,11 +165,11 @@ const ImportInvoices = () => {
             </span>
             <strong>{formatCurrency(total)}</strong>
             <p className="import-invoices-note">
-              Se emiten en AFIP de a una. No cierres la página hasta que terminen.
+              Se emiten en AFIP de a una. Podés cerrar la página: las facturas se siguen emitiendo.
             </p>
           </div>
-          <Button className="form-page-submit" onClick={createInvoices} disabled={!numbersReady}>
-            {numbersReady || numberError ? 'Crear facturas' : 'Cargando…'}
+          <Button className="form-page-submit" onClick={createInvoices} disabled={sending}>
+            {sending ? 'Enviando…' : 'Crear facturas'}
           </Button>
         </footer>
       </div>

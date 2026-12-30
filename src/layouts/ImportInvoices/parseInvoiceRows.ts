@@ -30,6 +30,8 @@ export interface InvoiceRow {
 }
 
 export interface ParsedInvoice {
+  // La fila de la planilla
+  row: number;
   // Sin fecha se factura con la del día
   date?: Date;
   startDate?: Date;
@@ -153,6 +155,7 @@ const parseRow = (row: InvoiceRow, registerType: RegisterTypes, defaultVat: numb
   }
 
   return {
+    row: rowNumber,
     date,
     startDate,
     endDate,

@@ -1,0 +1,227 @@
+/* Seis columnas: necesita más ancho que los formularios */
+.form-page-content.overview-content {
+  max-width: 1280px;
+}
+
+.overview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  line-height: 1.5;
+}
+
+.overview-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.overview-cards dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: #667085;
+}
+
+.overview-cards dd {
+  margin: 4px 0 0;
+  color: #667085;
+}
+
+.overview-cards strong {
+  font-size: 32px;
+  color: #172033;
+}
+
+.overview-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.overview-table th,
+.overview-table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid #e4e9f0;
+  font-weight: 500;
+  text-align: left;
+  vertical-align: top;
+}
+
+.overview-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  color: #667085;
+}
+
+.overview-table thead th:nth-child(3),
+.overview-table thead th:nth-child(6),
+.overview-table .overview-amount {
+  text-align: right;
+}
+
+.overview-table .overview-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.overview-table .overview-group th {
+  padding-top: 24px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.overview-table tbody:last-child tr:last-child > * {
+  border-bottom: 0;
+}
+
+.overview-table .overview-not-applicable {
+  color: #667085;
+}
+
+.overview-table .overview-not-applicable:last-child {
+  text-align: right;
+}
+
+.overview-table tbody th[scope='row'] {
+  min-width: 180px;
+}
+
+.overview-cuit {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0d658b;
+  font-size: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.overview-cuit:hover {
+  color: #0a5270;
+  text-decoration: underline;
+}
+
+.overview-category {
+  display: block;
+  font-weight: 600;
+}
+
+.overview-detail {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #667085;
+}
+
+.overview-detail:first-child {
+  margin-top: 0;
+}
+
+.overview-problems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.overview-label {
+  display: inline-block;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.overview-label-warning,
+.overview-label-danger {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+button.overview-label {
+  border: 0;
+  cursor: pointer;
+}
+
+button.overview-label:hover {
+  text-decoration: underline;
+}
+
+.overview-label-warning {
+  color: #93370d;
+  background: #fef0c7;
+}
+
+.overview-label-danger {
+  color: #b42318;
+  background: #fee4e2;
+}
+
+.overview-notes {
+  margin: 16px 0 0;
+  padding: 16px 0 0 20px;
+  border-top: 1px solid #e4e9f0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #667085;
+}
+
+/* Las seis columnas ya no entran: cada CUIT pasa a ser un bloque con sus datos uno debajo del otro */
+@media (max-width: 1200px) {
+  .overview-table thead,
+  .overview-table .overview-not-applicable {
+    display: none;
+  }
+
+  .overview-table,
+  .overview-table tbody,
+  .overview-table tr,
+  .overview-table th {
+    display: block;
+  }
+
+  .overview-table tbody tr {
+    padding: 12px 0;
+    border-bottom: 1px solid #e4e9f0;
+  }
+
+  .overview-table tbody:last-child tr:last-child {
+    border-bottom: 0;
+  }
+
+  .overview-table tbody th,
+  .overview-table .overview-group th,
+  .overview-table td {
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+
+  .overview-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: right;
+  }
+
+  .overview-table td::before {
+    content: attr(data-label);
+    font-weight: 500;
+    text-align: left;
+    white-space: normal;
+    color: #667085;
+  }
+
+  .overview-problems {
+    justify-content: flex-end;
+  }
+
+  .overview-label {
+    white-space: normal;
+  }
+}

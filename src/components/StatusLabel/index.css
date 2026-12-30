@@ -6,6 +6,7 @@
   font-weight: 600;
 }
 
+.status-label.status-label-annulled,
 .status-label.status-label-PENDING{
   color: #344054;
   background-color: #eaecf0;

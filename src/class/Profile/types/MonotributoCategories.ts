@@ -21,5 +21,9 @@ export type MonotributoCategory = keyof typeof monotributoLimits
 
 export const monotributoCategories = Object.keys(monotributoLimits) as MonotributoCategory[]
 
+// La más baja que alcanza para ese importe. Sin resultado, no alcanza ninguna.
+// Es solo por lo facturado: ARCA también mira alquileres, energía y superficie
+export const getCategoryFor = (billed: number) => monotributoCategories.find((category) => billed <= monotributoLimits[category])
+
 // Quien la supera no tiene a qué categoría pasar: queda fuera del Monotributo
 export const LAST_MONOTRIBUTO_CATEGORY: MonotributoCategory = 'K'

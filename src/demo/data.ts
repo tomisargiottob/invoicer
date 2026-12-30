@@ -18,7 +18,7 @@ import type { DemoProfile } from './session';
 // Personas, empresas, documentos y CUIT inventados: los números no pueden ser de nadie
 
 export type DemoInvoice = Pick<Invoice, 'number' | 'invoiceType' | 'destinatary' | 'destinataryDocumentType'
-  | 'destinataryDocument' | 'destinataryAddress' | 'destinataryVatCondition' | 'items' | 'status' | 'cae' | 'saleOrder' | 'version'> & {
+  | 'destinataryDocument' | 'destinataryAddress' | 'destinataryVatCondition' | 'items' | 'status' | 'cae' | 'saleOrder' | 'version' | 'asociatedInvoice'> & {
     _id: string;
     date: string;
   };
@@ -204,10 +204,12 @@ interface CuitSample {
   history: number;
   invoices: InvoiceSample[];
   hasSales?: boolean;
+  /** La última factura quedó sin respuesta de ARCA */
+  hasPending?: boolean;
   design?: Partial<InvoiceDesign>;
 }
 
-const createCuit = ({ id, fullname, category, history, invoices: samples, hasSales, design = {} }: CuitSample): DemoCuit => {
+const createCuit = ({ id, fullname, category, history, invoices: samples, hasSales, hasPending, design = {} }: CuitSample): DemoCuit => {
   const cuitId = `demo-${id}`;
   const sales = hasSales ? createSales(category ? InvoiceTypes.C : InvoiceTypes.B) : [];
   const invoicedSales = sales.slice(sales.length - INVOICED_SALES).map((sale, index): Omit<DemoInvoice, 'number'> => ({
@@ -219,6 +221,7 @@ const createCuit = ({ id, fullname, category, history, invoices: samples, hasSal
     version: 'v2',
   }));
   const ownInvoices = createInvoices(cuitId, samples);
+  if (hasPending) Object.assign(ownInvoices[0], { status: StatusTypes.PENDING, cae: undefined });
   const invoices = numberInvoices([...invoicedSales, ...ownInvoices]);
   return {
     account: {
@@ -238,7 +241,7 @@ const createCuit = ({ id, fullname, category, history, invoices: samples, hasSal
     invoices,
     balances: [
       ...createHistory(category ? monotributoLimits[category] * history : history),
-      ...invoices.map((invoice) => ({ date: invoice.date, amount: getTotal(invoice) })),
+      ...invoices.filter(({ status }) => status === StatusTypes.PROCESSED).map((invoice) => ({ date: invoice.date, amount: getTotal(invoice) })),
     ],
     salesAccounts: hasSales ? storeAccounts : [],
     sales,
@@ -295,7 +298,7 @@ const samples: Record<DemoProfile, CuitSample[]> = {
       ],
     },
     {
-      id: 5, fullname: 'Instituto Ejemplo', category: 'E', history: 0.61,
+      id: 5, fullname: 'Instituto Ejemplo', category: 'E', history: 0.61, hasPending: true,
       invoices: [
         ['Alumno de ejemplo 1', 'Cuota mensual', 45000],
         ['Alumno de ejemplo 2', 'Cuota mensual', 45000],

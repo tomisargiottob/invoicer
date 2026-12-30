@@ -36,8 +36,9 @@ export interface CuitAccount extends CuitAccountInput {
     totalInvoices: number;
     invoicesPage: number;
     invoicesFilter: string;
+    // Vacío, las de cualquier estado
+    invoicesStatus: StatusTypes | '';
     currentInvoice?: string;
-    updated?: number,
     vat: number,
     staticVat: boolean,
 }
@@ -65,8 +66,8 @@ const initialState: CuitAccount = {
     totalInvoices: 0,
     invoicesPage: 1,
     invoicesFilter: '',
+    invoicesStatus: '',
     currentInvoice: undefined,
-    updated: Date.now(),
     staticVat: false,
     vat: 0,
 
@@ -91,22 +92,30 @@ export const CuitSlice = createSlice({
             state.delegated = action.payload.cuit.delegated
             state.delegationRequestedAt = action.payload.cuit.delegationRequestedAt
         },
-        // Sin página ni búsqueda, las facturas son la primera página completa
-        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string})>) => {
+        // Sin página, búsqueda ni estado, las facturas son la primera página completa
+        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string, status?: StatusTypes | ''})>) => {
             state.invoices = action.payload.invoices
             state.totalInvoices = action.payload.totalInvoices
             state.invoicesPage = action.payload.page ?? initialState.invoicesPage
             state.invoicesFilter = action.payload.filter ?? initialState.invoicesFilter
+            state.invoicesStatus = action.payload.status ?? initialState.invoicesStatus
+        },
+        // Descarta las facturas que ya no corresponden: hay que volver a pedirlas
+        setInvoicesStatus: (state, action: PayloadAction<({status: StatusTypes | '', filter: string})>) => {
+            state.invoices = initialState.invoices
+            state.totalInvoices = initialState.totalInvoices
+            state.invoicesPage = initialState.invoicesPage
+            state.invoicesFilter = action.payload.filter
+            state.invoicesStatus = action.payload.status
         },
         addPendingInvoices: (state,action: PayloadAction<({invoices: Invoice[]})>) => {
             state.invoices = state.invoices.concat(action.payload.invoices)
         },
-        updateInvoiceStatus: (state,action: PayloadAction<({id: string, status: StatusTypes})>) => {
-            const updatedInvoice = state.invoices.find((invoice) => invoice._id === action.payload.id)
-            if(updatedInvoice) {
-                updatedInvoice.status= action.payload.status
-            }
-            state.updated = Date.now()
+        // Lo que respondió AFIP sobre una factura pendiente
+        setInvoiceVerification: (state, action: PayloadAction<({id: string} & Pick<Invoice, 'status' | 'cae' | 'caeExpirationDate' | 'reason'>)>) => {
+            const {id, ...verification} = action.payload
+            const verifiedInvoice = state.invoices.find((invoice) => invoice._id === id)
+            if(verifiedInvoice) Object.assign(verifiedInvoice, verification)
         },
         setInvoiceDelivery: (state, action: PayloadAction<({id: string, mailTo: string, mailSentAt: string})>) => {
             const sentInvoice = state.invoices.find((invoice) => invoice._id === action.payload.id)
@@ -140,6 +149,7 @@ export const CuitSlice = createSlice({
             state.invoices = initialState.invoices
             state.invoicesPage = initialState.invoicesPage
             state.invoicesFilter = initialState.invoicesFilter
+            state.invoicesStatus = initialState.invoicesStatus
             state.token = initialState.token
             state.sign = initialState.sign
             state.tokenExpires = initialState.tokenExpires
@@ -158,4 +168,4 @@ export const CuitSlice = createSlice({
 })
 
 export default CuitSlice.reducer
-export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, unsetCuitAccount, setCuitBalances, addPendingInvoices, setInvoiceDelivery, updateInvoiceStatus, setCurrentInvoice  }= CuitSlice.actions
+export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, setInvoicesStatus, setInvoiceVerification, unsetCuitAccount, setCuitBalances, addPendingInvoices, setInvoiceDelivery, setCurrentInvoice  }= CuitSlice.actions

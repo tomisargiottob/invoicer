@@ -46,6 +46,11 @@ class Invoice {
   // Lo guarda el servidor
   public issuer?: InvoiceIssuer
 
+  // Los calcula el servidor. Lo acreditado con notas de crédito, y si con eso la factura quedó anulada
+  public creditedAmount?: number
+
+  public annulled?: boolean
+
   public saleOrder?: SaleOrder
 
   // Último correo al que se envió y cuándo

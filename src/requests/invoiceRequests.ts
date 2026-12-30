@@ -1,5 +1,6 @@
 import { createApi } from "./api";
 import Invoice from "../class/Invoice/Invoice";
+import StatusTypes from "../class/Invoice/types/StatusTypes";
 import { User } from "../store/UserSlice";
 import { watchPaymentRequired } from "./paymentRequired";
 
@@ -30,8 +31,14 @@ export async function sendInvoiceEmail({user, cuit, invoiceId, to}: {user:User, 
     return response.data
 }
 
-export async function getInvoices({user, cuit, skip, filter}: {user:User, cuit: string, skip?: number, filter?: string}) {
-    const response = await api.get(`/organizations/${user.organization}/cuits/${cuit}/invoices`, {headers: {Authorization: user.token}, params: {skip, filter}})
+// Le pregunta a AFIP si emitió una factura pendiente. Devuelve cómo quedó, con el CAE o el motivo del rechazo
+export async function verifyInvoice({user, cuit, invoiceId}: {user:User, cuit: string, invoiceId: string}) {
+    const response = await api.post<Pick<Invoice, 'status' | 'cae' | 'caeExpirationDate' | 'reason'>>(`/organizations/${user.organization}/cuits/${cuit}/invoices/${invoiceId}/verification`, {}, {headers: {Authorization: user.token}})
+    return response.data
+}
+
+export async function getInvoices({user, cuit, skip, filter, status}: {user:User, cuit: string, skip?: number, filter?: string, status?: StatusTypes | ''}) {
+    const response = await api.get(`/organizations/${user.organization}/cuits/${cuit}/invoices`, {headers: {Authorization: user.token}, params: {skip, filter, status: status || undefined}})
     return response.data
 }
 

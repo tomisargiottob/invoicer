@@ -100,6 +100,9 @@ const Navbar = ({
           )}
         </div>
         <div className="navbar-options">
+          <button type="button" className="navbar-instructions" onClick={() => navigate('/overview')}>
+            Visión global
+          </button>
           <button type="button" className="navbar-instructions" onClick={() => navigate('/instructions')}>
             Instrucciones
             <FontAwesomeIcon className="navbar-question-icon" icon={faCircleQuestion} />

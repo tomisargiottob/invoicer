@@ -31,7 +31,7 @@ const RemoveCuit = ({ cuit }: { cuit: CuitAccount }) => {
     }
     dialog.current?.close();
     dispatch(setUserCuitAccounts({ cuitAccounts: user.cuitAccounts.filter(({ id }) => id !== cuit.id) }));
-    // Sin CUIT activo, el inicio vuelve a la selección de CUIT
+    // Sin CUIT activo, el inicio vuelve a la selección de CUIT o, si queda uno solo, entra a ese
     dispatch(unsetCuitAccount());
     toast.success('El CUIT se eliminó');
   };
