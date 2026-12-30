@@ -6,9 +6,9 @@ const api = createApi();
 export interface Customer {
     id: string
     name: string
-    // DNI o CUIT. Ver class/Invoice/types/DocumentTypes.ts
+    // DNI, CUIT o, si no tiene documento, consumidor final. Ver class/Invoice/types/DocumentTypes.ts
     documentType: string
-    // Solo números
+    // Solo números. Vacío si no tiene: solo puede pasar con un consumidor final
     document: string
     vatCondition: number
     // Vacío si no tiene

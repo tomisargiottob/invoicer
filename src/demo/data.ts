@@ -80,12 +80,13 @@ const createInvoices = (cuitId: string, samples: InvoiceSample[]): Omit<DemoInvo
 
 type DemoCatalog = Pick<DemoCuit, 'customers' | 'products'>;
 
-export const isSameCustomer = (customer: Omit<Customer, 'id'>, other: Omit<Customer, 'id'>) => customer.document === other.document;
+export const isSameCustomer = (customer: Omit<Customer, 'id'>, other: Omit<Customer, 'id'>) =>
+  customer.document !== '' && customer.document === other.document;
 export const isSameProduct = (product: Omit<Product, 'id'>, other: Omit<Product, 'id'>) =>
   normalizeText(product.name) === normalizeText(other.name);
 
-// Agrega lo que falta, igual que el backend: lo que ya está no cambia
-export const saveToCatalog = ({ customers, products }: DemoCatalog, invoice: DemoInvoice | Omit<DemoInvoice, 'number'>, mailTo = '') => {
+// Agrega lo que falta y completa el cliente elegido, igual que el backend: lo que ya está no cambia
+export const saveToCatalog = ({ customers, products }: DemoCatalog, invoice: DemoInvoice | Omit<DemoInvoice, 'number'>, mailTo = '', customerId?: string) => {
   const customer = {
     id: uuid(),
     name: invoice.destinatary,
@@ -95,7 +96,15 @@ export const saveToCatalog = ({ customers, products }: DemoCatalog, invoice: Dem
     email: mailTo,
   };
   const isIdentified = customer.documentType !== FINAL_CONSUMER_DOCUMENT_TYPE;
-  if (isIdentified && !customers.some((item) => isSameCustomer(item, customer))) customers.push(customer);
+  const isSaved = customers.some((item) => isSameCustomer(item, customer));
+  const chosen = customers.find(({ id }) => id === customerId);
+  if (chosen && !chosen.document && isIdentified && !isSaved) {
+    const { documentType, document, vatCondition } = customer;
+    Object.assign(chosen, { documentType, document, vatCondition });
+  } else if (isIdentified && !isSaved) {
+    customers.push(customer);
+  }
+  if (chosen && !chosen.email && chosen.document === (isIdentified ? customer.document : '')) chosen.email = mailTo;
   invoice.items.forEach(({ description, unitValue, iva }) => {
     const product = { id: uuid(), name: description!, unitValue: Number(unitValue), iva: String(iva) };
     if (!products.some((item) => isSameProduct(item, product))) products.push(product);

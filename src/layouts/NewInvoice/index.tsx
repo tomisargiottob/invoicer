@@ -38,6 +38,10 @@ const NewInvoice = () => {
   const [destinataryDocumentType, setDestinataryDocumentType] = useState(draft ? draft.destinataryDocumentType || '' : FINAL_CONSUMER_DOCUMENT_TYPE);
   const [destinataryDocument, setDestinataryDocument] = useState(draft?.destinataryDocument || '');
   const [destinataryVatCondition, setDestinataryVatCondition] = useState<number | undefined>(draft?.destinataryVatCondition);
+  // El cliente que se eligió de la lista
+  const [customerId, setCustomerId] = useState<string>();
+  // Nombre del cliente guardado que no tiene documento
+  const [unidentifiedName, setUnidentifiedName] = useState('');
   const [mailTo, setMailTo] = useState('');
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -48,7 +52,9 @@ const NewInvoice = () => {
   const cuit = useAppSelector((state) => state.cuit)
   const isFinalConsumer = destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE
   // Lo que se muestra es lo que se envía. Lo escrito a mano se conserva por si cambia de opción
-  const recipient = isFinalConsumer ? FINAL_CONSUMER_RECIPIENT : { destinatary, destinataryDocument }
+  const recipient = isFinalConsumer
+    ? { ...FINAL_CONSUMER_RECIPIENT, destinatary: unidentifiedName || FINAL_CONSUMER_RECIPIENT.destinatary }
+    : { destinatary, destinataryDocument }
 
   // Copia los ítems: ItemCreation los modifica
   const [items, setItems] = useState<any[]>(draft?.items.map((item, id) => ({ ...item, id })) || [{
@@ -106,8 +112,11 @@ const NewInvoice = () => {
 
   const changeDestinatary = (name: string) => {
     setDestinatary(name)
+    setUnidentifiedName('')
+    // Con otro nombre es otro cliente
+    setCustomerId(undefined)
     // Escribir un nombre es identificar al cliente: falta su documento
-    if (isFinalConsumer) {
+    if (isFinalConsumer && name) {
       setDestinataryDocumentType('')
       setDestinataryDocument('')
       setDestinataryVatCondition(undefined)
@@ -116,8 +125,12 @@ const NewInvoice = () => {
 
   const selectCustomer = (id: string) => {
     const customer = customers.find((item) => item.id === id)!
+    setCustomerId(id)
     setDestinatary(customer.name)
-    setDestinataryDocumentType(customer.documentType)
+    setUnidentifiedName(customer.document ? '' : customer.name)
+    // La factura A no admite clientes sin documento: hay que completarlo
+    const isDocumentMissing = !customer.document && invoiceType && !allowsFinalConsumer(invoiceType)
+    setDestinataryDocumentType(isDocumentMissing ? '' : customer.documentType)
     setDestinataryDocument(customer.document)
     // Sin tipo de factura se conserva: se revisa al elegirlo
     setDestinataryVatCondition(!invoiceType || isVatConditionAllowed(customer.vatCondition, invoiceType)
@@ -160,7 +173,7 @@ const NewInvoice = () => {
         version: 'v2'
       });
 
-      const { mailError } = await createInvoice({user, cuit: cuit.id, invoice, saveToCatalog})
+      const { mailError } = await createInvoice({user, cuit: cuit.id, invoice, saveToCatalog, customerId})
       setDisabled(false)
       navigate(returnPath);
       if (mailError) {
@@ -242,11 +255,11 @@ const NewInvoice = () => {
               placeholder={isFinalConsumer
                 ? `${FINAL_CONSUMER_RECIPIENT.destinatary} (${customers.length ? 'o elegí un cliente' : 'o escribí un nombre'})`
                 : customers.length ? 'Elegí un cliente o escribí uno nuevo' : undefined}
-              options={customers.map(({ id, name, document }) => ({ id, label: name, detail: document }))}
+              options={customers.map(({ id, name, document }) => ({ id, label: name, detail: document || 'Sin documento' }))}
               onChange={changeDestinatary}
               onSelect={selectCustomer}
               // Vacío y habilitado: así se puede elegir un cliente sin cambiar antes el tipo de documento
-              value={isFinalConsumer ? '' : destinatary}
+              value={isFinalConsumer ? unidentifiedName : destinatary}
             />
             <label className="input-container">
               <span className="input-label">Tipo de documento</span>

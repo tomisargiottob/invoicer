@@ -112,9 +112,9 @@ const routes: Route[] = [
     const skip = Number(query.skip) || 0;
     return { invoices: found.slice(skip, skip + PAGE_SIZE), count: found.length };
   }],
-  ['post', /^\/invoices$/, ({ cuit, body: { invoiceData, saveToCatalog: isCatalogSaved } }) => {
+  ['post', /^\/invoices$/, ({ cuit, body: { invoiceData, saveToCatalog: isCatalogSaved, customerId } }) => {
     addInvoice(cuit, invoiceData);
-    if (isCatalogSaved) saveToCatalog(cuit, invoiceData, invoiceData.mailTo);
+    if (isCatalogSaved) saveToCatalog(cuit, invoiceData, invoiceData.mailTo, customerId);
     return {
       message: 'Factura creada con éxito',
       mailError: invoiceData.mailTo ? 'La factura se agregó, pero en la cuenta de ejemplo no se envían correos.' : undefined,

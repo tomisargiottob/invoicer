@@ -11,11 +11,12 @@ export async function getNextInvoiceNumber({user, cuit, invoiceType}: {user:User
     return response.data
 }
 
-// Con saveToCatalog, si AFIP la aprueba se guardan el cliente y los productos que todavía no estaban
-export async function createInvoice({user, cuit, invoice, saveToCatalog}: {user:User, cuit: string, invoice: Invoice, saveToCatalog?: boolean}) {
+// Con saveToCatalog, si AFIP la aprueba se guardan el cliente y los productos que todavía no estaban.
+// customerId es el cliente que se eligió de la lista: se le completan los datos que le faltaban
+export async function createInvoice({user, cuit, invoice, saveToCatalog, customerId}: {user:User, cuit: string, invoice: Invoice, saveToCatalog?: boolean, customerId?: string}) {
     const invoiceCopy = {...invoice}
     delete invoiceCopy._id
-    const response = await api.post<{message: string, mailError?: string}>(`/organizations/${user.organization}/cuits/${cuit}/invoices`,{invoiceData:invoiceCopy, saveToCatalog}, {headers: {Authorization: user.token}})
+    const response = await api.post<{message: string, mailError?: string}>(`/organizations/${user.organization}/cuits/${cuit}/invoices`,{invoiceData:invoiceCopy, saveToCatalog, customerId}, {headers: {Authorization: user.token}})
     return response.data
 }
 
