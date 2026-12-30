@@ -7,6 +7,7 @@ import { Product } from "../../requests/catalogRequests"
 import { faTrash } from "@fortawesome/free-solid-svg-icons"
 import { Dispatch, SetStateAction, useEffect } from "react"
 import { useAppSelector } from "../../store/store"
+import { normalizeText } from "../../utils/text"
 import { formatCurrency } from "../../utils/utils"
 import "./ItemCreation.css"
 
@@ -15,7 +16,7 @@ interface ItemCreationProps {
   setItems: Dispatch<SetStateAction<any>>
   // Para elegir de una lista. Sin ella, la descripción solo se escribe
   products?: Product[]
-  // El ítem recuerda el producto elegido, para usar su precio en cada fecha. Ver layouts/RecurringInvoices
+  // Se puede elegir si el precio del ítem es fijo o sigue al del producto. Ver layouts/RecurringInvoices
   tracksProducts?: boolean
 }
 
@@ -65,6 +66,14 @@ const ItemCreation = ({items, setItems, products, tracksProducts}: ItemCreationP
           : item))
       }
 
+      const handleFixPrice = (id: number) => {
+        setItems(items.map((item, idx) => idx === id ? { ...item, product: undefined } : item))
+      }
+
+      // Con el precio fijo no se guarda cuál es el producto, pero no hay dos con el mismo nombre
+      const findProduct = ({product, description}: InvoiceItem) => products?.find(({id, name}) =>
+        product ? id === product : normalizeText(name) === normalizeText(description || ''))
+
     const formatAmount = (value: number) => `$ ${(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`
 
     return (
@@ -74,6 +83,7 @@ const ItemCreation = ({items, setItems, products, tracksProducts}: ItemCreationP
           const iva = String(item.iva ?? 0)
           // El precio unitario incluye IVA, igual que en el cálculo que el servidor envía a AFIP
           const ivaAmount = total * Number(iva) / (100 + Number(iva))
+          const product = tracksProducts ? findProduct(item) : undefined
           return (<div className="invoice-items-row" key={idx}>
             {products ? (
               <Autocomplete
@@ -138,12 +148,25 @@ const ItemCreation = ({items, setItems, products, tracksProducts}: ItemCreationP
             <button type="button" className="invoice-items-remove" aria-label={`Eliminar ítem ${idx + 1}`} onClick={()=>handleRemoveItem(idx)}>
               <FontAwesomeIcon icon={faTrash}/>
             </button>
-            {tracksProducts && Boolean(item.unitValue) && (
-              <p className="invoice-items-price">
-                {item.product
-                  ? 'Sigue el precio de Productos: si lo cambiás ahí, las próximas facturas salen con el nuevo.'
-                  : 'Precio fijo. Para que siga el de Productos, elegí el producto de la lista.'}
-              </p>
+            {product && (
+              <label className="invoice-items-price invoice-items-tracking">
+                <input
+                  type="checkbox"
+                  checked={Boolean(item.product)}
+                  onChange={(e) => e.target.checked ? handleSelectProduct(idx, product.id) : handleFixPrice(idx)}
+                />
+                <span>
+                  <strong>Actualizar el precio cuando cambie en Productos</strong>
+                  <span>
+                    {item.product
+                      ? 'Cada factura sale con el precio y el IVA que tenga el producto ese día.'
+                      : `Precio fijo: no cambia aunque cambie el producto, que hoy está a ${formatCurrency(product.unitValue)}.`}
+                  </span>
+                </span>
+              </label>
+            )}
+            {tracksProducts && !product && Boolean(item.unitValue) && (
+              <p className="invoice-items-price">Precio fijo. Para que se actualice, elegí un producto de la lista.</p>
             )}
           </div>)
         })}

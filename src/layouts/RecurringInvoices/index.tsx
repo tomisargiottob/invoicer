@@ -3,7 +3,7 @@ import '../../components/CatalogPage/index.css';
 import './index.css';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { InvoiceItem } from '../../class/Invoice/interface/IInvoice';
 import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
@@ -41,6 +41,12 @@ type Action =
   | { type: 'discard'; run: RecurringInvoiceRun }
   | { type: 'remove'; recurring: RecurringInvoice };
 
+// Lo que se eligió al editar una factura para aprobar. Se confirma acá. Ver RecurringForm.tsx
+export interface RequestedAction {
+  type: 'approve' | 'discard';
+  runId: string;
+}
+
 const countInvoices = (count: number) => (count === 1 ? '1 factura' : `${count} facturas`);
 
 const getDialog = (action: Action) => {
@@ -69,6 +75,7 @@ const getDialog = (action: Action) => {
 const RecurringInvoices = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { requested }: { requested?: RequestedAction } = useLocation().state || {};
   const user = useAppSelector((state) => state.user);
   const cuit = useAppSelector((state) => state.cuit);
   const { batch, track, stop, dismiss } = useInvoiceBatch();
@@ -114,6 +121,11 @@ const RecurringInvoices = () => {
     return () => clearInterval(timer);
   }, [isIssuing, cuit.id]);
 
+  // Al terminar una carga cambia lo que falta aprobar
+  useEffect(() => {
+    if (batch && !batch.active) load();
+  }, [batch?.id, batch?.active]);
+
   const toApprove = runs.filter(({ status }) => status === 'TO_APPROVE');
   const inProgress = runs.filter(({ status }) => status !== 'TO_APPROVE');
   // Las que se eligieron y siguen pendientes
@@ -125,14 +137,23 @@ const RecurringInvoices = () => {
     dialog.current?.showModal();
   };
 
+  useEffect(() => {
+    const run = requested && toApprove.find(({ id }) => id === requested.runId);
+    if (!run) return;
+    openDialog(requested.type === 'approve' ? { type: 'approve', runs: [run] } : { type: 'discard', run });
+    // Para no volver a preguntarlo al usar "Atrás"
+    navigate('.', { replace: true, state: null });
+  }, [requested, runs]);
+
   const onConfirm = async () => {
     if (!action) return;
     setError('');
     setBusy(true);
     try {
       if (action.type === 'approve') {
-        track(await approveRecurringRuns({ ...request, ids: action.runs.map(({ id }) => id) }));
-        setSelected([]);
+        const ids = action.runs.map(({ id }) => id);
+        track(await approveRecurringRuns({ ...request, ids }));
+        setSelected((current) => current.filter((id) => !ids.includes(id)));
       }
       if (action.type === 'discard') await discardRecurringRun({ ...request, id: action.run.id });
       if (action.type === 'remove') await removeRecurringInvoice({ ...request, id: action.recurring.id });
@@ -224,15 +245,26 @@ const RecurringInvoices = () => {
               <ul className="catalog-list">
                 {toApprove.map((run) => (
                   <li key={run.id} className="catalog-item">
-                    <label className="recurring-run">
-                      <input
-                        type="checkbox"
-                        checked={selected.includes(run.id)}
-                        onChange={({ target }) => setSelected((current) => (target.checked ? [...current, run.id] : current.filter((id) => id !== run.id)))}
-                      />
-                      {renderRun(run)}
-                    </label>
+                    {toApprove.length > 1 ? (
+                      <label className="recurring-run">
+                        <input
+                          type="checkbox"
+                          checked={selected.includes(run.id)}
+                          onChange={({ target }) => setSelected((current) => (target.checked ? [...current, run.id] : current.filter((id) => id !== run.id)))}
+                        />
+                        {renderRun(run)}
+                      </label>
+                    ) : renderRun(run)}
                     <strong className="recurring-amount">{formatCurrency(getTotal(run.items))}</strong>
+                    <button
+                      type="button"
+                      className="catalog-action"
+                      aria-label={`Aprobar la factura de ${run.customerName}`}
+                      disabled={Boolean(batch?.active)}
+                      onClick={() => openDialog({ type: 'approve', runs: [run] })}
+                    >
+                      Aprobar
+                    </button>
                     <button
                       type="button"
                       className="catalog-action"
@@ -252,20 +284,22 @@ const RecurringInvoices = () => {
                   </li>
                 ))}
               </ul>
-              <div className="recurring-approval">
-                <span role="status">
-                  {chosen.length
-                    ? `${chosen.length === 1 ? '1 elegida' : `${chosen.length} elegidas`} · ${formatCurrency(chosen.reduce((total, { items }) => total + getTotal(items), 0))}`
-                    : 'Elegí las que quieras emitir'}
-                </span>
-                <Button
-                  className="form-page-submit"
-                  disabled={!chosen.length || Boolean(batch?.active)}
-                  onClick={() => openDialog({ type: 'approve', runs: chosen })}
-                >
-                  Aprobar
-                </Button>
-              </div>
+              {toApprove.length > 1 && (
+                <div className="recurring-approval">
+                  <span role="status">
+                    {chosen.length
+                      ? `${chosen.length === 1 ? '1 elegida' : `${chosen.length} elegidas`} · ${formatCurrency(chosen.reduce((total, { items }) => total + getTotal(items), 0))}`
+                      : 'También podés elegir varias y aprobarlas juntas'}
+                  </span>
+                  <Button
+                    className="form-page-submit"
+                    disabled={!chosen.length || Boolean(batch?.active)}
+                    onClick={() => openDialog({ type: 'approve', runs: chosen })}
+                  >
+                    Aprobar elegidas
+                  </Button>
+                </div>
+              )}
             </section>
           )}
 

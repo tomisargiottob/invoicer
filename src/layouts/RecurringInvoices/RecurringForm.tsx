@@ -17,6 +17,7 @@ import { getErrorMessage } from '../../requests/userRequest';
 import { useAppSelector } from '../../store/store';
 import { convertDateToDDMMAAAASeparated, formatCurrency, getArgentineToday } from '../../utils/utils';
 import ItemCreation from '../NewInvoice/ItemCreation';
+import type { RequestedAction } from '.';
 import { getFirstDate, getNextDate, MAX_INTERVAL, Schedule, weekdays } from './schedule';
 
 const LIST_PATH = '/recurringInvoices';
@@ -123,8 +124,13 @@ const RecurringForm = () => {
     return found;
   };
 
-  const onSave = async (event: FormEvent) => {
-    event.preventDefault();
+  // La lista pide la confirmación
+  const requestAction = (type: RequestedAction['type']) => {
+    const requested: RequestedAction = { type, runId: run!.id };
+    navigate(LIST_PATH, { state: { requested } });
+  };
+
+  const save = async ({ approve = false } = {}) => {
     const found = validate();
     setErrors(found);
     if (found.length) return;
@@ -143,12 +149,21 @@ const RecurringForm = () => {
       };
       if (run) await updateRecurringRun({ ...request, id: run.id, data });
       else await saveRecurringInvoice({ ...request, id: recurring?.id, data: { ...data, schedule, automatic, startDate } });
+      if (approve) {
+        requestAction('approve');
+        return;
+      }
       navigate(LIST_PATH);
       toast.success(run ? 'La factura se guardó' : 'La factura recurrente se guardó');
     } catch (err) {
       setErrors([getErrorMessage(err, 'No se pudo guardar. Volvé a intentarlo.')]);
       setSaving(false);
     }
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    save();
   };
 
   const getTitle = () => {
@@ -158,7 +173,7 @@ const RecurringForm = () => {
 
   return (
     <main className="form-page recurring">
-      <form className="form-page-content" onSubmit={onSave} noValidate>
+      <form className="form-page-content" onSubmit={onSubmit} noValidate>
         <button type="button" className="form-page-back" onClick={() => navigate(LIST_PATH)}>
           ← Volver a facturas recurrentes
         </button>
@@ -352,9 +367,21 @@ const RecurringForm = () => {
                 <span>Total de {run ? 'la factura' : 'cada factura, con los precios de hoy'}</span>
                 <strong>{formatCurrency(total)}</strong>
               </div>
-              <button type="submit" className="button form-page-submit" disabled={saving}>
-                {saving ? 'Guardando…' : 'Guardar'}
-              </button>
+              {run ? (
+                <div className="form-page-actions">
+                  <button type="button" className="form-page-secondary recurring-discard" disabled={saving} onClick={() => requestAction('discard')}>
+                    Descartar
+                  </button>
+                  <button type="submit" className="form-page-secondary" disabled={saving}>Guardar</button>
+                  <button type="button" className="button form-page-submit" disabled={saving} onClick={() => save({ approve: true })}>
+                    Guardar y aprobar
+                  </button>
+                </div>
+              ) : (
+                <button type="submit" className="button form-page-submit" disabled={saving}>
+                  {saving ? 'Guardando…' : 'Guardar'}
+                </button>
+              )}
             </footer>
           </>
         )}

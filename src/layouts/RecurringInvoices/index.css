@@ -8,6 +8,16 @@
   cursor: not-allowed;
 }
 
+.recurring .form-page-secondary.recurring-discard:not(:disabled) {
+  border-color: #b42318;
+  color: #b42318;
+}
+
+.recurring .catalog-action:disabled {
+  color: #98a2b3;
+  cursor: not-allowed;
+}
+
 .recurring .recurring-hint {
   font-size: 14px;
   color: #667085;
