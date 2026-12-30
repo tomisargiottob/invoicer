@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   faAddressCard,
   faEye,
+  faPencil,
 } from '@fortawesome/free-solid-svg-icons';
 import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import Input from '../../components/Input';
@@ -247,7 +248,19 @@ const Home = () => {
         <main className="home">
           <header className="home-header">
             <div>
-              <h1>{selectedProfile.fullname}</h1>
+              <div className="home-title">
+                <h1>{selectedProfile.fullname}</h1>
+                <button
+                  type="button"
+                  className="home-edit"
+                  aria-label="Editar datos del CUIT"
+                  title="Editar datos"
+                  disabled={!cuit.id}
+                  onClick={() => navigate('/editProfile')}
+                >
+                  <FontAwesomeIcon icon={faPencil} />
+                </button>
+              </div>
               <p>CUIT {selectedProfile.cuit}</p>
             </div>
             <div className="home-actions home-header-actions">
@@ -267,9 +280,6 @@ const Home = () => {
               </Button>
               <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/products')}>
                 Productos
-              </Button>
-              <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/editProfile')}>
-                Editar datos
               </Button>
             </div>
           </header>

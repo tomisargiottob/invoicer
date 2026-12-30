@@ -303,7 +303,7 @@ const Instructions = () => {
 
           <Item title="¿Cómo cambio el punto de venta o la dirección de un CUIT?">
             <ol>
-              <li>En el inicio, elegí tu CUIT y presioná <strong>Editar datos</strong>.</li>
+              <li>En el inicio, elegí tu CUIT y presioná el lápiz al lado del nombre (<strong>Editar datos</strong>).</li>
               <li>Cambiá lo que necesites y presioná <strong>Guardar cambios</strong>.</li>
             </ol>
             <p>

@@ -51,6 +51,38 @@
   font-size: 20px;
 }
 
+.home-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.home-title h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-edit {
+  flex-shrink: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 16px;
+  line-height: 1;
+  color: #0d658b;
+  cursor: pointer;
+}
+
+.home-edit:hover:enabled {
+  background: #e4e9f0;
+}
+
+.home-edit:disabled {
+  color: #98a2b3;
+  cursor: default;
+}
+
 .home-header p,
 .home-balance-label {
   color: #667085;
