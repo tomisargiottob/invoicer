@@ -28,9 +28,29 @@ p.monotributo-limit {
   outline-offset: 2px;
 }
 
+.monotributo-limit-summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* El margen negativo agranda el área clickeable sin agrandar el renglón */
 .monotributo-limit .monotributo-limit-settings {
-  display: inline-block;
-  margin-top: 8px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px 0;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.monotributo-limit .monotributo-limit-settings:hover {
+  color: #0a5270;
+  background: #f4f7fa;
 }
 
 .monotributo-limit .monotributo-limit-alert {

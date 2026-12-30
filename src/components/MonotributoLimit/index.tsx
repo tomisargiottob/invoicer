@@ -1,4 +1,6 @@
 import './index.css';
+import { faBell } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Link } from 'react-router-dom';
 import { LAST_MONOTRIBUTO_CATEGORY, MONOTRIBUTO_LIMITS_SINCE, monotributoLimits } from '../../class/Profile/types/MonotributoCategories';
 import { RegisterTypes } from '../../class/Profile/types/RegisterTypes';
@@ -42,7 +44,17 @@ const MonotributoLimit = ({ amount }: { amount: number }) => {
         <div className={isOver ? 'monotributo-limit-over' : ''} style={{ width: `${percent}%` }} />
       </div>
       <div className="monotributo-limit-detail">
-        <p className="monotributo-limit-amount">{summary} (categoría {category})</p>
+        <div className="monotributo-limit-summary">
+          <p className="monotributo-limit-amount">{summary} (categoría {category})</p>
+          <Link
+            className="monotributo-limit-settings"
+            to="/monotributoAlerts"
+            aria-label="Configurar alertas"
+            title="Configurar alertas"
+          >
+            <FontAwesomeIcon icon={faBell} />
+          </Link>
+        </div>
         <p>Topes de ARCA vigentes desde el {MONOTRIBUTO_LIMITS_SINCE}</p>
       </div>
       {isOver && (
@@ -57,7 +69,6 @@ const MonotributoLimit = ({ amount }: { amount: number }) => {
           Ya facturaste el {Math.floor(reachedPercent)}% del tope de tu categoría.
         </p>
       )}
-      <Link className="monotributo-limit-settings" to="/monotributoAlerts">Configurar alertas</Link>
     </div>
   );
 };
