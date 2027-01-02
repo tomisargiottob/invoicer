@@ -36,7 +36,6 @@
     "react-router-dom": "^6.9.0",
     "react-scripts": "^5.0.1",
     "react-whatsapp": "^0.3.0",
-    "react-whatsapp-widget": "^2.2.0",
     "redux": "^4.2.1",
     "styled-components": "^6.0.0-rc.1",
     "toastify-js": "^1.12.0",

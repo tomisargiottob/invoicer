@@ -48,7 +48,7 @@ const Overview = () => {
       dispatch(unsetCuitAccount());
       dispatch(setActiveCuitAccount({ cuit }));
     }
-    if (invoicesStatus) dispatch(setInvoicesFilters({ status: invoicesStatus, origin: '', filter: '' }));
+    if (invoicesStatus) dispatch(setInvoicesFilters({ status: invoicesStatus }));
     navigate(path);
     // En una lista larga, el inicio se abriría por la mitad
     window.scrollTo(0, 0);

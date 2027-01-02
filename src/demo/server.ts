@@ -157,9 +157,13 @@ const getOverview = () => cuits.map((cuit) => ({
   delegationPending: false,
 }));
 
-const findInvoices = (cuit: DemoCuit, filter: string, status: string, origin: string) => {
-  const invoices = cuit.invoices.filter((invoice) => (!status || invoice.status === status) && (!origin || invoice.origin === origin));
-  const text = filter.trim().toLowerCase();
+const findInvoices = (cuit: DemoCuit, { filter, status, origin, invoiceType, dateFrom, dateTo }: DemoRequest['query']) => {
+  const invoices = cuit.invoices.filter((invoice) => {
+    const day = String(invoice.date).slice(0, 10);
+    return (!status || invoice.status === status) && (!origin || invoice.origin === origin)
+      && (!invoiceType || invoice.invoiceType === invoiceType) && (!dateFrom || day >= dateFrom) && (!dateTo || day <= dateTo);
+  });
+  const text = String(filter ?? '').trim().toLowerCase();
   if (!text) return invoices;
   return invoices.filter(({ number, destinatary, destinataryDocument }) =>
     String(number) === text || destinatary.toLowerCase().includes(text) || destinataryDocument.includes(text));
@@ -300,7 +304,7 @@ const routes: Route[] = [
   ['get', /^\/login$/, () => ({ expirationTime: new Date(Date.now() + DAY).toISOString() })],
   ['get', /^\/invoiceNumber$/, ({ cuit, query }) => ({ nextInvoiceNumber: getNextNumber(cuit, String(query.invoiceType)) })],
   ['get', /^\/invoices$/, ({ cuit, query }) => {
-    const found = findInvoices(cuit, String(query.filter ?? ''), String(query.status ?? ''), String(query.origin ?? ''));
+    const found = findInvoices(cuit, query);
     const skip = Number(query.skip) || 0;
     return { invoices: found.slice(skip, skip + PAGE_SIZE).map((invoice) => withCredits(cuit, invoice)), count: found.length };
   }],

@@ -1,6 +1,8 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import Invoice from "../class/Invoice/Invoice";
 import { InvoiceOrigin } from "../class/Invoice/types/InvoiceOrigins";
+import { InvoicePeriod } from "../class/Invoice/types/InvoicePeriods";
+import InvoiceTypes from "../class/Invoice/types/InvoiceTypes";
 import StatusTypes from "../class/Invoice/types/StatusTypes";
 import { RegisterTypes } from "../class/Profile/types/RegisterTypes";
 import { MonotributoCategory } from "../class/Profile/types/MonotributoCategories";
@@ -21,6 +23,15 @@ export interface CuitAccountInput {
     phone?: string | null,
 }
 
+// Lo que se busca en la lista de facturas. Vacío, no se filtra por ese dato
+export interface InvoicesFilters {
+    search: string;
+    status: StatusTypes | '';
+    origin: InvoiceOrigin | '';
+    type: InvoiceTypes | '';
+    period: InvoicePeriod | '';
+}
+
 export interface CuitAccount extends CuitAccountInput {
     id: string;
     // Porcentajes del tope de la categoría en los que se avisa, de menor a mayor. Sin ninguno, no se avisa
@@ -38,11 +49,7 @@ export interface CuitAccount extends CuitAccountInput {
     sign: string;
     totalInvoices: number;
     invoicesPage: number;
-    invoicesFilter: string;
-    // Vacío, las de cualquier estado
-    invoicesStatus: StatusTypes | '';
-    // Vacío, las de cualquier origen
-    invoicesOrigin: InvoiceOrigin | '';
+    invoicesFilters: InvoicesFilters;
     currentInvoice?: string;
     vat: number,
     staticVat: boolean,
@@ -52,6 +59,10 @@ interface BalanceData {
     amount: number,
     date: Date
 }
+
+const noInvoicesFilters: InvoicesFilters = { search: '', status: '', origin: '', type: '', period: '' };
+
+export const hasInvoicesFilters = (filters: InvoicesFilters) => Object.values(filters).some(Boolean);
 
 const initialState: CuitAccount = {
     id: '',
@@ -70,9 +81,7 @@ const initialState: CuitAccount = {
     sign: '',
     totalInvoices: 0,
     invoicesPage: 1,
-    invoicesFilter: '',
-    invoicesStatus: '',
-    invoicesOrigin: '',
+    invoicesFilters: noInvoicesFilters,
     currentInvoice: undefined,
     staticVat: false,
     vat: 0,
@@ -100,22 +109,18 @@ export const CuitSlice = createSlice({
             state.delegationRequestedAt = action.payload.cuit.delegationRequestedAt
         },
         // Sin página ni filtros, las facturas son la primera página completa
-        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string, status?: StatusTypes | '', origin?: InvoiceOrigin | ''})>) => {
+        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filters?: Partial<InvoicesFilters>})>) => {
             state.invoices = action.payload.invoices
             state.totalInvoices = action.payload.totalInvoices
             state.invoicesPage = action.payload.page ?? initialState.invoicesPage
-            state.invoicesFilter = action.payload.filter ?? initialState.invoicesFilter
-            state.invoicesStatus = action.payload.status ?? initialState.invoicesStatus
-            state.invoicesOrigin = action.payload.origin ?? initialState.invoicesOrigin
+            state.invoicesFilters = {...noInvoicesFilters, ...action.payload.filters}
         },
-        // Descarta las facturas que ya no corresponden: hay que volver a pedirlas
-        setInvoicesFilters: (state, action: PayloadAction<({status: StatusTypes | '', origin: InvoiceOrigin | '', filter: string})>) => {
+        // Descarta las facturas que ya no corresponden: hay que volver a pedirlas. Los filtros que no se indican quedan vacíos
+        setInvoicesFilters: (state, action: PayloadAction<Partial<InvoicesFilters>>) => {
             state.invoices = initialState.invoices
             state.totalInvoices = initialState.totalInvoices
             state.invoicesPage = initialState.invoicesPage
-            state.invoicesFilter = action.payload.filter
-            state.invoicesStatus = action.payload.status
-            state.invoicesOrigin = action.payload.origin
+            state.invoicesFilters = {...noInvoicesFilters, ...action.payload}
         },
         addPendingInvoices: (state,action: PayloadAction<({invoices: Invoice[]})>) => {
             state.invoices = state.invoices.concat(action.payload.invoices)
@@ -158,9 +163,7 @@ export const CuitSlice = createSlice({
             state.initAct = initialState.initAct
             state.invoices = initialState.invoices
             state.invoicesPage = initialState.invoicesPage
-            state.invoicesFilter = initialState.invoicesFilter
-            state.invoicesStatus = initialState.invoicesStatus
-            state.invoicesOrigin = initialState.invoicesOrigin
+            state.invoicesFilters = initialState.invoicesFilters
             state.token = initialState.token
             state.sign = initialState.sign
             state.tokenExpires = initialState.tokenExpires

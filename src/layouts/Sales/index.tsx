@@ -1,4 +1,3 @@
-import '../../components/FormPage/index.css';
 import '../../components/StatusLabel/index.css';
 import './index.css';
 import { useEffect, useRef, useState } from 'react';
@@ -6,7 +5,7 @@ import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/Button';
 import InvoiceBatchStatus from '../../components/InvoiceBatchStatus';
-import Navbar from '../../components/Navbar';
+import CuitPage from '../../components/CuitPage';
 import Spinner from '../../components/Spinner/Spinner';
 import { getBalances } from '../../requests/balanceRequests';
 import { createSalesBatch } from '../../requests/batchRequests';
@@ -14,7 +13,7 @@ import { getInvoices, verifyInvoice } from '../../requests/invoiceRequests';
 import { getDrafts, getSales, Sale, SaleDraft, SalesResponse } from '../../requests/salesRequests';
 import { SalesChannel, salesChannelNames } from '../../class/Invoice/types/SalesChannels';
 import { getErrorMessage } from '../../requests/userRequest';
-import { setActiveCuitAccount, setCuitBalances, setCuitInvoices, setCurrentInvoice, unsetCuitAccount } from '../../store/CuitSlice';
+import { setCuitBalances, setCuitInvoices, setCurrentInvoice } from '../../store/CuitSlice';
 import { isActiveCuit, useAppSelector } from '../../store/store';
 import { convertDateToDDMMAAAASeparated, formatCurrency, getArgentineToday } from '../../utils/utils';
 import useInvoiceBatch from '../../utils/useInvoiceBatch';
@@ -192,7 +191,7 @@ const Sales = () => {
 
   const viewInvoice = ({ invoice }: Sale) => {
     // El detalle busca entre las facturas cargadas. Queda como una búsqueda por número en el inicio
-    dispatch(setCuitInvoices({ invoices: [invoice!], totalInvoices: 1, filter: String(invoice!.number) }));
+    dispatch(setCuitInvoices({ invoices: [invoice!], totalInvoices: 1, filters: { search: String(invoice!.number) } }));
     dispatch(setCurrentInvoice({ invoiceNumber: invoice!._id }));
     navigate(`/viewInvoice?invoiceNumber=${invoice!._id}`);
   };
@@ -228,160 +227,136 @@ const Sales = () => {
   };
 
   return (
-    <>
-      <Navbar
-        selectedProfile={cuit.id ? cuit : undefined}
-        onSelectedProfile={(profile) => {
-          if (profile.id === cuit.id) return;
-          dispatch(unsetCuitAccount());
-          dispatch(setActiveCuitAccount({ cuit: profile }));
-        }}
-        paymentRequired={user.paymentRequired}
-      />
-      <main className="form-page sales">
-        <div className="form-page-content">
-          <button type="button" className="form-page-back" onClick={() => navigate('/')}>
-            ← Volver a facturas
-          </button>
-          <header className="form-page-header">
-            <div>
-              <h1>Ventas</h1>
-              <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
-            </div>
-            {accounts.length > 0 && (
-              <button type="button" className="form-page-back" disabled={busy} onClick={() => navigate('/integrations')}>
-                Administrar integraciones
-              </button>
-            )}
-          </header>
+    <CuitPage className="sales">
+      <header className="form-page-header">
+        <h2>Ventas</h2>
+      </header>
 
-          {batch && <InvoiceBatchStatus key={batch.id} batch={batch} onStop={stop} onDismiss={dismiss} />}
-          {errors.length > 0 && (
-            <div className="form-page-errors" role="alert">
-              <ul>{Array.from(new Set(errors)).map((error) => <li key={error}>{error}</li>)}</ul>
-            </div>
-          )}
-
-          {!data && loading && <Spinner />}
-          {!data && !loading && (
-            <button type="button" className="form-page-back" onClick={() => { setErrors([]); loadSales(); }}>Reintentar</button>
-          )}
-
-          {data && !accounts.length && (
-            <section className="form-page-panel sales-empty">
-              <h2>Conectá el lugar donde vendés</h2>
-              <p>
-                Conectá Tiendanube, Mercado Libre o Mercado Pago para ver acá tus ventas pagadas y elegir cuáles facturar
-                con este CUIT. No se emite ninguna factura sin que la confirmes.
-              </p>
-              <Button className="form-page-submit" onClick={() => navigate('/integrations')}>Ir a Integraciones</Button>
-            </section>
-          )}
-
-          {data && accounts.length > 0 && (
-            <>
-              <section className="form-page-panel">
-                <div className="form-page-fields">
-                  <label className="input-container">
-                    <span className="input-label">Período</span>
-                    <select className="input" value={days} disabled={busy} onChange={(event) => setDays(Number(event.target.value))}>
-                      <option value={7}>Últimos 7 días</option>
-                      <option value={30}>Últimos 30 días</option>
-                      <option value={90}>Últimos 90 días</option>
-                    </select>
-                  </label>
-                  <label className="input-container">
-                    <span className="input-label">Estado</span>
-                    <select className="input" value={status} disabled={busy} onChange={(event) => { setStatus(event.target.value); resetList(); }}>
-                      {statusFilters.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                    </select>
-                  </label>
-                  {channels.length > 1 && (
-                    <label className="input-container">
-                      <span className="input-label">Canal</span>
-                      <select
-                        className="input"
-                        value={channel}
-                        disabled={busy}
-                        onChange={(event) => { setChannel(event.target.value as SalesChannel | 'ALL'); resetList(); }}
-                      >
-                        <option value="ALL">Todos</option>
-                        {channels.map((value) => <option key={value} value={value}>{salesChannelNames[value]}</option>)}
-                      </select>
-                    </label>
-                  )}
-                </div>
-
-                {loading ? <Spinner /> : filteredSales.length > 0 ? (
-                  <>
-                    {selectableSales.length > 0 && (
-                      <label className="sales-select-all">
-                        <input type="checkbox" checked={allSelected} disabled={busy} onChange={toggleAll} />
-                        Seleccionar las {selectableSales.length} que están listas para facturar
-                      </label>
-                    )}
-                    <ul className="sales-list">
-                      {visibleSales.map((sale) => (
-                        <SaleRow
-                          key={getSaleKey(sale)}
-                          sale={sale}
-                          showAccount={accounts.filter((account) => account.channel === sale.channel).length > 1}
-                          selected={selected.includes(getSaleKey(sale))}
-                          disabled={busy || Boolean(verifying)}
-                          verifying={verifying === getSaleKey(sale)}
-                          onToggle={() => toggle(sale)}
-                          onInvoice={() => openInvoiceForm(sale)}
-                          onRetry={() => retryDraft(sale)}
-                          onView={() => viewInvoice(sale)}
-                          onVerify={() => verify(sale)}
-                        />
-                      ))}
-                    </ul>
-                    {filteredSales.length > visible && (
-                      <button type="button" className="form-page-back" onClick={() => setVisible(visible + VISIBLE_SALES)}>
-                        Mostrar más ventas ({filteredSales.length - visible})
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <p className="sales-hint">
-                    {sales.length
-                      ? 'No hay ventas con esos filtros. Probá con otros.'
-                      : 'No hay ventas pagadas en este período. Probá con uno más largo.'}
-                  </p>
-                )}
-              </section>
-
-              {selectedSales.length > 0 && (
-                <footer className="form-page-panel form-page-footer sales-footer">
-                  <div aria-live="polite">
-                    <span>Total a facturar</span>
-                    <strong>{formatCurrency(selectedTotal)}</strong>
-                  </div>
-                  <Button className="form-page-submit" disabled={busy} onClick={() => confirmDialog.current?.showModal()}>
-                    {busy ? 'Facturando…' : `Facturar seleccionadas (${selectedSales.length})`}
-                  </Button>
-                </footer>
-              )}
-            </>
-          )}
-
-          <dialog ref={confirmDialog} className="form-page-dialog" aria-labelledby="sales-confirm-title">
-            <h2 id="sales-confirm-title">
-              {selectedSales.length === 1 ? '¿Emitir 1 factura?' : `¿Emitir ${selectedSales.length} facturas?`}
-            </h2>
-            <p>
-              Suman {formatCurrency(selectedTotal)} y llevan la fecha de hoy, {convertDateToDDMMAAAASeparated(getArgentineToday())}.
-              Una vez emitidas, solo se anulan con una nota de crédito.
-            </p>
-            <div className="form-page-actions">
-              <button type="button" className="form-page-secondary" onClick={() => confirmDialog.current?.close()}>Volver</button>
-              <Button className="form-page-submit" onClick={invoiceSelected}>Emitir</Button>
-            </div>
-          </dialog>
+      {batch && <InvoiceBatchStatus key={batch.id} batch={batch} onStop={stop} onDismiss={dismiss} />}
+      {errors.length > 0 && (
+        <div className="form-page-errors" role="alert">
+          <ul>{Array.from(new Set(errors)).map((error) => <li key={error}>{error}</li>)}</ul>
         </div>
-      </main>
-    </>
+      )}
+
+      {!data && loading && <Spinner />}
+      {!data && !loading && (
+        <button type="button" className="form-page-back" onClick={() => { setErrors([]); loadSales(); }}>Reintentar</button>
+      )}
+
+      {data && !accounts.length && (
+        <section className="form-page-panel sales-empty">
+          <h2>Conectá el lugar donde vendés</h2>
+          <p>
+            Conectá Tiendanube, Mercado Libre o Mercado Pago para ver acá tus ventas pagadas y elegir cuáles facturar
+            con este CUIT. No se emite ninguna factura sin que la confirmes.
+          </p>
+          <Button className="form-page-submit" onClick={() => navigate('/integrations')}>Ir a Integraciones</Button>
+        </section>
+      )}
+
+      {data && accounts.length > 0 && (
+        <>
+          <section className="form-page-panel">
+            <div className="form-page-fields">
+              <label className="input-container">
+                <span className="input-label">Período</span>
+                <select className="input" value={days} disabled={busy} onChange={(event) => setDays(Number(event.target.value))}>
+                  <option value={7}>Últimos 7 días</option>
+                  <option value={30}>Últimos 30 días</option>
+                  <option value={90}>Últimos 90 días</option>
+                </select>
+              </label>
+              <label className="input-container">
+                <span className="input-label">Estado</span>
+                <select className="input" value={status} disabled={busy} onChange={(event) => { setStatus(event.target.value); resetList(); }}>
+                  {statusFilters.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              {channels.length > 1 && (
+                <label className="input-container">
+                  <span className="input-label">Canal</span>
+                  <select
+                    className="input"
+                    value={channel}
+                    disabled={busy}
+                    onChange={(event) => { setChannel(event.target.value as SalesChannel | 'ALL'); resetList(); }}
+                  >
+                    <option value="ALL">Todos</option>
+                    {channels.map((value) => <option key={value} value={value}>{salesChannelNames[value]}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+
+            {loading ? <Spinner /> : filteredSales.length > 0 ? (
+              <>
+                {selectableSales.length > 0 && (
+                  <label className="sales-select-all">
+                    <input type="checkbox" checked={allSelected} disabled={busy} onChange={toggleAll} />
+                    Seleccionar las {selectableSales.length} que están listas para facturar
+                  </label>
+                )}
+                <ul className="sales-list">
+                  {visibleSales.map((sale) => (
+                    <SaleRow
+                      key={getSaleKey(sale)}
+                      sale={sale}
+                      showAccount={accounts.filter((account) => account.channel === sale.channel).length > 1}
+                      selected={selected.includes(getSaleKey(sale))}
+                      disabled={busy || Boolean(verifying)}
+                      verifying={verifying === getSaleKey(sale)}
+                      onToggle={() => toggle(sale)}
+                      onInvoice={() => openInvoiceForm(sale)}
+                      onRetry={() => retryDraft(sale)}
+                      onView={() => viewInvoice(sale)}
+                      onVerify={() => verify(sale)}
+                    />
+                  ))}
+                </ul>
+                {filteredSales.length > visible && (
+                  <button type="button" className="form-page-back" onClick={() => setVisible(visible + VISIBLE_SALES)}>
+                    Mostrar más ventas ({filteredSales.length - visible})
+                  </button>
+                )}
+              </>
+            ) : (
+              <p className="sales-hint">
+                {sales.length
+                  ? 'No hay ventas con esos filtros. Probá con otros.'
+                  : 'No hay ventas pagadas en este período. Probá con uno más largo.'}
+              </p>
+            )}
+          </section>
+
+          {selectedSales.length > 0 && (
+            <footer className="form-page-panel form-page-footer sales-footer">
+              <div aria-live="polite">
+                <span>Total a facturar</span>
+                <strong>{formatCurrency(selectedTotal)}</strong>
+              </div>
+              <Button className="form-page-submit" disabled={busy} onClick={() => confirmDialog.current?.showModal()}>
+                {busy ? 'Facturando…' : `Facturar seleccionadas (${selectedSales.length})`}
+              </Button>
+            </footer>
+          )}
+        </>
+      )}
+
+      <dialog ref={confirmDialog} className="form-page-dialog" aria-labelledby="sales-confirm-title">
+        <h2 id="sales-confirm-title">
+          {selectedSales.length === 1 ? '¿Emitir 1 factura?' : `¿Emitir ${selectedSales.length} facturas?`}
+        </h2>
+        <p>
+          Suman {formatCurrency(selectedTotal)} y llevan la fecha de hoy, {convertDateToDDMMAAAASeparated(getArgentineToday())}.
+          Una vez emitidas, solo se anulan con una nota de crédito.
+        </p>
+        <div className="form-page-actions">
+          <button type="button" className="form-page-secondary" onClick={() => confirmDialog.current?.close()}>Volver</button>
+          <Button className="form-page-submit" onClick={invoiceSelected}>Emitir</Button>
+        </div>
+      </dialog>
+    </CuitPage>
   );
 };
 

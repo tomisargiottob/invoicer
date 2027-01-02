@@ -28,38 +28,40 @@ p.monotributo-limit {
   outline-offset: 2px;
 }
 
-.monotributo-limit-summary {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-/* El margen negativo agranda el área clickeable sin agrandar el renglón */
 .monotributo-limit .monotributo-limit-settings {
   display: inline-flex;
-  flex: none;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin: -6px 0;
+  gap: 8px;
+  padding: 8px 12px;
   border-radius: 8px;
-  font-size: 16px;
+  text-decoration: none;
+  background: #f4f7fa;
 }
 
 .monotributo-limit .monotributo-limit-settings:hover {
   color: #0a5270;
-  background: #f4f7fa;
+  background: #e4e9f0;
 }
 
-.monotributo-limit .monotributo-limit-alert {
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
+.monotributo-usage {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 14px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #0d658b;
+  background: #e7f1f6;
+}
+
+.monotributo-usage-alert {
   color: #93370d;
   background: #fef0c7;
+}
+
+.monotributo-usage-over {
+  color: #b42318;
+  background: #fee4e2;
 }
 
 .monotributo-limit-bar {
@@ -79,12 +81,17 @@ p.monotributo-limit {
   background: #b42318;
 }
 
+.monotributo-limit-bar > .monotributo-limit-alerted {
+  background: #f6b31b;
+}
+
 .monotributo-limit-detail {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 8px;
+  gap: 8px 16px;
+  margin-top: 12px;
 }
 
 .monotributo-limit .monotributo-limit-amount {

@@ -1,15 +1,11 @@
-import '../../components/FormPage/index.css';
 import './index.css';
 import { useEffect, useRef, useState } from 'react';
-import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import Button from '../../components/Button';
-import Navbar from '../../components/Navbar';
+import CuitPage from '../../components/CuitPage';
 import Spinner from '../../components/Spinner/Spinner';
 import { SalesChannel, salesChannelNames } from '../../class/Invoice/types/SalesChannels';
 import { disconnectAccount, getAuthorizationUrl, getIntegrations, Integration, SalesAccount, updateAccount } from '../../requests/salesRequests';
 import { getErrorMessage } from '../../requests/userRequest';
-import { setActiveCuitAccount, unsetCuitAccount } from '../../store/CuitSlice';
 import { isActiveCuit, useAppSelector } from '../../store/store';
 
 const channelTexts: Record<SalesChannel, { description: string, warning?: string, connectAnother: string }> = {
@@ -31,7 +27,6 @@ const channelTexts: Record<SalesChannel, { description: string, warning?: string
 
 const Integrations = () => {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const user = useAppSelector((state) => state.user);
   const cuit = useAppSelector((state) => state.cuit);
 
@@ -107,115 +102,91 @@ const Integrations = () => {
     disconnectDialog.current?.close();
   };
 
-  const hasAccounts = integrations?.some(({ accounts }) => accounts.length > 0);
-
   return (
-    <>
-      <Navbar
-        selectedProfile={cuit.id ? cuit : undefined}
-        onSelectedProfile={(profile) => {
-          if (profile.id === cuit.id) return;
-          dispatch(unsetCuitAccount());
-          dispatch(setActiveCuitAccount({ cuit: profile }));
-        }}
-        paymentRequired={user.paymentRequired}
-      />
-      <main className="form-page integrations">
-        <div className="form-page-content">
-          <button type="button" className="form-page-back" onClick={() => navigate('/')}>
-            ← Volver a facturas
-          </button>
-          <header className="form-page-header">
-            <div>
-              <h1>Integraciones</h1>
-              <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
-            </div>
-            {hasAccounts && (
-              <Button className="form-page-submit" onClick={() => navigate('/sales')}>Ver ventas</Button>
+    <CuitPage className="integrations">
+      <header className="form-page-header">
+        <h2>Integraciones</h2>
+      </header>
+      <p className="integrations-text">
+        Conectá los lugares donde vendés para facturar esas ventas con este CUIT. No se emite ninguna factura sin que
+        la confirmes.
+      </p>
+
+      {error && <div className="form-page-errors" role="alert">{error}</div>}
+      {!integrations && !error && <Spinner />}
+      {!integrations && error && (
+        <button type="button" className="form-page-back" onClick={() => { setError(''); loadIntegrations(); }}>Reintentar</button>
+      )}
+
+      {integrations?.map(({ channel, available, accounts }) => {
+        const name = salesChannelNames[channel];
+        const { description, warning, connectAnother } = channelTexts[channel];
+        return (
+          <section key={channel} className="form-page-panel" aria-labelledby={`integrations-${channel}`}>
+            <h2 id={`integrations-${channel}`}>{name}</h2>
+            <p className="integrations-text">{description}</p>
+            {warning && <p className="integrations-warning">{warning}</p>}
+            {accounts.length > 0 && (
+              <ul className="integrations-accounts">
+                {accounts.map((account) => (
+                  <li key={account.accountId} className="integrations-account">
+                    <strong>{account.name}</strong>
+                    <button
+                      type="button"
+                      className="integrations-disconnect"
+                      aria-label={`Desconectar ${account.name}`}
+                      onClick={() => { setAccountToDisconnect(account); disconnectDialog.current?.showModal(); }}
+                    >
+                      Desconectar
+                    </button>
+                    {account.includeTransfers !== undefined && (
+                      <label className="integrations-option">
+                        <input
+                          type="checkbox"
+                          checked={account.includeTransfers}
+                          disabled={Boolean(updating)}
+                          onChange={(event) => changeTransfers(account, event.target.checked)}
+                        />
+                        <span>
+                          Incluir transferencias recibidas
+                          <small>
+                            No todas son ventas: también aparece la plata que te pasás vos o que te manda un
+                            familiar. En Ventas las vas a tener que marcar una por una.
+                          </small>
+                        </span>
+                      </label>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
-          </header>
-          <p className="integrations-text">
-            Conectá los lugares donde vendés para facturar esas ventas con este CUIT. No se emite ninguna factura sin que
-            la confirmes.
-          </p>
-
-          {error && <div className="form-page-errors" role="alert">{error}</div>}
-          {!integrations && !error && <Spinner />}
-          {!integrations && error && (
-            <button type="button" className="form-page-back" onClick={() => { setError(''); loadIntegrations(); }}>Reintentar</button>
-          )}
-
-          {integrations?.map(({ channel, available, accounts }) => {
-            const name = salesChannelNames[channel];
-            const { description, warning, connectAnother } = channelTexts[channel];
-            return (
-              <section key={channel} className="form-page-panel" aria-labelledby={`integrations-${channel}`}>
-                <h2 id={`integrations-${channel}`}>{name}</h2>
-                <p className="integrations-text">{description}</p>
-                {warning && <p className="integrations-warning">{warning}</p>}
-                {accounts.length > 0 && (
-                  <ul className="integrations-accounts">
-                    {accounts.map((account) => (
-                      <li key={account.accountId} className="integrations-account">
-                        <strong>{account.name}</strong>
-                        <button
-                          type="button"
-                          className="integrations-disconnect"
-                          aria-label={`Desconectar ${account.name}`}
-                          onClick={() => { setAccountToDisconnect(account); disconnectDialog.current?.showModal(); }}
-                        >
-                          Desconectar
-                        </button>
-                        {account.includeTransfers !== undefined && (
-                          <label className="integrations-option">
-                            <input
-                              type="checkbox"
-                              checked={account.includeTransfers}
-                              disabled={Boolean(updating)}
-                              onChange={(event) => changeTransfers(account, event.target.checked)}
-                            />
-                            <span>
-                              Incluir transferencias recibidas
-                              <small>
-                                No todas son ventas: también aparece la plata que te pasás vos o que te manda un
-                                familiar. En Ventas las vas a tener que marcar una por una.
-                              </small>
-                            </span>
-                          </label>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {available ? (
-                  <button
-                    type="button"
-                    className="form-page-secondary"
-                    disabled={Boolean(opening)}
-                    onClick={() => connect(channel)}
-                  >
-                    {opening === channel ? `Abriendo ${name}…` : accounts.length ? connectAnother : `Conectar ${name}`}
-                  </button>
-                ) : (
-                  <p className="integrations-warning">La conexión no está disponible por el momento.</p>
-                )}
-              </section>
-            );
-          })}
-
-          <dialog ref={disconnectDialog} className="form-page-dialog" aria-labelledby="integrations-disconnect-title">
-            <h2 id="integrations-disconnect-title">¿Desconectar {accountToDisconnect?.name}?</h2>
-            <p>Vas a dejar de ver sus ventas. Las facturas que ya emitiste se conservan.</p>
-            <div className="form-page-actions">
-              <button type="button" className="form-page-secondary" onClick={() => disconnectDialog.current?.close()}>Volver</button>
-              <button type="button" className="form-page-dialog-confirm" disabled={disconnecting} onClick={disconnect}>
-                {disconnecting ? 'Desconectando…' : 'Desconectar'}
+            {available ? (
+              <button
+                type="button"
+                className="form-page-secondary"
+                disabled={Boolean(opening)}
+                onClick={() => connect(channel)}
+              >
+                {opening === channel ? `Abriendo ${name}…` : accounts.length ? connectAnother : `Conectar ${name}`}
               </button>
-            </div>
-          </dialog>
+            ) : (
+              <p className="integrations-warning">La conexión no está disponible por el momento.</p>
+            )}
+          </section>
+        );
+      })}
+
+      <dialog ref={disconnectDialog} className="form-page-dialog" aria-labelledby="integrations-disconnect-title">
+        <h2 id="integrations-disconnect-title">¿Desconectar {accountToDisconnect?.name}?</h2>
+        <p>Vas a dejar de ver sus ventas. Las facturas que ya emitiste se conservan.</p>
+        <div className="form-page-actions">
+          <button type="button" className="form-page-secondary" onClick={() => disconnectDialog.current?.close()}>Volver</button>
+          <button type="button" className="form-page-dialog-confirm" disabled={disconnecting} onClick={disconnect}>
+            {disconnecting ? 'Desconectando…' : 'Desconectar'}
+          </button>
         </div>
-      </main>
-    </>
+      </dialog>
+    </CuitPage>
   );
 };
 

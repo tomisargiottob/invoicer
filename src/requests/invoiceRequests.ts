@@ -1,7 +1,7 @@
 import { createApi } from "./api";
 import Invoice from "../class/Invoice/Invoice";
-import { InvoiceOrigin } from "../class/Invoice/types/InvoiceOrigins";
-import StatusTypes from "../class/Invoice/types/StatusTypes";
+import { getPeriodDates } from "../class/Invoice/types/InvoicePeriods";
+import type { InvoicesFilters } from "../store/CuitSlice";
 import { User } from "../store/UserSlice";
 import { watchPaymentRequired } from "./paymentRequired";
 
@@ -38,8 +38,17 @@ export async function verifyInvoice({user, cuit, invoiceId}: {user:User, cuit: s
     return response.data
 }
 
-export async function getInvoices({user, cuit, skip, filter, status, origin}: {user:User, cuit: string, skip?: number, filter?: string, status?: StatusTypes | '', origin?: InvoiceOrigin | ''}) {
-    const response = await api.get(`/organizations/${user.organization}/cuits/${cuit}/invoices`, {headers: {Authorization: user.token}, params: {skip, filter, status: status || undefined, origin: origin || undefined}})
+export async function getInvoices({user, cuit, skip, filters = {}}: {user:User, cuit: string, skip?: number, filters?: Partial<InvoicesFilters>}) {
+    const { search, status, origin, type, period } = filters
+    const params = {
+        skip,
+        filter: search,
+        status: status || undefined,
+        origin: origin || undefined,
+        invoiceType: type || undefined,
+        ...getPeriodDates(period),
+    }
+    const response = await api.get(`/organizations/${user.organization}/cuits/${cuit}/invoices`, {headers: {Authorization: user.token}, params})
     return response.data
 }
 

@@ -1,9 +1,10 @@
 import './index.css';
 import { useState } from 'react';
-import { faCheck, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faChartSimple, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useNavigate } from 'react-router-dom';
 import { filterCuitAccounts } from '../../CuitSelection/filterCuitAccounts';
+import { getRegisterLabel } from '../../../class/Profile/types/RegisterTypes';
 import { accountLabel, demoProfile, goToAccount } from '../../../demo/session';
 import { CuitAccount } from '../../../store/CuitSlice';
 import { useAppSelector } from '../../../store/store';
@@ -55,6 +56,7 @@ const CuitMenu = ({
                   <span className="cuit-menu-account-info">
                     <span>{account.fullname}</span>
                     <span className="cuit-menu-account-cuit">{account.cuit}</span>
+                    <span className="cuit-menu-account-cuit">{getRegisterLabel(account)}</span>
                   </span>
                 </button>
               </li>
@@ -69,6 +71,12 @@ const CuitMenu = ({
         </p>
       )}
       <div className="cuit-menu-footer">
+        {accounts.length > 0 && (
+          <button type="button" className="navbar-menu-item cuit-menu-add" onClick={() => navigate('/overview')}>
+            <span className="cuit-menu-check"><FontAwesomeIcon icon={faChartSimple} /></span>
+            Ver visión global
+          </button>
+        )}
         <button type="button" className="navbar-menu-item cuit-menu-add" onClick={demoProfile ? goToAccount : () => navigate('/newProfile')}>
           <span className="cuit-menu-check"><FontAwesomeIcon icon={faPlus} /></span>
           {demoProfile ? `${accountLabel} para agregar tu CUIT` : 'Agregar CUIT'}

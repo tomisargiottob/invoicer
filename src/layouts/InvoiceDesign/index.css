@@ -1,3 +1,7 @@
+.invoice-design .form-page-form {
+  max-width: 960px;
+}
+
 .invoice-design-text {
   color: #667085;
   line-height: 1.5;

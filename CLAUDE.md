@@ -39,7 +39,7 @@ Criterios para toda pantalla nueva o rediseñada. La referencia son Login/Regist
 
 - **Una acción principal por vista.** Va como botón relleno ("Nueva factura"); el resto, con borde o como enlace.
 - **Las acciones destructivas no compiten.** Van al final, como enlace en rojo, separadas de las acciones frecuentes y con confirmación.
-- **El estado no depende solo del color.** Siempre lleva texto ("Conectado a AFIP", "Rechazada").
+- **El estado no depende solo del color.** Siempre lleva texto ("Conectado a ARCA", "Rechazada").
 - **Sin textos técnicos.** Nada de enums ni claves internas en pantalla (`PROCESSED`, `FACTURA_C`).
 - **Todo lo clickeable es un `<button>` o un `<a>`**, con foco visible. Si solo tiene un ícono, lleva `aria-label`.
 - **Los estados vacíos explican qué hacer.**

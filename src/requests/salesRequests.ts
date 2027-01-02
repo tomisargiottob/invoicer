@@ -8,9 +8,11 @@ const api = createApi();
 
 export type SaleStatus = 'NOT_INVOICED' | 'INVOICED' | 'REJECTED' | 'PENDING' | 'OTHER_CUIT'
 
-// Lo que el backend pudo completar de la factura con los datos de la venta
-export type InvoiceDraft = Pick<IInvoiceV2, 'invoiceType' | 'destinatary' | 'destinataryDocumentType' | 'destinataryDocument' | 'destinataryVatCondition' | 'items'> & {
-    saleOrder: SaleOrder
+// Los datos con los que se abre una factura nueva. Los de una venta, los que pudo completar el backend
+export type InvoiceDraft = Pick<IInvoiceV2, 'destinatary' | 'destinataryDocumentType' | 'destinataryDocument' | 'destinataryVatCondition' | 'items'> & {
+    invoiceType?: IInvoiceV2['invoiceType']
+    // Falta si no sale de una venta, sino de duplicar una factura
+    saleOrder?: SaleOrder
 }
 
 export interface SalesAccount {
@@ -34,7 +36,7 @@ interface SaleDetail {
     customer?: string
     total?: number
     missing?: string[]
-    invoiceData?: Omit<InvoiceDraft, 'saleOrder'>
+    invoiceData?: Omit<InvoiceDraft, 'saleOrder' | 'invoiceType'> & Pick<IInvoiceV2, 'invoiceType'>
     paymentIds?: string[]
 }
 

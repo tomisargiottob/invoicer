@@ -23,14 +23,15 @@ import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/Reg
 import ItemCreation from './ItemCreation';
 import { getArgentineToday } from '../../utils/utils';
 import { Customer, Product, getCatalog } from '../../requests/catalogRequests';
-import { InvoiceDraft } from '../../requests/salesRequests';
+import { NewInvoiceState } from './duplicateInvoice';
 import { salesChannelNames } from '../../class/Invoice/types/SalesChannels';
 
 const NewInvoice = () => {
   const navigate = useNavigate();
-  // Datos de una venta, si se llegó desde esa pantalla
-  const { draft, missing = [] }: { draft?: InvoiceDraft, missing?: string[] } = useLocation().state || {};
-  const returnPath = draft ? '/sales' : '/';
+  // Datos de una venta o de la factura que se duplica, si se llegó desde ahí
+  const { draft, unidentifiedName: draftName = '', missing = [] }: NewInvoiceState = useLocation().state || {};
+  const saleOrder = draft?.saleOrder;
+  const returnPath = saleOrder ? '/sales' : '/';
   const [number, setNumber] = useState(0);
   const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(draft?.invoiceType || null)
   const [date, setDate] = useState<Date>(getArgentineToday);
@@ -41,12 +42,12 @@ const NewInvoice = () => {
   // El cliente que se eligió de la lista
   const [customerId, setCustomerId] = useState<string>();
   // Nombre del cliente guardado que no tiene documento
-  const [unidentifiedName, setUnidentifiedName] = useState('');
+  const [unidentifiedName, setUnidentifiedName] = useState(draftName);
   const [mailTo, setMailTo] = useState('');
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   // Quien compra en una tienda suele hacerlo una sola vez
-  const [saveToCatalog, setSaveToCatalog] = useState(!draft);
+  const [saveToCatalog, setSaveToCatalog] = useState(!saleOrder);
   const [errors, setErrors] = useState<Array<string> | null>(null);
   const [disabled, setDisabled] = useState(false);
   const cuit = useAppSelector((state) => state.cuit)
@@ -168,7 +169,7 @@ const NewInvoice = () => {
         items,
         invoiceType: invoiceType!,
         status: StatusTypes.PENDING,
-        saleOrder: draft?.saleOrder,
+        saleOrder,
         mailTo: mailTo.trim() || undefined,
         version: 'v2'
       });
@@ -197,13 +198,13 @@ const NewInvoice = () => {
     <main className="form-page">
       <div className="form-page-content">
         <button type="button" className="form-page-back" onClick={() => navigate(returnPath)}>
-          ← {draft ? 'Volver a las ventas' : 'Volver a facturas'}
+          ← {saleOrder ? 'Volver a las ventas' : 'Volver a facturas'}
         </button>
         <header className="form-page-header">
           <div>
             <h1>Nueva factura</h1>
             <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
-            {draft && <p>Venta #{draft.saleOrder.number} de {salesChannelNames[draft.saleOrder.channel]}</p>}
+            {saleOrder && <p>Venta #{saleOrder.number} de {salesChannelNames[saleOrder.channel]}</p>}
           </div>
           <p className="form-page-number">
             Factura N° <strong>{number ? number.toString().padStart(8, '0') : '—'}</strong>

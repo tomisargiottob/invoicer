@@ -4,7 +4,7 @@ import { ReactNode } from 'react';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useNavigate } from 'react-router-dom';
-import { getWhatsAppUrl } from '../../utils/whatsapp';
+import { getWhatsAppUrl, supportUrl } from '../../utils/whatsapp';
 
 const arcaUrl = 'https://www.arca.gob.ar/';
 const delegateCuit = import.meta.env.VITE_ARCA_DELEGATE_CUIT?.trim();
@@ -39,7 +39,7 @@ const Instructions = () => {
           </div>
           <a
             className="form-page-secondary"
-            href={getWhatsAppUrl('¡Hola! Necesito ayuda con Facturama.')}
+            href={supportUrl}
             target="_blank"
             rel="noreferrer"
           >
@@ -134,7 +134,7 @@ const Instructions = () => {
                 el CUIT es tuyo y aceptamos la delegación.
               </li>
               <li>
-                Cuando te confirmemos, presioná <strong>Volver a comprobar</strong>. Si dice “Conectado a AFIP”, ya podés
+                Cuando te confirmemos, presioná <strong>Volver a comprobar</strong>. Si dice “Conectado a ARCA”, ya podés
                 facturar.
               </li>
             </ol>

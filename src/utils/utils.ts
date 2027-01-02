@@ -42,6 +42,11 @@ export function convertDateToDDMMAAAASeparated2(dateToConvert: Date | string) {
   return `${dia}/${mes}/${anio}`;
 }
 
+// Con el punto de venta, como figura en el comprobante: 00001-00000002
+export function formatInvoiceNumber(number: number, salePoint: string) {
+  return `${salePoint.padStart(5, '0')}-${String(number).padStart(8, '0')}`;
+}
+
 export function formatCurrency(amount: number) {
   return amount.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
 }

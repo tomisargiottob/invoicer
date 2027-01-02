@@ -1,4 +1,3 @@
-import '../../components/FormPage/index.css';
 import '../../components/CatalogPage/index.css';
 import './index.css';
 import { useEffect, useRef, useState } from 'react';
@@ -9,7 +8,7 @@ import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import Button from '../../components/Button';
 import InvoiceBatchStatus from '../../components/InvoiceBatchStatus';
-import Navbar from '../../components/Navbar';
+import CuitPage from '../../components/CuitPage';
 import Spinner from '../../components/Spinner/Spinner';
 import toast from '../../components/Toast';
 import {
@@ -17,7 +16,7 @@ import {
   setRecurringInvoiceActive,
 } from '../../requests/recurringRequests';
 import { getErrorMessage } from '../../requests/userRequest';
-import { setActiveCuitAccount, setInvoicesFilters, unsetCuitAccount } from '../../store/CuitSlice';
+import { setInvoicesFilters } from '../../store/CuitSlice';
 import { isActiveCuit, useAppSelector } from '../../store/store';
 import useInvoiceBatch from '../../utils/useInvoiceBatch';
 import { convertDateToDDMMAAAASeparated2, formatCurrency } from '../../utils/utils';
@@ -178,7 +177,7 @@ const RecurringInvoices = () => {
   };
 
   const onVerify = () => {
-    dispatch(setInvoicesFilters({ status: StatusTypes.PENDING, origin: '', filter: '' }));
+    dispatch(setInvoicesFilters({ status: StatusTypes.PENDING }));
     navigate('/');
   };
 
@@ -194,215 +193,196 @@ const RecurringInvoices = () => {
   const texts = action && getDialog(action);
 
   return (
-    <>
-      <Navbar
-        selectedProfile={cuit.id ? cuit : undefined}
-        onSelectedProfile={(profile) => {
-          if (profile.id === cuit.id) return;
-          dispatch(unsetCuitAccount());
-          dispatch(setActiveCuitAccount({ cuit: profile }));
-        }}
-        paymentRequired={user.paymentRequired}
-      />
-      <main className="form-page recurring">
-        <div className="form-page-content">
-          <button type="button" className="form-page-back" onClick={() => navigate('/')}>
-            ← Volver a facturas
-          </button>
-          <header className="form-page-header">
-            <div>
-              <h1>Facturas recurrentes</h1>
-              <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
-            </div>
-            {recurringInvoices && (
-              <Button className="form-page-submit" onClick={() => navigate('/recurringInvoices/edit')}>Agregar recurrente</Button>
-            )}
-          </header>
+    <CuitPage className="recurring">
+      <header className="form-page-header">
+        <h2>Facturas recurrentes</h2>
+        {recurringInvoices && (
+          <Button className="form-page-submit" onClick={() => navigate('/recurringInvoices/edit')}>Agregar recurrente</Button>
+        )}
+      </header>
 
-          {batch && <InvoiceBatchStatus key={batch.id} batch={batch} onStop={stop} onDismiss={dismiss} />}
+      {batch && <InvoiceBatchStatus key={batch.id} batch={batch} onStop={stop} onDismiss={dismiss} />}
 
-          {loadError && (
-            <section className="form-page-panel catalog-load-error">
-              <div className="form-page-errors" role="alert">{loadError}</div>
-              <button type="button" className="form-page-secondary" onClick={load}>Volver a intentar</button>
-            </section>
+      {loadError && (
+        <section className="form-page-panel catalog-load-error">
+          <div className="form-page-errors" role="alert">{loadError}</div>
+          <button type="button" className="form-page-secondary" onClick={load}>Volver a intentar</button>
+        </section>
+      )}
+      {!recurringInvoices && !loadError && <Spinner />}
+
+      {toApprove.length > 0 && (
+        <section className="form-page-panel" aria-labelledby="recurring-approve-title">
+          <h2 id="recurring-approve-title">Para aprobar</h2>
+          {toApprove.length > 1 && (
+            <label className="recurring-run recurring-select-all">
+              <input
+                type="checkbox"
+                checked={chosen.length === toApprove.length}
+                onChange={({ target }) => setSelected(target.checked ? toApprove.map(({ id }) => id) : [])}
+              />
+              Elegir todas
+            </label>
           )}
-          {!recurringInvoices && !loadError && <Spinner />}
-
-          {toApprove.length > 0 && (
-            <section className="form-page-panel" aria-labelledby="recurring-approve-title">
-              <h2 id="recurring-approve-title">Para aprobar</h2>
-              {toApprove.length > 1 && (
-                <label className="recurring-run recurring-select-all">
-                  <input
-                    type="checkbox"
-                    checked={chosen.length === toApprove.length}
-                    onChange={({ target }) => setSelected(target.checked ? toApprove.map(({ id }) => id) : [])}
-                  />
-                  Elegir todas
-                </label>
-              )}
-              <ul className="catalog-list">
-                {toApprove.map((run) => (
-                  <li key={run.id} className="catalog-item">
-                    {toApprove.length > 1 ? (
-                      <label className="recurring-run">
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(run.id)}
-                          onChange={({ target }) => setSelected((current) => (target.checked ? [...current, run.id] : current.filter((id) => id !== run.id)))}
-                        />
-                        {renderRun(run)}
-                      </label>
-                    ) : renderRun(run)}
-                    <strong className="recurring-amount">{formatCurrency(getTotal(run.items))}</strong>
-                    <button
-                      type="button"
-                      className="catalog-action"
-                      aria-label={`Aprobar la factura de ${run.customerName}`}
-                      disabled={Boolean(batch?.active)}
-                      onClick={() => openDialog({ type: 'approve', runs: [run] })}
-                    >
-                      Aprobar
-                    </button>
-                    <button
-                      type="button"
-                      className="catalog-action"
-                      aria-label={`Editar la factura de ${run.customerName}`}
-                      onClick={() => navigate('/recurringInvoices/edit', { state: { run } })}
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      className="catalog-action catalog-remove"
-                      aria-label={`Descartar la factura de ${run.customerName}`}
-                      onClick={() => openDialog({ type: 'discard', run })}
-                    >
-                      Descartar
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {toApprove.length > 1 && (
-                <div className="recurring-approval">
-                  <span role="status">
-                    {chosen.length
-                      ? `${chosen.length === 1 ? '1 elegida' : `${chosen.length} elegidas`} · ${formatCurrency(chosen.reduce((total, { items }) => total + getTotal(items), 0))}`
-                      : 'También podés elegir varias y aprobarlas juntas'}
-                  </span>
-                  <Button
-                    className="form-page-submit"
-                    disabled={!chosen.length || Boolean(batch?.active)}
-                    onClick={() => openDialog({ type: 'approve', runs: chosen })}
-                  >
-                    Aprobar elegidas
-                  </Button>
-                </div>
-              )}
-            </section>
-          )}
-
-          {inProgress.length > 0 && (
-            <section className="form-page-panel" aria-labelledby="recurring-progress-title">
-              <h2 id="recurring-progress-title">En curso</h2>
-              <ul className="catalog-list">
-                {inProgress.map((run) => (
-                  <li key={run.id} className="catalog-item">
+          <ul className="catalog-list">
+            {toApprove.map((run) => (
+              <li key={run.id} className="catalog-item">
+                {toApprove.length > 1 ? (
+                  <label className="recurring-run">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(run.id)}
+                      onChange={({ target }) => setSelected((current) => (target.checked ? [...current, run.id] : current.filter((id) => id !== run.id)))}
+                    />
                     {renderRun(run)}
-                    <strong className="recurring-amount">{formatCurrency(getTotal(run.items))}</strong>
-                    {run.status === 'UNCONFIRMED' && (
-                      <button type="button" className="catalog-action" onClick={onVerify}>Ver pendientes</button>
-                    )}
-                    {run.status === 'QUEUED' && (
-                      <button
-                        type="button"
-                        className="catalog-action catalog-remove"
-                        aria-label={`Descartar la factura de ${run.customerName}`}
-                        onClick={() => openDialog({ type: 'discard', run })}
-                      >
-                        Descartar
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
+                  </label>
+                ) : renderRun(run)}
+                <strong className="recurring-amount">{formatCurrency(getTotal(run.items))}</strong>
+                <button
+                  type="button"
+                  className="catalog-action"
+                  aria-label={`Aprobar la factura de ${run.customerName}`}
+                  disabled={Boolean(batch?.active)}
+                  onClick={() => openDialog({ type: 'approve', runs: [run] })}
+                >
+                  Aprobar
+                </button>
+                <button
+                  type="button"
+                  className="catalog-action"
+                  aria-label={`Editar la factura de ${run.customerName}`}
+                  onClick={() => navigate('/recurringInvoices/edit', { state: { run } })}
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  className="catalog-action catalog-remove"
+                  aria-label={`Descartar la factura de ${run.customerName}`}
+                  onClick={() => openDialog({ type: 'discard', run })}
+                >
+                  Descartar
+                </button>
+              </li>
+            ))}
+          </ul>
+          {toApprove.length > 1 && (
+            <div className="recurring-approval">
+              <span role="status">
+                {chosen.length
+                  ? `${chosen.length === 1 ? '1 elegida' : `${chosen.length} elegidas`} · ${formatCurrency(chosen.reduce((total, { items }) => total + getTotal(items), 0))}`
+                  : 'También podés elegir varias y aprobarlas juntas'}
+              </span>
+              <Button
+                className="form-page-submit"
+                disabled={!chosen.length || Boolean(batch?.active)}
+                onClick={() => openDialog({ type: 'approve', runs: chosen })}
+              >
+                Aprobar elegidas
+              </Button>
+            </div>
           )}
+        </section>
+      )}
 
-          {recurringInvoices && (
-            <section className="form-page-panel">
-              {recurringInvoices.length ? <h2>Programadas</h2> : (
-                <>
-                  <h2>Todavía no tenés facturas recurrentes</h2>
-                  <p className="recurring-hint">
-                    Sirven para lo que cobrás siempre igual, como un abono. Elegís el cliente, los productos y cada cuánto se factura.
-                    En cada fecha se emite sola o queda para que la apruebes.
-                  </p>
-                </>
-              )}
-              {recurringInvoices.length > 0 && (
-                <ul className="catalog-list">
-                  {recurringInvoices.map((recurring) => (
-                    <li key={recurring.id} className="catalog-item">
-                      <div className="catalog-item-info">
-                        <strong>{recurring.customerName}</strong>
-                        <span>{invoiceTypeLabel(recurring.invoiceType)} · {getDescription(recurring.items)}</span>
-                        <span>{describeSchedule(recurring.schedule)} · {recurring.automatic ? 'Se factura directamente' : 'La aprobás vos'}</span>
-                        <span>{recurring.active ? `Próxima: ${convertDateToDDMMAAAASeparated2(recurring.nextDate)}` : 'En pausa'}</span>
-                      </div>
-                      <strong className="recurring-amount">{formatCurrency(getTotal(recurring.items))}</strong>
-                      <button
-                        type="button"
-                        className="catalog-action"
-                        aria-label={`Editar la recurrente de ${recurring.customerName}`}
-                        onClick={() => navigate('/recurringInvoices/edit', { state: { recurring } })}
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        className="catalog-action"
-                        aria-label={`${recurring.active ? 'Pausar' : 'Reanudar'} la recurrente de ${recurring.customerName}`}
-                        disabled={busy}
-                        onClick={() => onToggleActive(recurring)}
-                      >
-                        {recurring.active ? 'Pausar' : 'Reanudar'}
-                      </button>
-                      <button
-                        type="button"
-                        className="catalog-action catalog-remove"
-                        aria-label={`Eliminar la recurrente de ${recurring.customerName}`}
-                        onClick={() => openDialog({ type: 'remove', recurring })}
-                      >
-                        Eliminar
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+      {inProgress.length > 0 && (
+        <section className="form-page-panel" aria-labelledby="recurring-progress-title">
+          <h2 id="recurring-progress-title">En curso</h2>
+          <ul className="catalog-list">
+            {inProgress.map((run) => (
+              <li key={run.id} className="catalog-item">
+                {renderRun(run)}
+                <strong className="recurring-amount">{formatCurrency(getTotal(run.items))}</strong>
+                {run.status === 'UNCONFIRMED' && (
+                  <button type="button" className="catalog-action" onClick={onVerify}>Ver pendientes</button>
+                )}
+                {run.status === 'QUEUED' && (
+                  <button
+                    type="button"
+                    className="catalog-action catalog-remove"
+                    aria-label={`Descartar la factura de ${run.customerName}`}
+                    onClick={() => openDialog({ type: 'discard', run })}
+                  >
+                    Descartar
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {recurringInvoices && (
+        <section className="form-page-panel">
+          {recurringInvoices.length ? <h2>Programadas</h2> : (
+            <>
+              <h2>Todavía no tenés facturas recurrentes</h2>
+              <p className="recurring-hint">
+                Sirven para lo que cobrás siempre igual, como un abono. Elegís el cliente, los productos y cada cuánto se factura.
+                En cada fecha se emite sola o queda para que la apruebes.
+              </p>
+            </>
           )}
+          {recurringInvoices.length > 0 && (
+            <ul className="catalog-list">
+              {recurringInvoices.map((recurring) => (
+                <li key={recurring.id} className="catalog-item">
+                  <div className="catalog-item-info">
+                    <strong>{recurring.customerName}</strong>
+                    <span>{invoiceTypeLabel(recurring.invoiceType)} · {getDescription(recurring.items)}</span>
+                    <span>{describeSchedule(recurring.schedule)} · {recurring.automatic ? 'Se factura directamente' : 'La aprobás vos'}</span>
+                    <span>{recurring.active ? `Próxima: ${convertDateToDDMMAAAASeparated2(recurring.nextDate)}` : 'En pausa'}</span>
+                  </div>
+                  <strong className="recurring-amount">{formatCurrency(getTotal(recurring.items))}</strong>
+                  <button
+                    type="button"
+                    className="catalog-action"
+                    aria-label={`Editar la recurrente de ${recurring.customerName}`}
+                    onClick={() => navigate('/recurringInvoices/edit', { state: { recurring } })}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    className="catalog-action"
+                    aria-label={`${recurring.active ? 'Pausar' : 'Reanudar'} la recurrente de ${recurring.customerName}`}
+                    disabled={busy}
+                    onClick={() => onToggleActive(recurring)}
+                  >
+                    {recurring.active ? 'Pausar' : 'Reanudar'}
+                  </button>
+                  <button
+                    type="button"
+                    className="catalog-action catalog-remove"
+                    aria-label={`Eliminar la recurrente de ${recurring.customerName}`}
+                    onClick={() => openDialog({ type: 'remove', recurring })}
+                  >
+                    Eliminar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <dialog ref={dialog} className="form-page-dialog" aria-labelledby="recurring-dialog-title">
+        <h2 id="recurring-dialog-title">{texts?.title}</h2>
+        <p>{texts?.text}</p>
+        {error && <div className="form-page-errors" role="alert">{error}</div>}
+        <div className="form-page-actions">
+          <button type="button" className="form-page-secondary" onClick={() => dialog.current?.close()}>Volver</button>
+          <button
+            type="button"
+            className={action?.type === 'approve' ? 'button form-page-submit' : 'form-page-dialog-confirm'}
+            disabled={busy}
+            onClick={onConfirm}
+          >
+            {texts?.confirm}
+          </button>
         </div>
-
-        <dialog ref={dialog} className="form-page-dialog" aria-labelledby="recurring-dialog-title">
-          <h2 id="recurring-dialog-title">{texts?.title}</h2>
-          <p>{texts?.text}</p>
-          {error && <div className="form-page-errors" role="alert">{error}</div>}
-          <div className="form-page-actions">
-            <button type="button" className="form-page-secondary" onClick={() => dialog.current?.close()}>Volver</button>
-            <button
-              type="button"
-              className={action?.type === 'approve' ? 'button form-page-submit' : 'form-page-dialog-confirm'}
-              disabled={busy}
-              onClick={onConfirm}
-            >
-              {texts?.confirm}
-            </button>
-          </div>
-        </dialog>
-      </main>
-    </>
+      </dialog>
+    </CuitPage>
   );
 };
 

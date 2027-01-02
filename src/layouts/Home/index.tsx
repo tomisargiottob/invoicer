@@ -6,11 +6,7 @@ import StatusLabel from '../../components/StatusLabel';
 import toast from '../../components/Toast';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  faAddressCard,
-  faEye,
-  faPencil,
-} from '@fortawesome/free-solid-svg-icons';
+import { faAddressCard } from '@fortawesome/free-solid-svg-icons';
 import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import Input from '../../components/Input';
 import SystemAuth from '../../class/SystemAuth/SystemAuth';
@@ -21,28 +17,30 @@ import { getUserCuit, getUserCuits } from '../../requests/cuitRequests';
 import { useDispatch } from 'react-redux';
 import { setUserCuitAccounts } from '../../store/UserSlice';
 import Spinner from "../../components/Spinner/Spinner";
+import CuitHeader from '../../components/CuitHeader';
 import CuitSelection from '../../components/CuitSelection';
-import MonotributoLimit from '../../components/MonotributoLimit';
+import MonotributoLimit, { MonotributoUsage } from '../../components/MonotributoLimit';
 import InvoiceBatchStatus from '../../components/InvoiceBatchStatus';
-import { CuitAccount, setActiveCuitAccount, setCuitBalances, setCuitInvoices, setCurrentInvoice, setInvoicesFilters, unsetCuitAccount } from '../../store/CuitSlice';
+import { CuitAccount, hasInvoicesFilters, InvoicesFilters, setActiveCuitAccount, setCuitBalances, setCuitInvoices, setInvoicesFilters, unsetCuitAccount } from '../../store/CuitSlice';
 import { getInvoices } from '../../requests/invoiceRequests';
 import IBalance from '../../class/Profile/interface/IBalance';
 import { getBalances } from '../../requests/balanceRequests';
-import { getIntegrations } from '../../requests/salesRequests';
 import { getRecurringInvoices } from '../../requests/recurringRequests';
-import { getSalesChannelLogo, salesChannels } from '../../class/Invoice/types/SalesChannels';
-import { format } from 'date-fns';
 import useWindowDimensions from '../../utils/useWindowDimensions';
 import useInvoiceBatch from '../../utils/useInvoiceBatch';
 import { demoProfile } from '../../demo/session';
-import { headers, originFilters, statusFilters } from './utils';
-import { InvoiceOrigin, invoiceOriginNames } from '../../class/Invoice/types/InvoiceOrigins';
+import { convertDateToDDMMAAAASeparated, formatCurrency, formatInvoiceNumber } from '../../utils/utils';
+import { getHeaders, getTypeFilters, originFilters, periodFilters, statusFilters } from './utils';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
+import { invoiceOriginNames } from '../../class/Invoice/types/InvoiceOrigins';
 import RemoveCuit from './RemoveCuit';
 import CertificateStatus from './CertificateStatus';
 import DelegationStatus from './DelegationStatus';
+import Invoice from '../../class/Invoice/Invoice';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
-import PrintInvoiceButton, { isPrintable } from '../../components/PdfDownload/PrintInvoiceButton';
+import { getInvoiceTotal } from '../ViewInvoice/InvoiceItems';
+import SendInvoiceDialog from '../ViewInvoice/SendInvoiceDialog';
+import InvoiceActions from './InvoiceActions';
 
 
 const Home = () => {
@@ -57,29 +55,19 @@ const Home = () => {
   const [loadingInvoices, setLoadingInvoices] = useState(false)
   const [balanceFetched, setBalanceFetched] = useState(false)
   const [userAuthenticated, setUserAuthenticated] = useState(false)
-  const [hasSalesAccounts, setHasSalesAccounts] = useState(false)
   const [invoicesToApprove, setInvoicesToApprove] = useState(0)
-  const [tableTitles, setTableTitles] = useState(headers)
-  const { height, width } = useWindowDimensions();
+  const [invoiceToSend, setInvoiceToSend] = useState<Invoice>()
+  const { width } = useWindowDimensions();
   const { batch, stop, dismiss } = useInvoiceBatch();
 
   const cuit = useAppSelector((state) => state.cuit)
   // Al volver de una factura se conserva la búsqueda
-  const [finder, setFinder] = useState(cuit.invoicesFilter);
+  const [finder, setFinder] = useState(cuit.invoicesFilters.search);
 
   // Si se filtra otra vez antes de que respondan, vale solo el último pedido
   const lastRequest = useRef(0)
 
   const dispatch = useDispatch()
-
-  useEffect(() => {
-    if(width < 800) {
-      const mobileTitles = headers.filter((header) => !['description','invoiceType','originName','status'].includes(header.accessor))
-      setTableTitles(mobileTitles)
-    } else {
-      setTableTitles(headers)
-    }
-  },[width])
 
   const loadProfiles = async () => {
     try {
@@ -97,35 +85,36 @@ const Home = () => {
 
   useEffect(() => {
     // Al cambiar de CUIT se descarta la búsqueda anterior
-    setFinder(cuit.invoicesFilter)
+    setFinder(cuit.invoicesFilters.search)
+    setInvoiceToSend(undefined)
   }, [cuit.id]);
 
   useEffect(() => {
     if(selectedProfile) {
       const timer = setTimeout(() => {
-        fetchInvoices({filter: finder})
+        fetchInvoices({search: finder})
       }, 1000);
   
       return () => clearTimeout(timer);
     }
   }, [finder]); 
 
-  const fetchInvoices = async ({page = 1, filter}: {page?: number, filter?: string}) => {
+  const fetchInvoices = async ({page = 1, search}: {page?: number, search: string}) => {
     const cuitId = selectedProfile?.id ?? cuit.id
     // Del store y no del render: puede haber cambiado mientras AFIP respondía
-    const { invoicesStatus: status, invoicesOrigin: origin } = store.getState().cuit
+    const filters = {...store.getState().cuit.invoicesFilters, search}
     const request = lastRequest.current + 1
     lastRequest.current = request
     setLoadingInvoices(true)
     try {
-      const response = await getInvoices({ user, cuit: cuitId, skip: (page - 1) * visiblesInvoices, filter, status, origin })
+      const response = await getInvoices({ user, cuit: cuitId, skip: (page - 1) * visiblesInvoices, filters })
       if(!isActiveCuit(cuitId) || request !== lastRequest.current) return
       // La última página pudo quedar vacía, por ejemplo al verificar la única pendiente que tenía
       if(!response.invoices.length && response.count && page > 1) {
-        await fetchInvoices({page: page - 1, filter})
+        await fetchInvoices({page: page - 1, search})
         return
       }
-      dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count, page, filter, status, origin}))
+      dispatch(setCuitInvoices({invoices: response.invoices, totalInvoices: response.count, page, filters}))
     } catch (err) {
       if(!isActiveCuit(cuitId) || request !== lastRequest.current) return
       toast.error('No se pudieron cargar las facturas. Volvé a intentarlo.')
@@ -135,12 +124,12 @@ const Home = () => {
 
   useEffect(() => {
     // Mientras se veía una factura pudo dejar de estar pendiente. También llega así desde la visión global
-    if(cuit.id && (cuit.invoicesStatus || cuit.invoicesOrigin)) fetchInvoices({page: cuit.invoicesPage, filter: cuit.invoicesFilter})
+    if(cuit.id && hasInvoicesFilters(cuit.invoicesFilters)) fetchInvoices({page: cuit.invoicesPage, search: cuit.invoicesFilters.search})
   }, []);
 
-  const onFiltersChange = (changes: {status?: StatusTypes | '', origin?: InvoiceOrigin | ''}) => {
-    dispatch(setInvoicesFilters({status: cuit.invoicesStatus, origin: cuit.invoicesOrigin, filter: finder, ...changes}))
-    fetchInvoices({filter: finder})
+  const onFiltersChange = (changes: Partial<InvoicesFilters>) => {
+    dispatch(setInvoicesFilters({...cuit.invoicesFilters, search: finder, ...changes}))
+    fetchInvoices({search: finder})
   }
 
   useEffect(() => {
@@ -149,7 +138,7 @@ const Home = () => {
         setUserAuthenticated(true)
         const authenticated = await SystemAuth.authenticate(user, selectedProfile, dispatch, setActiveCuitAccount)
         if(authenticated && !cuit.invoices.length) {
-          await fetchInvoices({filter: store.getState().cuit.invoicesFilter})
+          await fetchInvoices({search: store.getState().cuit.invoicesFilters.search})
         }
       }
     };
@@ -165,7 +154,7 @@ const Home = () => {
   }
 
   const onPageChange = async (selectedPage: number) => {
-    await fetchInvoices({page: selectedPage, filter: cuit.invoicesFilter})
+    await fetchInvoices({page: selectedPage, search: cuit.invoicesFilters.search})
   }
 
   useEffect(() => {
@@ -213,19 +202,6 @@ const Home = () => {
   }, [selectedProfile]);
 
   useEffect(() => {
-    setHasSalesAccounts(false)
-    if(!cuit.id) return
-    const loadSalesAccounts = async () => {
-      // Si no se pueden consultar, "Ventas" queda a la vista: esa pantalla muestra qué falta
-      const hasAccounts = await getIntegrations({user, cuit: cuit.id})
-        .then((integrations) => integrations.some(({accounts}) => accounts.length > 0))
-        .catch(() => true)
-      if(isActiveCuit(cuit.id)) setHasSalesAccounts(hasAccounts)
-    }
-    loadSalesAccounts()
-  }, [cuit.id]);
-
-  useEffect(() => {
     if(user.id && !user.cuitAccounts.length) {
       loadProfiles();
     }
@@ -252,21 +228,54 @@ const Home = () => {
     cuit?.tokenExpires && new Date(cuit.tokenExpires) >= new Date()
   );
 
-  const invoicesVisibles = cuit.invoices
-    .map((invoice) => {
-      const parsedDate = new Date(invoice.date)
-      return {
-        ...invoice,
-        fullname: cuit.fullname,
-        date: format(
-          new Date(parsedDate.getUTCFullYear(), parsedDate.getUTCMonth(), parsedDate.getUTCDate()),
-          'dd/MM/yyyy',
-        ).toString(),
-        status: <StatusLabel status={invoice.status} annulled={invoice.annulled} />,
-        invoiceType: invoiceTypeLabel(invoice.invoiceType),
-        originName: invoice.origin ? invoiceOriginNames[invoice.origin] : '—',
-      };
-    });
+  const renderFilter = (label: string, name: keyof InvoicesFilters, options: { value: string; label: string }[]) => (
+    <select
+      className="input"
+      aria-label={label}
+      value={cuit.invoicesFilters[name]}
+      disabled={!cuit.id}
+      onChange={(event) => onFiltersChange({[name]: event.target.value})}
+    >
+      {options.map(({ value, label: text }) => <option key={value} value={value}>{text}</option>)}
+    </select>
+  )
+
+  const rows = cuit.invoices.map((invoice) => {
+    const fullNumber = formatInvoiceNumber(invoice.number, invoice.issuer?.salePoint ?? cuit.salePoint)
+    const date = convertDateToDDMMAAAASeparated(invoice.date)
+    const description = invoice.version === 'v1'
+      ? (invoice as unknown as InvoiceV1).description
+      : invoice.items.map((item) => item.description).join(', ')
+    const isCreditNote = invoice.invoiceType.startsWith('NOTA')
+    const status = <StatusLabel status={invoice.status} annulled={invoice.annulled} />
+    const amount = <strong className="home-nowrap">{formatCurrency(getInvoiceTotal(invoice) * (isCreditNote ? -1 : 1))}</strong>
+    const actions = <InvoiceActions invoice={invoice} cuit={cuit} isConnected={isConnected} onSend={() => setInvoiceToSend(invoice)} />
+    return {
+      _id: invoice._id,
+      fullNumber: <span className="home-nowrap">{fullNumber}</span>,
+      date: <span className="home-nowrap">{date}</span>,
+      destinatary: <span className="home-destinatary">{invoice.destinatary}</span>,
+      mobileDestinatary: (
+        <>
+          <span className="home-destinatary">{invoice.destinatary}</span>
+          <span className="home-invoice-detail">
+            <span className="home-nowrap">{fullNumber}</span>
+            <span>{date}</span>
+            {isCreditNote && <span>{invoiceTypeLabel(invoice.invoiceType)}</span>}
+            {(invoice.annulled || invoice.status !== StatusTypes.PROCESSED) && status}
+          </span>
+        </>
+      ),
+      description: <span className="home-description" title={description}>{description}</span>,
+      invoiceType: <span className={isCreditNote ? undefined : 'home-nowrap'}>{invoiceTypeLabel(invoice.invoiceType)}</span>,
+      originName: invoice.origin ? invoiceOriginNames[invoice.origin] : '—',
+      status,
+      amount,
+      mobileAmount: <>{amount}{actions}</>,
+      actions,
+    };
+  });
+
   return (
     <div className="container">
       <Navbar
@@ -286,43 +295,7 @@ const Home = () => {
         loading || (onlyAccount && !selectedProfile) ? <><Spinner /></> :
         user.cuitAccounts.length ? !selectedProfile?.cuit ? <CuitSelection selectProfile={setSelectedProfile}/>:
         <main className="home">
-          <header className="home-header">
-            <div>
-              <div className="home-title">
-                <h1>{selectedProfile.fullname}</h1>
-                <button
-                  type="button"
-                  className="home-edit"
-                  aria-label="Editar datos del CUIT"
-                  title="Editar datos"
-                  disabled={!cuit.id}
-                  onClick={() => navigate('/editProfile')}
-                >
-                  <FontAwesomeIcon icon={faPencil} />
-                </button>
-              </div>
-              <p>CUIT {selectedProfile.cuit}</p>
-            </div>
-            <div className="home-actions home-header-actions">
-              <span className={`home-connection ${isConnected ? 'home-connection-ok' : ''}`}>
-                {isConnected ? 'Conectado a AFIP' : 'Sin conexión con AFIP'}
-              </span>
-              {isConnected && (
-                <Button className="home-link-button home-integrations-button" onClick={() => navigate('/integrations')}>
-                  Integraciones
-                  <span className="home-integrations-logos">
-                    {salesChannels.map((channel) => <img key={channel} src={getSalesChannelLogo(channel)} alt="" />)}
-                  </span>
-                </Button>
-              )}
-              <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/customers')}>
-                Clientes
-              </Button>
-              <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/products')}>
-                Productos
-              </Button>
-            </div>
-          </header>
+          <CuitHeader profile={selectedProfile} isConnecting />
           {cuit.connectionError && (cuit.delegated || cuit.delegationRequestedAt
             ? <DelegationStatus cuit={cuit} error={cuit.connectionError} onRetry={retryConnection} />
             : <CertificateStatus cuit={cuit} error={cuit.connectionError} onRetry={retryConnection} />
@@ -339,7 +312,10 @@ const Home = () => {
           <section className="home-panel home-balance">
             <div>
               <span className="home-balance-label">Facturado en los últimos 12 meses</span>
-              <strong>$ {Number(balance).toLocaleString('es-AR')}</strong>
+              <div className="home-balance-total">
+                <strong>{formatCurrency(balance)}</strong>
+                <MonotributoUsage amount={balance} />
+              </div>
             </div>
             <div className="home-actions">
               <Button
@@ -371,18 +347,7 @@ const Home = () => {
             <div className="home-panel-header">
               <h2>Facturas</h2>
               <div className="home-actions">
-                <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/invoiceDesign')}>
-                  Diseño de factura
-                </Button>
-                <Button className="home-link-button" disabled={!cuit.id} onClick={() => navigate('/recurringInvoices')}>
-                  Facturas recurrentes
-                </Button>
                 {isConnected && <>
-                  {hasSalesAccounts && (
-                    <Button className="home-link-button" onClick={() => navigate('/sales')}>
-                      Ventas
-                    </Button>
-                  )}
                   <Button
                     className="masive-invoice-button"
                     onClick={() =>
@@ -412,63 +377,16 @@ const Home = () => {
                 value={finder}
                 onChange={(event) => setFinder(event.target.value)}
               />
-              <select
-                className="input"
-                aria-label="Estado de las facturas"
-                value={cuit.invoicesStatus}
-                disabled={!cuit.id}
-                onChange={(event) => onFiltersChange({status: event.target.value as StatusTypes | ''})}
-              >
-                {statusFilters.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-              </select>
-              <select
-                className="input"
-                aria-label="Origen de las facturas"
-                value={cuit.invoicesOrigin}
-                disabled={!cuit.id}
-                onChange={(event) => onFiltersChange({origin: event.target.value as InvoiceOrigin | ''})}
-              >
-                {originFilters.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              {renderFilter('Período de las facturas', 'period', periodFilters)}
+              {renderFilter('Tipo de comprobante', 'type', getTypeFilters(cuit.registerType))}
+              {renderFilter('Estado de las facturas', 'status', statusFilters)}
+              {renderFilter('Origen de las facturas', 'origin', originFilters)}
             </div>
             <Table
               loading={loadingInvoices}
-              headers={tableTitles}
-              values={invoicesVisibles.map((invoice, index) => {
-                // Sin los textos ya formateados para la tabla
-                const originalInvoice = cuit.invoices[index];
-                const invoiceNumber = invoice._id;
-                return {
-                  ...invoice,
-                  description: invoice.version === 'v1' ? (invoice as unknown as InvoiceV1).description : invoice.items.map((item) => item.description).join(', '),
-                  actions: (
-                    <div className="home-row-actions">
-                      <button
-                        type="button"
-                        className="home-icon-button"
-                        aria-label={`Ver ${invoice.invoiceType} ${invoice.number}`}
-                        title="Ver"
-                        onClick={() => {
-                          dispatch(setCurrentInvoice({invoiceNumber}))
-                          navigate(
-                            `/viewInvoice?invoiceNumber=${invoiceNumber}`
-                          )
-                        }}
-                      >
-                        <FontAwesomeIcon icon={faEye} />
-                      </button>
-                      {isPrintable(originalInvoice) && (
-                        <PrintInvoiceButton
-                          className="home-icon-button"
-                          invoice={originalInvoice}
-                          cuit={cuit}
-                          iconOnly
-                        />
-                      )}
-                    </div>
-                  ),
-                };
-              })}
+              headers={getHeaders(width)}
+              emptyMessage={hasInvoicesFilters(cuit.invoicesFilters) ? 'Ninguna factura coincide con los filtros' : undefined}
+              values={rows}
               total={
                 cuit.totalInvoices
               }
@@ -501,7 +419,9 @@ const Home = () => {
           </section>
         </main>
       }
-
+      {invoiceToSend && (
+        <SendInvoiceDialog invoice={invoiceToSend} cuit={cuit} onClose={() => setInvoiceToSend(undefined)} />
+      )}
     </div>
   );
 };
