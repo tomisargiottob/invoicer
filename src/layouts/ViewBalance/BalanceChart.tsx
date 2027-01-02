@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatCurrency } from '../../utils/utils';
+import { formatRoundedCurrency } from '../../utils/utils';
 
 export interface BalanceMonth {
   date: Date;
@@ -61,7 +61,7 @@ const BalanceChart = ({ months }: { months: BalanceMonth[] }) => {
               key={label}
               type="button"
               className="view-balance-column"
-              aria-label={`${label}${isPartial ? ' (parcial)' : ''}: ${formatCurrency(amount)}`}
+              aria-label={`${label}${isPartial ? ' (parcial)' : ''}: ${formatRoundedCurrency(amount)}`}
               onMouseEnter={() => setActiveIndex(index)}
               onMouseLeave={() => setActiveIndex(null)}
               onFocus={() => setActiveIndex(index)}
@@ -86,7 +86,7 @@ const BalanceChart = ({ months }: { months: BalanceMonth[] }) => {
                   className={`view-balance-tooltip view-balance-tooltip-${getTooltipSide(index)}`}
                   style={{ bottom: `calc(${toPercent(Math.max(amount, 0))}% + 8px)` }}
                 >
-                  <strong>{formatCurrency(amount)}</strong>
+                  <strong>{formatRoundedCurrency(amount)}</strong>
                   <span>{label}{isPartial && ' (parcial)'}</span>
                 </span>
               )}

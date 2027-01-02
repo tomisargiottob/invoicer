@@ -6,7 +6,7 @@ import { LAST_MONOTRIBUTO_CATEGORY, MONOTRIBUTO_LIMITS_SINCE, monotributoLimits 
 import { RegisterTypes } from '../../class/Profile/types/RegisterTypes';
 import { CuitAccount } from '../../store/CuitSlice';
 import { useAppSelector } from '../../store/store';
-import { formatCurrency } from '../../utils/utils';
+import { formatRoundedCurrency } from '../../utils/utils';
 
 // Compara lo facturado en los últimos 12 meses con el tope de la categoría del CUIT elegido.
 // La categoría es opcional y se indica en los datos del CUIT: sin ella no hay tope ni alertas
@@ -25,9 +25,8 @@ export const MonotributoUsage = ({ amount }: { amount: number }) => {
   if (!usage) return null;
   const { percent, isOver, isAlerted } = usage;
   // Hacia abajo: con 99,97% todavía no se llegó al tope
-  const label = (Math.floor(percent * 10) / 10).toLocaleString('es-AR');
   const modifier = (isOver && 'monotributo-usage-over') || (isAlerted && 'monotributo-usage-alert') || '';
-  return <span className={`monotributo-usage ${modifier}`}>{label}% utilizado</span>;
+  return <span className={`monotributo-usage ${modifier}`}>{Math.floor(percent)}% utilizado</span>;
 };
 
 const MonotributoLimit = ({ amount }: { amount: number }) => {
@@ -46,7 +45,7 @@ const MonotributoLimit = ({ amount }: { amount: number }) => {
 
   const { category, limit, isOver, isAlerted } = usage;
   const percent = Math.min(usage.percent, 100);
-  const summary = `${formatCurrency(amount)} de ${formatCurrency(limit)}`;
+  const summary = `${formatRoundedCurrency(amount)} de ${formatRoundedCurrency(limit)}`;
   const barClass = (isOver && 'monotributo-limit-over') || (isAlerted && 'monotributo-limit-alerted') || '';
 
   return (
@@ -65,9 +64,9 @@ const MonotributoLimit = ({ amount }: { amount: number }) => {
       <div className="monotributo-limit-detail">
         <div>
           <p className="monotributo-limit-amount">
-            {isOver ? `Excedido por ${formatCurrency(amount - limit)}` : `Disponible: ${formatCurrency(limit - Math.max(amount, 0))}`}
+            {isOver ? `Excedido por ${formatRoundedCurrency(amount - limit)}` : `Disponible: ${formatRoundedCurrency(limit - Math.max(amount, 0))}`}
           </p>
-          <p>Tope de la categoría {category}: {formatCurrency(limit)}, vigente desde el {MONOTRIBUTO_LIMITS_SINCE}</p>
+          <p>Tope de la categoría {category}: {formatRoundedCurrency(limit)}, vigente desde el {MONOTRIBUTO_LIMITS_SINCE}</p>
         </div>
         <Link className="monotributo-limit-settings" to="/monotributoAlerts">
           <FontAwesomeIcon icon={faBell} />

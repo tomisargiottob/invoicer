@@ -51,7 +51,7 @@ export function formatCurrency(amount: number) {
   return amount.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
 }
 
-// Sin centavos, para comparar importes grandes
+// Sin centavos, para los listados y resúmenes. Dentro de la factura va el importe exacto
 export function formatRoundedCurrency(amount: number) {
   return amount.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }

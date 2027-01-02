@@ -7,7 +7,7 @@ import toast from '../../components/Toast';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { faAddressCard } from '@fortawesome/free-solid-svg-icons';
-import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
+import { invoiceTypeLabel, invoiceTypeShortLabel } from '../../class/Invoice/types/InvoiceTypes';
 import Input from '../../components/Input';
 import SystemAuth from '../../class/SystemAuth/SystemAuth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -29,7 +29,7 @@ import { getRecurringInvoices } from '../../requests/recurringRequests';
 import useWindowDimensions from '../../utils/useWindowDimensions';
 import useInvoiceBatch from '../../utils/useInvoiceBatch';
 import { demoProfile } from '../../demo/session';
-import { convertDateToDDMMAAAASeparated, formatCurrency, formatInvoiceNumber } from '../../utils/utils';
+import { convertDateToDDMMAAAASeparated, formatRoundedCurrency, formatInvoiceNumber } from '../../utils/utils';
 import { getHeaders, getTypeFilters, originFilters, periodFilters, statusFilters } from './utils';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import { invoiceOriginNames } from '../../class/Invoice/types/InvoiceOrigins';
@@ -248,7 +248,7 @@ const Home = () => {
       : invoice.items.map((item) => item.description).join(', ')
     const isCreditNote = invoice.invoiceType.startsWith('NOTA')
     const status = <StatusLabel status={invoice.status} annulled={invoice.annulled} />
-    const amount = <strong className="home-nowrap">{formatCurrency(getInvoiceTotal(invoice) * (isCreditNote ? -1 : 1))}</strong>
+    const amount = <strong className="home-nowrap">{formatRoundedCurrency(getInvoiceTotal(invoice) * (isCreditNote ? -1 : 1))}</strong>
     const actions = <InvoiceActions invoice={invoice} cuit={cuit} isConnected={isConnected} onSend={() => setInvoiceToSend(invoice)} />
     return {
       _id: invoice._id,
@@ -267,7 +267,7 @@ const Home = () => {
         </>
       ),
       description: <span className="home-description" title={description}>{description}</span>,
-      invoiceType: <span className={isCreditNote ? undefined : 'home-nowrap'}>{invoiceTypeLabel(invoice.invoiceType)}</span>,
+      invoiceType: <span className="home-nowrap" title={invoiceTypeLabel(invoice.invoiceType)}>{invoiceTypeShortLabel(invoice.invoiceType)}</span>,
       originName: invoice.origin ? invoiceOriginNames[invoice.origin] : '—',
       status,
       amount,
@@ -313,7 +313,7 @@ const Home = () => {
             <div>
               <span className="home-balance-label">Facturado en los últimos 12 meses</span>
               <div className="home-balance-total">
-                <strong>{formatCurrency(balance)}</strong>
+                <strong>{formatRoundedCurrency(balance)}</strong>
                 <MonotributoUsage amount={balance} />
               </div>
             </div>
