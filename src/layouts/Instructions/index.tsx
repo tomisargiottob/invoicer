@@ -4,7 +4,7 @@ import { ReactNode } from 'react';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useNavigate } from 'react-router-dom';
-import { getWhatsAppUrl } from '../../utils/whatsapp';
+import { getWhatsAppUrl, supportUrl } from '../../utils/whatsapp';
 
 const arcaUrl = 'https://www.arca.gob.ar/';
 const delegateCuit = import.meta.env.VITE_ARCA_DELEGATE_CUIT?.trim();
@@ -39,7 +39,7 @@ const Instructions = () => {
           </div>
           <a
             className="form-page-secondary"
-            href={getWhatsAppUrl('¡Hola! Necesito ayuda con Facturama.')}
+            href={supportUrl}
             target="_blank"
             rel="noreferrer"
           >
@@ -128,13 +128,13 @@ const Instructions = () => {
                 escribí 00003.
               </li>
               <li>Si sos responsable inscripto, elegí el porcentaje de IVA que usás habitualmente.</li>
-              <li>Presioná <strong>Agregar CUIT</strong> y elegilo en el inicio.</li>
+              <li>Presioná <strong>Agregar CUIT</strong>. Si tenés más de uno, elegilo en el inicio.</li>
               <li>
                 Presioná <strong>Avisar por WhatsApp</strong> y envianos la constancia F3283/E. Con ella comprobamos que
                 el CUIT es tuyo y aceptamos la delegación.
               </li>
               <li>
-                Cuando te confirmemos, presioná <strong>Volver a comprobar</strong>. Si dice “Conectado a AFIP”, ya podés
+                Cuando te confirmemos, presioná <strong>Volver a comprobar</strong>. Si dice “Conectado a ARCA”, ya podés
                 facturar.
               </li>
             </ol>
@@ -303,7 +303,7 @@ const Instructions = () => {
 
           <Item title="¿Cómo cambio el punto de venta o la dirección de un CUIT?">
             <ol>
-              <li>En el inicio, elegí tu CUIT y presioná <strong>Editar datos</strong>.</li>
+              <li>En el inicio, elegí tu CUIT y presioná el lápiz al lado del nombre (<strong>Editar datos</strong>).</li>
               <li>Cambiá lo que necesites y presioná <strong>Guardar cambios</strong>.</li>
             </ol>
             <p>
@@ -319,7 +319,8 @@ const Instructions = () => {
               <li>Subila, revisá el total y presioná <strong>Crear facturas</strong>.</li>
             </ol>
             <p>
-              En esa pantalla te explicamos qué va en cada columna. No cierres la página hasta que terminen de emitirse.
+              En esa pantalla te explicamos qué va en cada columna. Las facturas se emiten de a una, aunque cierres la página: el
+              avance y los errores se ven en el inicio.
             </p>
           </Item>
 

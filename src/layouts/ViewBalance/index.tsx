@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import MonotributoLimit from '../../components/MonotributoLimit';
 import { useAppSelector } from '../../store/store';
-import { formatCurrency, getArgentineToday } from '../../utils/utils';
+import { formatRoundedCurrency, getArgentineToday } from '../../utils/utils';
 import BalanceChart, { BalanceMonth } from './BalanceChart';
 
 // El backend devuelve un año hacia atrás desde hoy: el mes actual y los 12 anteriores
@@ -61,7 +61,7 @@ const ViewBalance = () => {
         <section className="form-page-panel form-page-footer">
           <div>
             <span>Facturado en los últimos 12 meses</span>
-            <strong>{formatCurrency(total)}</strong>
+            <strong>{formatRoundedCurrency(total)}</strong>
           </div>
           <Link className="form-page-secondary" to="/importBalance">Importar facturación</Link>
           <MonotributoLimit amount={total} />
@@ -96,7 +96,7 @@ const ViewBalance = () => {
                       {label}
                       {isPartial && <small> (parcial)</small>}
                     </th>
-                    <td>{formatCurrency(amount)}</td>
+                    <td>{formatRoundedCurrency(amount)}</td>
                   </tr>
                 ))}
               </tbody>

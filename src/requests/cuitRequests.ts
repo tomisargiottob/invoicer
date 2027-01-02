@@ -39,6 +39,60 @@ export async function getUserCuit({user, id}: {user:User, id: string}) {
     return response.data
 }
 
+export type PurchaseVatSource = 'ARCA' | 'MANUAL'
+
+export interface PurchaseVat {
+    amount: number,
+    source: PurchaseVatSource,
+    updatedAt: string,
+    // Falso si se cargaron antes de que terminara el mes
+    complete: boolean,
+}
+
+export interface VatReturn {
+    // yyyy-MM
+    period: string,
+    // Nulo si todavía no se cargaron los vencimientos de ese período
+    dueDate: string | null,
+    // Débito fiscal de lo emitido con Facturama
+    sales: number,
+    purchases: PurchaseVat | null,
+}
+
+// El estado de un CUIT en la visión global
+export interface CuitOverview extends CuitAccount {
+    // Lo facturado en los últimos 12 meses
+    billed: number,
+    // El período de IVA que hay que presentar. Los monotributistas no tienen
+    vatReturn: VatReturn | null,
+    // De cualquier fecha
+    pendingInvoices: number,
+    // Del mes en curso
+    rejectedInvoices: number,
+    // Facturas recurrentes que esperan la aprobación del usuario
+    invoicesToApprove: number,
+    // Solo para los que tienen certificado propio
+    certificateExpiresAt: string | null,
+    delegationPending: boolean,
+}
+
+export async function getOverview({user}: {user:User}) {
+    const response = await api.get<CuitOverview[]>(`/organizations/${user.organization}/overview`,{headers: {Authorization: user.token}});
+    return response.data
+}
+
+// El IVA de las compras de un mes. Reemplaza lo que estaba cargado
+export async function updatePurchaseVat({user, id, period, amount, source}: {user:User, id: string, period: string, amount: number, source: PurchaseVatSource}) {
+    const response = await api.put<PurchaseVat>(`/organizations/${user.organization}/cuits/${id}/purchaseVat/${period}`, {amount, source}, {headers: {Authorization: user.token}});
+    return response.data
+}
+
+// Porcentajes del tope de la categoría en los que se avisa. Con una lista vacía se desactivan
+export async function updateMonotributoAlerts({user, id, alerts}: {user:User, id: string, alerts: number[]}) {
+    const response = await api.put<CuitAccount>(`/organizations/${user.organization}/cuits/${id}/monotributoAlerts`, {monotributoAlerts: alerts}, {headers: {Authorization: user.token}});
+    return response.data
+}
+
 // Pide pasar un CUIT con certificado propio a la delegación. Lo sigue usando hasta que la aprobemos
 export async function requestDelegation({user, id}: {user:User, id: string}) {
     const response = await api.post<CuitAccount>(`/organizations/${user.organization}/cuits/${id}/delegation`, {}, {headers: {Authorization: user.token}});

@@ -1,5 +1,6 @@
 import React, { ReactNode } from "react";
 import { ConfigProvider } from "antd";
+import { supportUrl } from "../../utils/whatsapp";
 import "./index.css";
 
 interface AuthLayoutProps {
@@ -34,6 +35,9 @@ function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProps) {
             <p className="auth-subtitle">{subtitle}</p>
             {children}
             <p className="auth-footer">{footer}</p>
+            <p className="auth-footer auth-support">
+              ¿Necesitás ayuda? <a href={supportUrl} target="_blank" rel="noreferrer">Escribinos por WhatsApp</a>
+            </p>
           </div>
         </main>
       </div>

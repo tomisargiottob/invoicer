@@ -13,6 +13,57 @@
   margin: 0;
 }
 
+/* Sin categoría, el panel es el propio párrafo */
+p.monotributo-limit {
+  margin: 0;
+}
+
+.monotributo-limit a {
+  color: #0d658b;
+  font-weight: 600;
+}
+
+.monotributo-limit a:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
+}
+
+.monotributo-limit .monotributo-limit-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+  background: #f4f7fa;
+}
+
+.monotributo-limit .monotributo-limit-settings:hover {
+  color: #0a5270;
+  background: #e4e9f0;
+}
+
+.monotributo-usage {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #0d658b;
+  background: #e7f1f6;
+}
+
+.monotributo-usage-alert {
+  color: #93370d;
+  background: #fef0c7;
+}
+
+.monotributo-usage-over {
+  color: #b42318;
+  background: #fee4e2;
+}
+
 .monotributo-limit-bar {
   height: 12px;
   overflow: hidden;
@@ -30,12 +81,17 @@
   background: #b42318;
 }
 
+.monotributo-limit-bar > .monotributo-limit-alerted {
+  background: #f6b31b;
+}
+
 .monotributo-limit-detail {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 8px;
+  gap: 8px 16px;
+  margin-top: 12px;
 }
 
 .monotributo-limit .monotributo-limit-amount {

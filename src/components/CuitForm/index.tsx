@@ -4,6 +4,7 @@ import { AllowedVats } from '../../class/Invoice/types/InvoiceTypes';
 import { MonotributoCategory, monotributoCategories } from '../../class/Profile/types/MonotributoCategories';
 import { RegisterTypes } from '../../class/Profile/types/RegisterTypes';
 import { CuitAccountInput } from '../../store/CuitSlice';
+import { parsePhone, PHONE_ERROR } from '../../utils/phone';
 import DateField from '../DateField';
 import Input from '../Input';
 
@@ -24,6 +25,7 @@ const validate = (profile: CuitAccountInput) => {
   if (!profile.fullname) errors.push('Ingresá el nombre completo.');
   if (!/[0-9]{2}-[0-9]+-[0-9]/.test(profile.cuit)) errors.push('Ingresá un CUIT o CUIL válido (XX-XXXXXXXX-X).');
   if (!profile.registerType) errors.push('Elegí el tipo de registro.');
+  if (profile.phone && !parsePhone(profile.phone)) errors.push(PHONE_ERROR);
   if (!profile.address) errors.push('Ingresá la dirección comercial.');
   if (!/^[0-9]{5}$/.test(profile.salePoint)) errors.push('El punto de venta debe tener 5 dígitos.');
   if (!profile.initAct) errors.push('Ingresá la fecha de inicio de actividades.');
@@ -42,6 +44,7 @@ const CuitForm = ({ initialData, submitLabel, submittingLabel, onSubmit, seconda
   const [salePoint, setSalePoint] = useState(initialData?.salePoint ?? '');
   const [initAct, setInitAct] = useState(initialData?.initAct.substring(0, 10) ?? '');
   const [address, setAddress] = useState(initialData?.address ?? '');
+  const [phone, setPhone] = useState(initialData?.phone ?? '');
   const [vat, setVat] = useState(initialData?.vat ?? 21);
   const [errors, setErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -66,6 +69,8 @@ const CuitForm = ({ initialData, submitLabel, submittingLabel, onSubmit, seconda
       ...(registerType === RegisterTypes.MONOTRIBUTO && { monotributoCategory: monotributoCategory || null }),
       salePoint: salePoint.trim(),
       address: address.trim(),
+      // Con null se borra el que tenía
+      phone: phone.trim() || null,
       initAct: initAct && new Date(initAct).toISOString(),
       staticVat: true,
       vat,
@@ -132,6 +137,12 @@ const CuitForm = ({ initialData, submitLabel, submittingLabel, onSubmit, seconda
             containerStyle={{ gridColumn: '1 / -1' }}
             value={address}
             onChange={(event) => setAddress(event.target.value)}
+          />
+          <Input
+            label="WhatsApp (opcional)"
+            placeholder="351 1234567"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
           />
         </div>
       </section>

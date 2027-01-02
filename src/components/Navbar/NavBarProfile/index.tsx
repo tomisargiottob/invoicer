@@ -5,6 +5,7 @@ import { accountLabel, demoProfile, exitDemo, goToAccount, hasAccount } from '..
 import { unsetCuitAccount } from '../../../store/CuitSlice';
 import { useAppSelector } from '../../../store/store';
 import { unsetUser } from '../../../store/UserSlice';
+import { supportUrl } from '../../../utils/whatsapp';
 
 const NavBarProfile = ({ id, onClose }: { id: string; onClose: () => void }) => {
   const navigate = useNavigate();
@@ -43,10 +44,26 @@ const NavBarProfile = ({ id, onClose }: { id: string; onClose: () => void }) => 
       <button
         type="button"
         className="navbar-menu-item navbar-profile-instructions"
+        onClick={() => goTo('/overview')}
+      >
+        Visión global
+      </button>
+      <button
+        type="button"
+        className="navbar-menu-item navbar-profile-instructions"
         onClick={() => goTo('/instructions')}
       >
         Instrucciones
       </button>
+      <a
+        className="navbar-menu-item navbar-profile-instructions"
+        href={supportUrl}
+        target="_blank"
+        rel="noreferrer"
+        onClick={onClose}
+      >
+        Soporte por WhatsApp
+      </a>
       {demoProfile ? (
         <button type="button" className="navbar-menu-item" onClick={exitDemo}>
           Salir de la cuenta de ejemplo

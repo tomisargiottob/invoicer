@@ -21,8 +21,8 @@
   gap: 16px;
 }
 
-.form-page button,
-.form-page .input {
+:is(.form-page, .form-page-dialog) button,
+:is(.form-page, .form-page-dialog) .input {
   font-family: inherit;
 }
 
@@ -83,21 +83,21 @@
   gap: 16px;
 }
 
-.form-page .form-page-hint {
+:is(.form-page, .form-page-dialog) .form-page-hint {
   margin-top: 16px;
   font-size: 14px;
   line-height: 1.5;
   color: #667085;
 }
 
-.form-page .input-label {
+:is(.form-page, .form-page-dialog) .input-label {
   font-size: 13px;
   font-weight: 600;
   line-height: 24px;
   color: #667085;
 }
 
-.form-page .input {
+:is(.form-page, .form-page-dialog) .input {
   box-sizing: border-box;
   width: 100%;
   height: 44px;
@@ -121,10 +121,32 @@
   cursor: not-allowed;
 }
 
-.form-page .input:focus-visible {
+:is(.form-page, .form-page-dialog) .input:focus-visible {
   border: 1px solid #0d658b;
   outline: 0;
   box-shadow: 0 0 0 3px rgba(13, 101, 139, 0.15);
+}
+
+.form-page-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.form-page-checkbox input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #0d658b;
+}
+
+.form-page-checkbox input:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
 }
 
 .form-page-errors {
@@ -150,7 +172,7 @@
   font-size: 32px;
 }
 
-.form-page .button.form-page-submit {
+:is(.form-page, .form-page-dialog) .button.form-page-submit {
   padding: 12px 32px;
   font-size: 15px;
   font-weight: 600;
@@ -160,16 +182,16 @@
   outline: 0;
 }
 
-.form-page .button.form-page-submit:hover {
+:is(.form-page, .form-page-dialog) .button.form-page-submit:hover {
   background: #0a5270;
 }
 
-.form-page .button.form-page-submit:disabled {
+:is(.form-page, .form-page-dialog) .button.form-page-submit:disabled {
   background: #98a2b3;
 }
 
-.form-page button:focus-visible,
-.form-page .button.form-page-submit:focus-visible {
+:is(.form-page, .form-page-dialog) button:focus-visible,
+:is(.form-page, .form-page-dialog) .button.form-page-submit:focus-visible {
   outline: 3px solid #30a9cf;
   outline-offset: 2px;
 }
@@ -216,7 +238,7 @@
   .form-page-fields {
     grid-template-columns: minmax(0, 1fr);
   }
-  .form-page .button.form-page-submit {
+  :is(.form-page, .form-page-dialog) .button.form-page-submit {
     width: 100%;
   }
 }

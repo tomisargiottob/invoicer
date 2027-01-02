@@ -1,0 +1,17 @@
+/* El mismo ancho y los mismos márgenes que layouts/Home: al cambiar de pestaña, el encabezado no se mueve */
+.cuit-page .form-page-content {
+  max-width: 1200px;
+  padding-top: 32px;
+  gap: 20px;
+}
+
+.cuit-page .form-page-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+@media (max-width: 768px) {
+  .cuit-page .form-page-content {
+    padding-top: 20px;
+  }
+}

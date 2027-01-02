@@ -19,12 +19,13 @@
   font-weight: 500;
 }
 
-/* En pantallas grandes está directamente en la barra */
+/* En pantallas grandes están directamente en la barra */
 .navbar-menu-item.navbar-profile-instructions {
   display: none;
+  text-decoration: none;
 }
 
-@media only screen and (max-width: 768px) {
+@media only screen and (max-width: 960px) {
   .navbar-menu-item.navbar-profile-instructions {
     display: flex;
   }

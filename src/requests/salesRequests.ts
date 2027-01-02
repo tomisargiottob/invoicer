@@ -3,16 +3,16 @@ import Invoice from "../class/Invoice/Invoice";
 import { IInvoiceV2, SaleOrder } from "../class/Invoice/interface/IInvoice";
 import { SalesChannel } from "../class/Invoice/types/SalesChannels";
 import { User } from "../store/UserSlice";
-import { watchPaymentRequired } from "./paymentRequired";
 
 const api = createApi();
-watchPaymentRequired(api)
 
 export type SaleStatus = 'NOT_INVOICED' | 'INVOICED' | 'REJECTED' | 'PENDING' | 'OTHER_CUIT'
 
-// Lo que el backend pudo completar de la factura con los datos de la venta
-export type InvoiceDraft = Pick<IInvoiceV2, 'invoiceType' | 'destinatary' | 'destinataryDocumentType' | 'destinataryDocument' | 'destinataryVatCondition' | 'items'> & {
-    saleOrder: SaleOrder
+// Los datos con los que se abre una factura nueva. Los de una venta, los que pudo completar el backend
+export type InvoiceDraft = Pick<IInvoiceV2, 'destinatary' | 'destinataryDocumentType' | 'destinataryDocument' | 'destinataryVatCondition' | 'items'> & {
+    invoiceType?: IInvoiceV2['invoiceType']
+    // Falta si no sale de una venta, sino de duplicar una factura
+    saleOrder?: SaleOrder
 }
 
 export interface SalesAccount {
@@ -36,7 +36,7 @@ interface SaleDetail {
     customer?: string
     total?: number
     missing?: string[]
-    invoiceData?: Omit<InvoiceDraft, 'saleOrder'>
+    invoiceData?: Omit<InvoiceDraft, 'saleOrder' | 'invoiceType'> & Pick<IInvoiceV2, 'invoiceType'>
     paymentIds?: string[]
 }
 
@@ -106,12 +106,4 @@ export async function getDrafts({ sales, ...request }: CuitRequest & { sales: Sa
     const keys = sales.map(({ channel, accountId, orderId }) => ({ channel, accountId, orderId }))
     const response = await api.post(`${getUrl(request)}/sales/drafts`, { sales: keys }, getConfig(request))
     return response.data.drafts
-}
-
-export async function invoiceSale({ sale, ...request }: CuitRequest & { sale: SaleKey }) {
-    await api.post(`${getUrl(request)}/sales/${sale.channel}/${sale.accountId}/${sale.orderId}/invoice`, {}, getConfig(request))
-}
-
-export async function verifyInvoice({ invoiceId, ...request }: CuitRequest & { invoiceId: string }) {
-    await api.post(`${getUrl(request)}/invoices/${invoiceId}/verification`, {}, getConfig(request))
 }

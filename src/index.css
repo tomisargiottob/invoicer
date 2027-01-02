@@ -4,7 +4,8 @@ body {
 
   font-family: "Montserrat", sans-serif !important;
 }
-body,html{
+/* Solo en html: en body anula position: sticky */
+html{
   overflow-x: hidden;
 }
 

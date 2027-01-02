@@ -4,7 +4,6 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import './index.css';
-import { v4 as uuidv4 } from 'uuid';
 import TableHeader from './TableHeader';
 import TableItem from './TableItem';
 import Spinner from '../Spinner/Spinner';
@@ -17,7 +16,9 @@ interface ITable {
     minWidth?: string | number;
     textAlign?: 'center' | 'left' | 'right';
   }>;
+  // Cada fila necesita su _id
   values: Array<any>;
+  emptyMessage?: string;
   total: number;
   page: number;
   totalPages: number;
@@ -28,6 +29,7 @@ interface ITable {
 const Table = ({
   headers,
   values,
+  emptyMessage = 'No hay facturas para mostrar',
   total,
   page,
   totalPages,
@@ -44,7 +46,8 @@ const Table = ({
               <TableHeader
                 minWidth={header.minWidth}
                 width={header.width}
-                key={uuidv4()}
+                textAlign={header.textAlign}
+                key={header.accessor}
               >
                 {header.title}
               </TableHeader>
@@ -54,9 +57,9 @@ const Table = ({
         <tbody>
           {
             values.map((value) => (
-              <tr key={uuidv4()}>
+              <tr key={value._id}>
                 {headers.map((header) => (
-                  <TableItem key={uuidv4()} textAlign={header.textAlign}>
+                  <TableItem key={header.accessor} textAlign={header.textAlign}>
                     {value[header.accessor]}
                   </TableItem>
                 ))}
@@ -66,7 +69,7 @@ const Table = ({
           {!values.length && (
             <tr>
               <td className="table-item-data table-empty" colSpan={headers.length}>
-                No hay facturas para mostrar
+                {emptyMessage}
               </td>
             </tr>
           )}

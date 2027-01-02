@@ -5,8 +5,8 @@ import { User } from "../store/UserSlice";
 const api = createApi();
 
 // Junta los datos del usuario con los de su suscripción, que el backend devuelve por separado
-export function toUser({ user, token, paymentRequired, hasSubscription, payerEmail, maxCuits, cuitPrice }: { user: User } & Pick<User, 'token' | 'paymentRequired' | 'hasSubscription' | 'payerEmail' | 'maxCuits' | 'cuitPrice'>): User {
-    return { ...user, token, paymentRequired, hasSubscription, payerEmail, maxCuits, cuitPrice }
+export function toUser({ user, token, paymentRequired, hasSubscription, payerEmail, maxCuits, pricing }: { user: User } & Pick<User, 'token' | 'paymentRequired' | 'hasSubscription' | 'payerEmail' | 'maxCuits' | 'pricing'>): User {
+    return { ...user, token, paymentRequired, hasSubscription, payerEmail, maxCuits, pricing }
 }
 
 export async function login(values: {email: string, password: string}) {

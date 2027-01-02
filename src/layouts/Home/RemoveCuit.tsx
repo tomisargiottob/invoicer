@@ -31,7 +31,7 @@ const RemoveCuit = ({ cuit }: { cuit: CuitAccount }) => {
     }
     dialog.current?.close();
     dispatch(setUserCuitAccounts({ cuitAccounts: user.cuitAccounts.filter(({ id }) => id !== cuit.id) }));
-    // Sin CUIT activo, el inicio vuelve a la selección de CUIT
+    // Sin CUIT activo, el inicio vuelve a la selección de CUIT o, si queda uno solo, entra a ese
     dispatch(unsetCuitAccount());
     toast.success('El CUIT se eliminó');
   };
@@ -44,8 +44,8 @@ const RemoveCuit = ({ cuit }: { cuit: CuitAccount }) => {
       <dialog ref={dialog} className="form-page-dialog" aria-labelledby="home-remove-cuit-title">
         <h2 id="home-remove-cuit-title">¿Eliminar {cuit.fullname}?</h2>
         <p>
-          Se van a borrar el CUIT {cuit.cuit} y todas sus facturas, importes cargados e integraciones. Esta
-          acción no se puede deshacer.
+          Se van a borrar el CUIT {cuit.cuit} y todas sus facturas, clientes, productos, importes cargados e
+          integraciones. Esta acción no se puede deshacer.
         </p>
         {error && <div className="form-page-errors" role="alert">{error}</div>}
         <div className="form-page-actions">

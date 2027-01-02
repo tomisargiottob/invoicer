@@ -122,6 +122,7 @@
   padding: 0;
   font-size: 14px;
   font-weight: 600;
+  text-decoration: none;
 }
 
 .navbar-instructions:hover {
@@ -204,6 +205,26 @@
   cursor: pointer;
 }
 
+/* Fija al bajar por la página. En el celular no: ocupa dos filas */
+@media only screen and (min-width: 769px) {
+  .navbar-container {
+    position: sticky;
+    top: 0;
+  }
+
+  /* Lo que recibe el foco no queda tapado por la barra */
+  html {
+    scroll-padding-top: 88px;
+  }
+}
+
+/* No entran al lado del CUIT: pasan al menú de usuario */
+@media only screen and (max-width: 960px) {
+  .navbar-instructions {
+    display: none;
+  }
+}
+
 @media only screen and (max-width: 768px) {
   .navbar-container {
     flex-wrap: wrap;
@@ -220,10 +241,6 @@
   .navbar-title img {
     width: 36px;
     height: 36px;
-  }
-
-  .navbar-instructions {
-    display: none;
   }
 
   /* El CUIT va en su propia fila, debajo del logo y del usuario */

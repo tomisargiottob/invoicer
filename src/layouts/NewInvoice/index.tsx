@@ -6,6 +6,7 @@ import Button from '../../components/Button';
 import ErrorMessage from '../../components/ErrorMessage';
 import DateField from '../../components/DateField';
 import Input from '../../components/Input';
+import Autocomplete from '../../components/Autocomplete';
 import ValidationException from '../../class/Invoice/Exceptions/ValidationException';
 import Invoice from '../../class/Invoice/Invoice';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
@@ -21,28 +22,40 @@ import { getBalances } from '../../requests/balanceRequests';
 import { RegisterTypes, defaultInvoiceType } from '../../class/Profile/types/RegisterTypes';
 import ItemCreation from './ItemCreation';
 import { getArgentineToday } from '../../utils/utils';
-import { InvoiceDraft } from '../../requests/salesRequests';
+import { Customer, Product, getCatalog } from '../../requests/catalogRequests';
+import { NewInvoiceState } from './duplicateInvoice';
 import { salesChannelNames } from '../../class/Invoice/types/SalesChannels';
 
 const NewInvoice = () => {
   const navigate = useNavigate();
-  // Datos de una venta, si se llegó desde esa pantalla
-  const { draft, missing = [] }: { draft?: InvoiceDraft, missing?: string[] } = useLocation().state || {};
-  const returnPath = draft ? '/sales' : '/';
+  // Datos de una venta o de la factura que se duplica, si se llegó desde ahí
+  const { draft, unidentifiedName: draftName = '', missing = [] }: NewInvoiceState = useLocation().state || {};
+  const saleOrder = draft?.saleOrder;
+  const returnPath = saleOrder ? '/sales' : '/';
   const [number, setNumber] = useState(0);
   const [invoiceType, setInvoiceType] = useState<InvoiceTypes | null>(draft?.invoiceType || null)
   const [date, setDate] = useState<Date>(getArgentineToday);
   const [destinatary, setDestinatary] = useState(draft?.destinatary || '');
-  const [destinataryDocumentType, setDestinataryDocumentType] = useState(draft?.destinataryDocumentType || '');
+  const [destinataryDocumentType, setDestinataryDocumentType] = useState(draft ? draft.destinataryDocumentType || '' : FINAL_CONSUMER_DOCUMENT_TYPE);
   const [destinataryDocument, setDestinataryDocument] = useState(draft?.destinataryDocument || '');
   const [destinataryVatCondition, setDestinataryVatCondition] = useState<number | undefined>(draft?.destinataryVatCondition);
+  // El cliente que se eligió de la lista
+  const [customerId, setCustomerId] = useState<string>();
+  // Nombre del cliente guardado que no tiene documento
+  const [unidentifiedName, setUnidentifiedName] = useState(draftName);
   const [mailTo, setMailTo] = useState('');
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  // Quien compra en una tienda suele hacerlo una sola vez
+  const [saveToCatalog, setSaveToCatalog] = useState(!saleOrder);
   const [errors, setErrors] = useState<Array<string> | null>(null);
   const [disabled, setDisabled] = useState(false);
   const cuit = useAppSelector((state) => state.cuit)
   const isFinalConsumer = destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE
   // Lo que se muestra es lo que se envía. Lo escrito a mano se conserva por si cambia de opción
-  const recipient = isFinalConsumer ? FINAL_CONSUMER_RECIPIENT : { destinatary, destinataryDocument }
+  const recipient = isFinalConsumer
+    ? { ...FINAL_CONSUMER_RECIPIENT, destinatary: unidentifiedName || FINAL_CONSUMER_RECIPIENT.destinatary }
+    : { destinatary, destinataryDocument }
 
   // Copia los ítems: ItemCreation los modifica
   const [items, setItems] = useState<any[]>(draft?.items.map((item, id) => ({ ...item, id })) || [{
@@ -80,6 +93,55 @@ const NewInvoice = () => {
   }, [invoiceType]);
 
   useEffect(() => {
+    if (!cuit.id) return;
+    const loadCatalog = async () => {
+      try {
+        const request = { user, cuit: cuit.id }
+        const [customerList, productList] = await Promise.all([
+          getCatalog({ ...request, type: 'customers' }),
+          getCatalog({ ...request, type: 'products' }),
+        ])
+        setCustomers(customerList)
+        setProducts(productList)
+      } catch (err) {
+        console.error(err);
+        toast.error('No pudimos cargar tus clientes y productos. Podés escribir los datos igual.');
+      }
+    };
+    loadCatalog();
+  }, [cuit.id]);
+
+  const changeDestinatary = (name: string) => {
+    setDestinatary(name)
+    setUnidentifiedName('')
+    // Con otro nombre es otro cliente
+    setCustomerId(undefined)
+    // Escribir un nombre es identificar al cliente: falta su documento
+    if (isFinalConsumer && name) {
+      setDestinataryDocumentType('')
+      setDestinataryDocument('')
+      setDestinataryVatCondition(undefined)
+    }
+  }
+
+  const selectCustomer = (id: string) => {
+    const customer = customers.find((item) => item.id === id)!
+    setCustomerId(id)
+    setDestinatary(customer.name)
+    setUnidentifiedName(customer.document ? '' : customer.name)
+    // La factura A no admite clientes sin documento: hay que completarlo
+    const isDocumentMissing = !customer.document && invoiceType && !allowsFinalConsumer(invoiceType)
+    setDestinataryDocumentType(isDocumentMissing ? '' : customer.documentType)
+    setDestinataryDocument(customer.document)
+    // Sin tipo de factura se conserva: se revisa al elegirlo
+    setDestinataryVatCondition(!invoiceType || isVatConditionAllowed(customer.vatCondition, invoiceType)
+      ? customer.vatCondition
+      : getDefaultVatCondition(customer.documentType, invoiceType))
+    // Aunque no tenga: el correo del cliente anterior no puede recibir esta factura
+    setMailTo(customer.email)
+  }
+
+  useEffect(() => {
     if (isFinalConsumer && invoiceType && !allowsFinalConsumer(invoiceType)) setDestinataryDocumentType('')
     // Conserva lo elegido si sigue siendo válido para el tipo de factura
     setDestinataryVatCondition((current) => isVatConditionAllowed(current, invoiceType)
@@ -107,12 +169,12 @@ const NewInvoice = () => {
         items,
         invoiceType: invoiceType!,
         status: StatusTypes.PENDING,
-        saleOrder: draft?.saleOrder,
+        saleOrder,
         mailTo: mailTo.trim() || undefined,
         version: 'v2'
       });
 
-      const { mailError } = await createInvoice({user, cuit: cuit.id, invoice})
+      const { mailError } = await createInvoice({user, cuit: cuit.id, invoice, saveToCatalog, customerId})
       setDisabled(false)
       navigate(returnPath);
       if (mailError) {
@@ -136,13 +198,13 @@ const NewInvoice = () => {
     <main className="form-page">
       <div className="form-page-content">
         <button type="button" className="form-page-back" onClick={() => navigate(returnPath)}>
-          ← {draft ? 'Volver a las ventas' : 'Volver a facturas'}
+          ← {saleOrder ? 'Volver a las ventas' : 'Volver a facturas'}
         </button>
         <header className="form-page-header">
           <div>
             <h1>Nueva factura</h1>
             <p>{cuit.fullname} · CUIT {cuit.cuit}</p>
-            {draft && <p>Venta #{draft.saleOrder.number} de {salesChannelNames[draft.saleOrder.channel]}</p>}
+            {saleOrder && <p>Venta #{saleOrder.number} de {salesChannelNames[saleOrder.channel]}</p>}
           </div>
           <p className="form-page-number">
             Factura N° <strong>{number ? number.toString().padStart(8, '0') : '—'}</strong>
@@ -188,12 +250,17 @@ const NewInvoice = () => {
         <section className="form-page-panel">
           <h2>Destinatario</h2>
           <div className="form-page-fields">
-            <Input
+            <Autocomplete
               label="Nombre o razón social"
               containerStyle={{ gridColumn: '1 / -1' }}
-              onChange={(event) => setDestinatary(event.target.value)}
-              value={recipient.destinatary}
-              disabled={isFinalConsumer}
+              placeholder={isFinalConsumer
+                ? `${FINAL_CONSUMER_RECIPIENT.destinatary} (${customers.length ? 'o elegí un cliente' : 'o escribí un nombre'})`
+                : customers.length ? 'Elegí un cliente o escribí uno nuevo' : undefined}
+              options={customers.map(({ id, name, document }) => ({ id, label: name, detail: document || 'Sin documento' }))}
+              onChange={changeDestinatary}
+              onSelect={selectCustomer}
+              // Vacío y habilitado: así se puede elegir un cliente sin cambiar antes el tipo de documento
+              value={isFinalConsumer ? unidentifiedName : destinatary}
             />
             <label className="input-container">
               <span className="input-label">Tipo de documento</span>
@@ -224,7 +291,7 @@ const NewInvoice = () => {
               <span className="input-label">Condición frente al IVA</span>
               <select
                 className="input"
-                value={destinataryVatCondition || ''}
+                value={(invoiceType && destinataryVatCondition) || ''}
                 disabled={!invoiceType || isFinalConsumer}
                 onChange={(event) => setDestinataryVatCondition(Number(event.target.value))}
               >
@@ -250,8 +317,13 @@ const NewInvoice = () => {
 
         <section className="form-page-panel">
           <h2>Ítems</h2>
-          <ItemCreation items={items} setItems={setItems}></ItemCreation>
+          <ItemCreation items={items} setItems={setItems} products={products}></ItemCreation>
         </section>
+
+        <label className="form-page-panel form-page-checkbox">
+          <input type="checkbox" checked={saveToCatalog} onChange={(event) => setSaveToCatalog(event.target.checked)} />
+          Guardar cliente y productos para la próxima
+        </label>
 
         {errors && (
           <div className="form-page-errors" role="alert">

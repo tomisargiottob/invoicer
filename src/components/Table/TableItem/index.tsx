@@ -6,7 +6,7 @@ interface TableItemProps {
   textAlign?: 'center' | 'right' | 'left';
 }
 
-const TableItem = ({ children, textAlign = 'center' }: TableItemProps) => {
+const TableItem = ({ children, textAlign = 'left' }: TableItemProps) => {
   return (
     <td style={{ textAlign }} className="table-item-data">
       {children}

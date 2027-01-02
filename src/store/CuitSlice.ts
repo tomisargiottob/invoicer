@@ -1,5 +1,8 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import Invoice from "../class/Invoice/Invoice";
+import { InvoiceOrigin } from "../class/Invoice/types/InvoiceOrigins";
+import { InvoicePeriod } from "../class/Invoice/types/InvoicePeriods";
+import InvoiceTypes from "../class/Invoice/types/InvoiceTypes";
 import StatusTypes from "../class/Invoice/types/StatusTypes";
 import { RegisterTypes } from "../class/Profile/types/RegisterTypes";
 import { MonotributoCategory } from "../class/Profile/types/MonotributoCategories";
@@ -16,10 +19,23 @@ export interface CuitAccountInput {
     initAct: string,
     vat: number,
     staticVat: boolean,
+    // WhatsApp del cliente, opcional. Con null se borra
+    phone?: string | null,
+}
+
+// Lo que se busca en la lista de facturas. Vacío, no se filtra por ese dato
+export interface InvoicesFilters {
+    search: string;
+    status: StatusTypes | '';
+    origin: InvoiceOrigin | '';
+    type: InvoiceTypes | '';
+    period: InvoicePeriod | '';
 }
 
 export interface CuitAccount extends CuitAccountInput {
     id: string;
+    // Porcentajes del tope de la categoría en los que se avisa, de menor a mayor. Sin ninguno, no se avisa
+    monotributoAlerts?: number[];
     // Factura con el certificado de Facturama. Los que no, tienen uno propio
     delegated?: boolean;
     // Tiene certificado propio y pidió pasarse a la delegación. Lo sigue usando hasta que la aprobemos
@@ -33,9 +49,8 @@ export interface CuitAccount extends CuitAccountInput {
     sign: string;
     totalInvoices: number;
     invoicesPage: number;
-    invoicesFilter: string;
+    invoicesFilters: InvoicesFilters;
     currentInvoice?: string;
-    updated?: number,
     vat: number,
     staticVat: boolean,
 }
@@ -44,6 +59,10 @@ interface BalanceData {
     amount: number,
     date: Date
 }
+
+const noInvoicesFilters: InvoicesFilters = { search: '', status: '', origin: '', type: '', period: '' };
+
+export const hasInvoicesFilters = (filters: InvoicesFilters) => Object.values(filters).some(Boolean);
 
 const initialState: CuitAccount = {
     id: '',
@@ -62,9 +81,8 @@ const initialState: CuitAccount = {
     sign: '',
     totalInvoices: 0,
     invoicesPage: 1,
-    invoicesFilter: '',
+    invoicesFilters: noInvoicesFilters,
     currentInvoice: undefined,
-    updated: Date.now(),
     staticVat: false,
     vat: 0,
 
@@ -78,8 +96,10 @@ export const CuitSlice = createSlice({
             state.id = action.payload.cuit.id!;
             state.fullname = action.payload.cuit.fullname
             state.address = action.payload.cuit.address
+            state.phone = action.payload.cuit.phone
             state.registerType = action.payload.cuit.registerType
             state.monotributoCategory = action.payload.cuit.monotributoCategory
+            state.monotributoAlerts = action.payload.cuit.monotributoAlerts
             state.cuit = action.payload.cuit.cuit
             state.initAct = action.payload.cuit.initAct
             state.salePoint = action.payload.cuit.salePoint
@@ -88,22 +108,28 @@ export const CuitSlice = createSlice({
             state.delegated = action.payload.cuit.delegated
             state.delegationRequestedAt = action.payload.cuit.delegationRequestedAt
         },
-        // Sin página ni búsqueda, las facturas son la primera página completa
-        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filter?: string})>) => {
+        // Sin página ni filtros, las facturas son la primera página completa
+        setCuitInvoices: (state, action: PayloadAction<({invoices: Invoice[], totalInvoices: number, page?: number, filters?: Partial<InvoicesFilters>})>) => {
             state.invoices = action.payload.invoices
             state.totalInvoices = action.payload.totalInvoices
             state.invoicesPage = action.payload.page ?? initialState.invoicesPage
-            state.invoicesFilter = action.payload.filter ?? initialState.invoicesFilter
+            state.invoicesFilters = {...noInvoicesFilters, ...action.payload.filters}
+        },
+        // Descarta las facturas que ya no corresponden: hay que volver a pedirlas. Los filtros que no se indican quedan vacíos
+        setInvoicesFilters: (state, action: PayloadAction<Partial<InvoicesFilters>>) => {
+            state.invoices = initialState.invoices
+            state.totalInvoices = initialState.totalInvoices
+            state.invoicesPage = initialState.invoicesPage
+            state.invoicesFilters = {...noInvoicesFilters, ...action.payload}
         },
         addPendingInvoices: (state,action: PayloadAction<({invoices: Invoice[]})>) => {
             state.invoices = state.invoices.concat(action.payload.invoices)
         },
-        updateInvoiceStatus: (state,action: PayloadAction<({id: string, status: StatusTypes})>) => {
-            const updatedInvoice = state.invoices.find((invoice) => invoice._id === action.payload.id)
-            if(updatedInvoice) {
-                updatedInvoice.status= action.payload.status
-            }
-            state.updated = Date.now()
+        // Lo que respondió AFIP sobre una factura pendiente
+        setInvoiceVerification: (state, action: PayloadAction<({id: string} & Pick<Invoice, 'status' | 'cae' | 'caeExpirationDate' | 'reason'>)>) => {
+            const {id, ...verification} = action.payload
+            const verifiedInvoice = state.invoices.find((invoice) => invoice._id === id)
+            if(verifiedInvoice) Object.assign(verifiedInvoice, verification)
         },
         setInvoiceDelivery: (state, action: PayloadAction<({id: string, mailTo: string, mailSentAt: string})>) => {
             const sentInvoice = state.invoices.find((invoice) => invoice._id === action.payload.id)
@@ -129,13 +155,15 @@ export const CuitSlice = createSlice({
             state.id = initialState.id!;
             state.fullname = initialState.fullname
             state.address = initialState.address
+            state.phone = initialState.phone
             state.registerType = initialState.registerType
             state.monotributoCategory = initialState.monotributoCategory
+            state.monotributoAlerts = initialState.monotributoAlerts
             state.cuit = initialState.cuit
             state.initAct = initialState.initAct
             state.invoices = initialState.invoices
             state.invoicesPage = initialState.invoicesPage
-            state.invoicesFilter = initialState.invoicesFilter
+            state.invoicesFilters = initialState.invoicesFilters
             state.token = initialState.token
             state.sign = initialState.sign
             state.tokenExpires = initialState.tokenExpires
@@ -154,4 +182,4 @@ export const CuitSlice = createSlice({
 })
 
 export default CuitSlice.reducer
-export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, unsetCuitAccount, setCuitBalances, addPendingInvoices, setInvoiceDelivery, updateInvoiceStatus, setCurrentInvoice  }= CuitSlice.actions
+export const { setActiveCuitAccount, setCuitCredentials, setCuitConnectionError, setCuitInvoices, setInvoicesFilters, setInvoiceVerification, unsetCuitAccount, setCuitBalances, addPendingInvoices, setInvoiceDelivery, setCurrentInvoice  }= CuitSlice.actions

@@ -77,6 +77,11 @@
   color: #667085;
 }
 
+.auth-footer.auth-support {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
 .auth-footer a {
   color: #0d658b;
   font-weight: 700;

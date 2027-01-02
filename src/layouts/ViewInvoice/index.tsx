@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import Invoice from '../../class/Invoice/Invoice';
 import InvoiceV1 from '../../class/Invoice/InvoiceV1';
+import { invoiceOriginNames } from '../../class/Invoice/types/InvoiceOrigins';
 import StatusTypes from '../../class/Invoice/types/StatusTypes';
 import { invoiceTypeLabel } from '../../class/Invoice/types/InvoiceTypes';
 import { DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE } from '../../class/Invoice/types/DocumentTypes';
@@ -15,8 +16,9 @@ import { useAppSelector } from '../../store/store';
 import { convertDateToDDMMAAAASeparated, formatCurrency } from '../../utils/utils';
 import InvoiceItems, { getInvoiceTotal } from './InvoiceItems';
 import SendInvoice from './SendInvoice';
+import VerifyInvoice from './VerifyInvoice';
 
-const getDocumentLabel = ({ destinataryDocumentType, destinataryDocument }: Invoice | InvoiceV1) => {
+export const getDocumentLabel = ({ destinataryDocumentType, destinataryDocument }: Invoice | InvoiceV1) => {
   if (destinataryDocumentType === FINAL_CONSUMER_DOCUMENT_TYPE) return 'Sin identificar';
   return `${destinataryDocumentType === DNI_DOCUMENT_TYPE ? 'DNI' : 'CUIT'} ${destinataryDocument}`;
 };
@@ -33,7 +35,7 @@ const formatDelivery = ({ mailTo, mailSentAt }: Invoice) => mailSentAt && [
 ].filter(Boolean).join(' · ');
 
 // Los datos que la factura no tiene no se muestran
-const DataList = ({ data }: { data: Array<[string, string | number | undefined]> }) => (
+export const DataList = ({ data }: { data: Array<[string, string | number | undefined]> }) => (
   <dl className="view-invoice-data">
     {data.filter(([, value]) => value).map(([label, value]) => (
       <div key={label}>
@@ -60,6 +62,7 @@ const ViewInvoice = () => {
 
   // Las facturas v1 no tienen estos datos y no se pueden usar como base de otra
   const invoiceV2 = invoice.version === 'v1' ? undefined : (invoice as Invoice);
+  const isVerifiable = invoiceV2?.status === StatusTypes.PENDING;
   const isCreditNote = invoice.invoiceType.startsWith('NOTA');
   const formatDate = (date?: Date | string) => date && convertDateToDDMMAAAASeparated(new Date(date));
 
@@ -74,7 +77,7 @@ const ViewInvoice = () => {
             <h1>{invoiceTypeLabel(invoice.invoiceType)} N° {String(invoice.number).padStart(8, '0')}</h1>
             <p>{invoice.issuer?.fullname ?? cuit.fullname} · CUIT {cuit.cuit}</p>
           </div>
-          <StatusLabel status={invoice.status} />
+          <StatusLabel status={invoice.status} annulled={invoiceV2?.annulled} />
         </header>
 
         {invoice.status === StatusTypes.REJECTED && (
@@ -84,21 +87,14 @@ const ViewInvoice = () => {
           </div>
         )}
 
+        {isVerifiable && <VerifyInvoice invoiceId={invoice._id!} cuit={cuit} />}
+
         <section className="form-page-panel form-page-footer">
           <div>
             <span>Total</span>
             <strong>{formatCurrency(getInvoiceTotal(invoice))}</strong>
           </div>
           <div className="form-page-actions">
-            {isPrintable(invoice) && invoiceV2 && !isCreditNote && (
-              <button
-                type="button"
-                className="form-page-secondary view-invoice-secondary"
-                onClick={() => navigate(`/editInvoice?invoiceNumber=${invoice._id}&credit=true`)}
-              >
-                Generar nota de crédito
-              </button>
-            )}
             {isPrintable(invoice) && invoiceV2 && <SendInvoice invoice={invoiceV2} cuit={cuit} />}
             {isPrintable(invoice) && (
               <PrintInvoiceButton className="button form-page-submit" invoice={invoice} cuit={cuit} />
@@ -112,6 +108,15 @@ const ViewInvoice = () => {
                 Generar nueva a partir de esta
               </button>
             )}
+            {isPrintable(invoice) && invoiceV2 && !isCreditNote && !invoiceV2.annulled && (
+              <button
+                type="button"
+                className="view-invoice-annul"
+                onClick={() => navigate(`/editInvoice?invoiceNumber=${invoice._id}&credit=true`)}
+              >
+                Anular
+              </button>
+            )}
           </div>
         </section>
 
@@ -121,11 +126,13 @@ const ViewInvoice = () => {
             <DataList
               data={[
                 ['Fecha', formatDate(invoice.date)],
+                ['Origen', invoiceV2?.origin && invoiceOriginNames[invoiceV2.origin]],
                 ['Punto de venta', invoice.issuer?.salePoint ?? cuit.salePoint],
                 ['Período facturado desde', formatDate(invoiceV2?.startDate)],
                 ['Período facturado hasta', formatDate(invoiceV2?.endDate)],
                 ['CAE', invoice.cae],
                 ['Vencimiento del CAE', formatCaeExpiration(invoiceV2?.caeExpirationDate)],
+                ['Acreditado con notas de crédito', invoiceV2?.creditedAmount && formatCurrency(invoiceV2.creditedAmount)],
                 ['Enviada por correo', invoiceV2 && formatDelivery(invoiceV2)],
               ]}
             />

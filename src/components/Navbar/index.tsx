@@ -1,12 +1,14 @@
 import { faChevronDown, faCircleQuestion, faUser } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { FocusEvent, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import './index.css';
 import CuitMenu from './CuitMenu';
 import NavBarProfile from './NavBarProfile';
 import { CuitAccount, unsetCuitAccount } from '../../store/CuitSlice';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import useDismissibleMenu from '../../utils/useDismissibleMenu';
+import { supportUrl } from '../../utils/whatsapp';
 
 type Menu = 'cuit' | 'user';
 
@@ -31,31 +33,8 @@ const Navbar = ({
 
   const toggleMenu = (menu: Menu) => setOpenMenu((current) => (current === menu ? null : menu));
 
-  useEffect(() => {
-    if (!openMenu) return;
-    const container = openMenu === 'cuit' ? cuitContainer : userContainer;
-    const trigger = openMenu === 'cuit' ? cuitTrigger : userTrigger;
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!container.current?.contains(event.target as Node)) closeMenu();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      closeMenu();
-      trigger.current?.focus();
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [openMenu]);
-
-  // Al salir del menú con Tab también se cierra
-  const onMenuBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMenu();
-  };
+  const onCuitBlur = useDismissibleMenu({ isOpen: openMenu === 'cuit', container: cuitContainer, trigger: cuitTrigger, onClose: closeMenu });
+  const onUserBlur = useDismissibleMenu({ isOpen: openMenu === 'user', container: userContainer, trigger: userTrigger, onClose: closeMenu });
 
   const goHome = () => {
     closeMenu()
@@ -70,7 +49,7 @@ const Navbar = ({
           <img src="/white-facturama-logo.png" alt="" />
           <span>FACTURAMA</span>
         </button>
-        <div className="navbar-cuit" ref={cuitContainer} onBlur={onMenuBlur}>
+        <div className="navbar-cuit" ref={cuitContainer} onBlur={onCuitBlur}>
           <button
             type="button"
             ref={cuitTrigger}
@@ -100,11 +79,17 @@ const Navbar = ({
           )}
         </div>
         <div className="navbar-options">
+          <button type="button" className="navbar-instructions" onClick={() => navigate('/overview')}>
+            Visión global
+          </button>
           <button type="button" className="navbar-instructions" onClick={() => navigate('/instructions')}>
             Instrucciones
             <FontAwesomeIcon className="navbar-question-icon" icon={faCircleQuestion} />
           </button>
-          <div className="navbar-user" ref={userContainer} onBlur={onMenuBlur}>
+          <a className="navbar-instructions" href={supportUrl} target="_blank" rel="noreferrer" title="Escribinos por WhatsApp">
+            Soporte
+          </a>
+          <div className="navbar-user" ref={userContainer} onBlur={onUserBlur}>
             <button
               type="button"
               ref={userTrigger}

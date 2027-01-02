@@ -23,6 +23,10 @@
   color: #667085;
 }
 
+.import-invoices-save {
+  margin-top: 16px;
+}
+
 .import-invoices-sample {
   margin-top: 16px;
   cursor: pointer;

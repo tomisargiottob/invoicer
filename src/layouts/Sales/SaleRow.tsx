@@ -21,7 +21,7 @@ export const isComplete = ({ invoiceData, missing }: Sale) => Boolean(invoiceDat
 
 const getNote = (sale: Sale) => {
   const { status, refunded, review, missing = [], invoice, error } = sale;
-  if (refunded) return 'La venta fue devuelta o cancelada. Revisá si falta emitir la nota de crédito.';
+  if (refunded && !invoice?.annulled) return 'La venta fue devuelta o cancelada. Revisá si falta emitir la nota de crédito.';
   if (status === 'PENDING') return 'Se cortó la conexión con AFIP y no sabemos si la factura se emitió.';
   const notes = canBeInvoiced(sale) ? [...(review ? [review] : []), ...missing] : [];
   if (status === 'REJECTED') notes.unshift(`AFIP rechazó la factura: ${invoice?.reason || 'no indicó el motivo'}`);

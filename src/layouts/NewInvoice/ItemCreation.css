@@ -88,6 +88,41 @@
   outline-offset: 2px;
 }
 
+.invoice-items .invoice-items-price {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #667085;
+}
+
+.invoice-items-tracking {
+  display: flex;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.invoice-items-tracking input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #0d658b;
+}
+
+.invoice-items-tracking input:focus-visible {
+  outline: 3px solid #30a9cf;
+  outline-offset: 2px;
+}
+
+.invoice-items-tracking span span {
+  display: block;
+}
+
+.invoice-items-tracking strong {
+  color: #101828;
+}
+
 @media (max-width: 768px) {
   .invoice-items-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));

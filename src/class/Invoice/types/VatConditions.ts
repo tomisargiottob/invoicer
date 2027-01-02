@@ -1,5 +1,6 @@
 import InvoiceTypes from './InvoiceTypes';
 import { DNI_DOCUMENT_TYPE, FINAL_CONSUMER_DOCUMENT_TYPE } from './DocumentTypes';
+import { normalizeText } from '../../../utils/text';
 
 // Condición frente al IVA del receptor (RG 5616), con los códigos de AFIP.
 // Se repite en el backend (constants/AFIP.js). Si cambia una, cambiar la otra.
@@ -54,11 +55,8 @@ export const getDefaultVatCondition = (documentType: string, invoiceType?: Invoi
     ? FINAL_CONSUMER
     : undefined;
 
-const normalize = (value: string) =>
-  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-
 // Acepta el nombre o el código, como puede venir en el Excel.
 export const parseVatCondition = (value: string | number) =>
   allVatConditions.find(
-    ({ code, label }) => String(code) === String(value).trim() || normalize(label) === normalize(String(value))
+    ({ code, label }) => String(code) === String(value).trim() || normalizeText(label) === normalizeText(String(value))
   )?.code;
